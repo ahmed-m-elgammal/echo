@@ -438,15 +438,18 @@ happens. It is the only thing that advances time.
 queued by the decision system, and the player's advance commands.
 
 **Writes.** The current `t`, the event queue, and a `TickResult` naming what was
-processed. It emits `clock.advanced` once per tick.
+processed. It emits `clock.advanced` once per tick, and that line is structural: it is the
+clock recording that it ran, so it is bounded by the day's length and it never counts as a
+story event. docs/02's bounding-the-log section defines the two kinds and carries the
+numbers.
 
 **Must never.**
 - Iterate a frame loop. There is no per-frame update in the simulation, and the
   headless build has no frames at all.
 - Mutate needs every tick. Needs are a pure function of time and the last write, so
   decay is computed when a need is read, not when the clock moves. This is what keeps the
-  day's event count bounded by what happens rather than by how long the day is; docs/02's
-  bounding-the-log section carries the numbers.
+  day's story events bounded by what happens rather than by how long the day is; docs/02's
+  bounding-the-log section carries the numbers and defines what a structural event is.
 - Tie-break by insertion accident. Ordering is `(t, phase, priority, seq)`, a total
   order where `seq` is a monotonic counter, so two events at the same second always
   resolve the same way and a replay reproduces the order exactly.

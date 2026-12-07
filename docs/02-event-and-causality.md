@@ -381,6 +381,17 @@ So there are three records, not one:
 - **`PlayerHypothesis`**: what the player thinks, stored on the player's side only,
   never read by the simulation.
 
+A belief carries the event that changed it, and that event is the immediate one: the
+sighting, the sentence somebody heard, the rule that fired. It is not the root of the
+chain. Walking to the root is following `cause.direct` back, which is what the chain query
+does, and no field can do that walk's job. The decay pass is the reason it matters: it
+commits `belief.updated` with the belief's own origin as a `cause.direct` trigger, so an
+origin holding a distant root would make the chain cite an event two or three steps back
+and skip the step that changed the belief, which is exactly the step a counterfactual walk
+has to pass through. Two people who had the same claim from the same source therefore no
+longer share an origin, so evidence cannot be deduplicated by origin alone; the trail keeps
+every step, and that is what still shows the shared source.
+
 The investigation screen joins them at render time. That is what lets it show a
 confirmed fact and a character's assumption in the same timeline without lying about
 which is which, which is acceptance criterion 29's "distinguish confirmed facts from
@@ -400,13 +411,20 @@ because they are computed from time rather than mutated. Belief decay does emit,
 cell is only logged once its drift since the last line passes the threshold, so a pass
 adds a handful of lines rather than one per cell.
 
-A full day here is 50,400 integer seconds. As the day stands before the rule engine, a full
-run commits **17 events, ten of them the authored beats**: the director, the expectation
-deadlines and the belief passes, and nothing else yet. The finished day is estimated at
-roughly 1,400 events once the rules and the decisions are in, and that figure is an estimate
-until a test or the bench counts it. Either way the count is bounded by what happens rather
-than by how long the day is, which is the whole point of selective emission, and this is the
-only place in the docs that carries the numbers.
+A full day here is 50,400 integer seconds, and its log holds two kinds of line that are
+bounded differently. A **story** event is one something in the day did. A **structural**
+event is the record of the machine running: the clock's own advance, a compaction span, a
+settle pass writing down that it ran. Structural events are bounded by the day's length and
+story events by what happens, so the figures below count story events only, and a structural
+event never enters them.
+
+As the day stands before the rule engine, a full run commits **17 story events, ten of them
+the authored beats**: the director, the expectation deadlines and the belief passes, and
+nothing else yet. The finished day is estimated at roughly 1,400 story events once the rules
+and the decisions are in, and that figure is an estimate until a test or the bench counts it.
+Either way the count is bounded by what happens rather than by how long the day is, which is
+the whole point of selective emission, and this is the only place in the docs that carries
+the numbers.
 
 **Tiering by age.**
 
