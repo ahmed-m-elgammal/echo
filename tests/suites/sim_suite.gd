@@ -40,7 +40,19 @@ func _boot(h: TestHarness) -> void:
 	var refused: Dictionary = sim.intervene({"type": "move_object"})
 	h.expect(not bool(refused["accepted"]), "an intervention is refused while M2-21 is unbuilt")
 	h.equal(String(refused["reason_code"]), "unsupported_intervention", "the refusal carries a code the UI can render")
-	h.equal(sim.q_events({}).size(), 0, "nothing has happened at tick zero")
+	# The seed rule fires before the clock starts, so tick zero holds its event and nothing
+	# else. This used to assert zero events; it now names the event, the rule that caused it and
+	# the absence of anything before it, so a second event at zero fails here instead of passing.
+	var at_zero: Array = sim.q_events({})
+	h.equal(at_zero.size(), 1, "tick zero holds one event, the seed's own, and nothing else")
+	if at_zero.size() == 1:
+		var seed_event: Dictionary = at_zero[0]
+		h.equal(String(seed_event["type"]), "object.moved", "and it is the tray moving")
+		var seed_cause: Dictionary = seed_event.get("cause", {})
+		h.equal(String(seed_cause.get("rule", "")), "rule_abdo_moves_tray",
+			"caused by the seed rule rather than by the clock")
+		h.expect((seed_cause.get("direct", []) as Array).is_empty(),
+			"with no event before it, because it fires before the clock starts")
 
 
 func _determinism(h: TestHarness) -> void:
@@ -60,7 +72,21 @@ func _determinism(h: TestHarness) -> void:
 	h.equal(ids_a, ids_b, "the same seed produces the same event ids in the same order")
 	var absences: Array = a.q_events({"type": "expectation_failed"})
 	h.expect(absences.size() == 7, "the seven authored expectations each failed once")
-	h.equal(a.q_events({"type": "belief.updated"}).size(), 0, "no belief has moved, so nothing claims one did")
+	# One belief moved over the whole day and it is the seed's. The check names whose it is and
+	# which event caused it, so a second belief moving fails here rather than being averaged away
+	# by a count that reads the same for one and for one too many.
+	var seed_id := String((a.q_events({})[0] as Dictionary)["id"])
+	var moved: Array = a.q_events({"type": "belief.updated"})
+	h.equal(moved.size(), 1, "one belief moved over the day, and only one")
+	if moved.size() == 1:
+		var belief_event: Dictionary = moved[0]
+		h.equal(String(belief_event.get("actor", "")), "abdo", "and it is abdo's")
+		var belief_cause: Dictionary = belief_event.get("cause", {})
+		var belief_direct: Array = belief_cause.get("direct", [])
+		h.expect(belief_direct.size() == 1
+			and String((belief_direct[0] as Dictionary).get("event", "")) == seed_id,
+			"caused by the seed's event, so the line hangs off the morning rather than floating")
+		h.expect(String(belief_event.get("text", "")).contains("tray"), "and it says what moved")
 	var first: Dictionary = a.q_event(String(absences[0]["id"]))
 	h.equal(String(first["type"]), "expectation_failed", "the first event is the first absence")
 	h.expect(String(first["text"]).contains("Mariam"), "the line comes from the event text data")
