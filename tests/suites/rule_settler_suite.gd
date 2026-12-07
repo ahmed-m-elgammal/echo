@@ -84,7 +84,7 @@ func _once_per_tick(h: TestHarness) -> void:
 
 
 ## All-or-nothing, measured on a rule built for the purpose: a state write that would work,
-## then a belief gain whose op has no applier. The write must not survive the refusal, or the
+## then an emit, whose op has no applier yet and will keep the rule from completing. The write must not survive the refusal, or the
 ## day carries a flag from a rule that did not fire.
 func _a_half_applied_rule_is_put_back(h: TestHarness) -> void:
 	h.suite("settler: a rule whose second effect refuses leaves nothing of the first")
@@ -95,7 +95,7 @@ func _a_half_applied_rule_is_put_back(h: TestHarness) -> void:
 	engine.load_rules([{
 		"id": "rule_probe_half",
 		"when": "t == 1",
-		"then": ["state.episode.rasha_awake = true", "belief.gain sami f_sami_took 900"],
+		"then": ["state.episode.rasha_awake = true", "emit object.taken {obj: obj_letter}"],
 		"p_permille": 1000,
 		"priority": 500,
 		"episode_seed": false,
@@ -111,8 +111,8 @@ func _a_half_applied_rule_is_put_back(h: TestHarness) -> void:
 	h.equal((out["fired"] as Array).size(), 0, "the rule does not fire")
 	var refused: Array = out["refused"]
 	h.equal(refused.size(), 1, "it refuses once")
-	h.equal(String((refused[0] as Dictionary)["op"]), "belief.gain", "and the refusal names the op")
-	h.expect(String((refused[0] as Dictionary)["problem"]).contains("belief.gain"),
+	h.equal(String((refused[0] as Dictionary)["op"]), "emit", "and the refusal names the op")
+	h.expect(String((refused[0] as Dictionary)["problem"]).contains("emit"),
 		"and the problem names it too")
 	h.equal(state.get_value("rasha_awake", null), null,
 		"the state write before it was put back, so the flag is not written")
