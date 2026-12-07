@@ -29,6 +29,7 @@ var _director: Director
 var _tokens := 0
 var _diagnostics: Array = []
 var _notable_floor := 1
+var _state := EpisodeState.new([])
 
 
 ## config carries {"content": {path: text}, "schema": text}: the simulation never opens
@@ -41,7 +42,7 @@ static func create(episode_id: StringName, seed: int, config: Dictionary) -> Ech
 
 func tick() -> Dictionary:
 	if _refused:
-		return _empty_result()
+		return TickResult.empty()
 	var result := _clock.tick()
 	_settle_now(int(result["t"]))
 	return _step_result(result)
@@ -49,7 +50,7 @@ func tick() -> Dictionary:
 
 func advance_to(t_max: int) -> Dictionary:
 	if _refused:
-		return _empty_result()
+		return TickResult.empty()
 	var result := _clock.advance_to(t_max)
 	_settle_now(int(result["t"]))
 	return _step_result(result)
@@ -57,7 +58,7 @@ func advance_to(t_max: int) -> Dictionary:
 
 func advance_to_next_notable(min_notability: int) -> Dictionary:
 	if _refused:
-		return _empty_result()
+		return TickResult.empty()
 	var result := _clock.advance_to_next_notable(min_notability)
 	_settle_now(int(result["t"]))
 	var out := _step_result(result)
@@ -95,7 +96,8 @@ func snapshot() -> Dictionary:
 		"memories": _memory.to_rows(),
 		"beliefs": _belief.to_rows(),
 		"pins": _memory.pins().to_dict(),
-		"episode_state": {"closed": _closed, "tokens": _tokens, "expectations": _expectations.to_dict()},
+		"episode_state": {"closed": _closed, "tokens": _tokens, "expectations": _expectations.to_dict(),
+			"flags": _state.to_dict()},
 		"interventions": _ledger.duplicate(true),
 	}
 	for key in world.keys():
@@ -138,6 +140,7 @@ func restore(snap: Dictionary) -> void:
 	_memory.restore(clean.get("memories", []), clean["residents"].keys())
 	_belief.restore(clean.get("beliefs", []), clean["residents"].keys())
 	_expectations.from_dict(clean["episode_state"]["expectations"])
+	_state.from_dict(clean["episode_state"].get("flags", {}))
 	_closed = bool(clean["episode_state"]["closed"])
 	_tokens = int(clean["episode_state"]["tokens"])
 	_ledger = clean["interventions"].duplicate(true)
@@ -200,7 +203,7 @@ func q_episode() -> Dictionary:
 		"clock_end_t": 0 if _refused else _db.clock_end_t(),
 		"closed": _closed,
 		"tokens_left": _tokens,
-		"beats_fired": _beats_fired(),
+		"beats_fired": _log.mechanisms("beat.fired"),
 		"outcome": {},
 		"issues": _issues,
 		"notices": _notices,
@@ -234,6 +237,7 @@ func _boot(episode_id: String, seed: int, config: Dictionary) -> void:
 		_names[resident_id] = residents[resident_id]["name"]
 	var schedules := ScheduleLoader.load_all(_db.records("schedule"))
 	_world.build(_db.records("space"), _db.records("object"), _db.records("relationship"), schedules, residents)
+	_state = EpisodeState.new(EpisodeState.declared_from(_db.episode()))
 	_rng = SimRng.new(seed)
 	_clock = Clock.new(_db.tuning_int("tick_budget"))
 	_clock.set_dispatcher(Callable(self, "_dispatch"))
@@ -256,12 +260,12 @@ func _boot(episode_id: String, seed: int, config: Dictionary) -> void:
 	_tokens = int(_db.episode()["budget"]["tokens_start"])
 
 
-func _beats_fired() -> Array:
-	var out: Array = []
-	for record in _log.all_records():
-		if String(record.get("type", "")) == "beat.fired":
-			out.append(String(record.get("mechanism", "")))
-	return out
+## The result shape is TickResult's; this adds the one thing only the facade can do
+## with a tick, which is keep its diagnostics.
+func _step_result(result: Dictionary) -> Dictionary:
+	for line in result["diagnostics"]:
+		_diagnostics.append(line)
+	return TickResult.of(result, _notable_floor)
 
 
 func _refuse(issues: Array) -> void:
@@ -282,19 +286,3 @@ func _settle_now(t: int) -> void:
 	var settled := _settle.run(_settlers, t)
 	for line in settled["diagnostics"]:
 		_diagnostics.append(line)
-
-
-func _step_result(result: Dictionary) -> Dictionary:
-	for line in result["diagnostics"]:
-		_diagnostics.append(line)
-	return {
-		"t": int(result["t"]),
-		"events": (result["events"] as Array).duplicate(),
-		"notable": int(result["notability"]) >= _notable_floor,
-		"episode_closed": bool(result["episode_closed"]),
-		"more_pending": bool(result["more_pending"]),
-	}
-
-
-func _empty_result() -> Dictionary:
-	return {"t": 0, "events": [], "notable": false, "episode_closed": false, "more_pending": false}

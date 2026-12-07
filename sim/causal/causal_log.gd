@@ -85,6 +85,17 @@ func all_records() -> Array:
 	return _records
 
 
+## The mechanisms of every committed record of one type, in commit order. A query over
+## the log for what ran, kept here so a caller does not walk the records itself and
+## grow a second definition of "what fired".
+func mechanisms(event_type: String) -> Array:
+	var out: Array = []
+	for record in _records:
+		if String(record.get("type", "")) == event_type:
+			out.append(String(record.get("mechanism", "")))
+	return out
+
+
 ## A copy, so a query can never be used to write into the log. With a time
 ## window the second index picks the candidates and the limit stops the copying
 ## early, which is the difference between a timeline that opens and one that
