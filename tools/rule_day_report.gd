@@ -18,6 +18,9 @@ func _init() -> void:
 	var short_days := 0
 	var refused_total := 0
 	var problems := {}
+	var pre_fired := {}
+	var pre_refused := {}
+	var pre_ran := 0
 	for i in SEEDS:
 		var seed_value := 1000 + i
 		var files := ContentFilesScript.read_all()
@@ -29,6 +32,15 @@ func _init() -> void:
 			short_days += 1
 		events_total += (result["events"] as Array).size()
 		var report: Dictionary = sim._rule_day.report()
+		var pre: Dictionary = report.get("pre_clock", {})
+		if bool(pre.get("ran", false)):
+			pre_ran += 1
+		for entry in pre.get("refused", []):
+			var pre_pair := "%s -> %s" % [String((entry as Dictionary)["rule"]),
+				String((entry as Dictionary)["op"])]
+			pre_refused[pre_pair] = int(pre_refused.get(pre_pair, 0)) + 1
+		for rule_id in pre.get("fired", []):
+			pre_fired[String(rule_id)] = int(pre_fired.get(String(rule_id), 0)) + 1
 		fired_total += (report["fired"] as Array).size()
 		for rule_id in report["fired"]:
 			fired_by_rule[String(rule_id)] = int(fired_by_rule.get(String(rule_id), 0)) + 1
@@ -42,15 +54,27 @@ func _init() -> void:
 			problems[String(line)] = true
 	print("seeds: %d, day length: 86400 s" % SEEDS)
 	print("events committed: %d (%.1f per day)" % [events_total, float(events_total) / float(SEEDS)])
-	print("rule fires: %d (%.1f per day), over %d distinct rules" % [fired_total, float(fired_total) / float(SEEDS), fired_by_rule.size()])
-	print("refusals: %d, by op: %s" % [refused_total, refused_by_op])
+	print("day rule fires: %d (%.1f per day), over %d distinct rules" % [fired_total, float(fired_total) / float(SEEDS), fired_by_rule.size()])
+	print("day refusals: %d, by op: %s" % [refused_total, refused_by_op])
 	print("queue items processed: %d (%.1f per day); days that did not drain: %d" % [ticks_total, float(ticks_total) / float(SEEDS), short_days])
 	print("problems: %d %s" % [problems.size(), problems.keys()])
-	print("rules that fired: %d" % fired_by_rule.size())
+	# The pre-clock pass runs before the day and its rules are not in the day's fired or
+	# refused lists, so a census that reads only those two lines reports a day whose first
+	# link never happened as a day that had nothing to say about it.
+	print("pre-clock: ran %d/%d days; fired %d, refused %d" % [pre_ran, SEEDS,
+		pre_fired.size(), pre_refused.size()])
+	for pair in pre_refused.keys():
+		print("  pre-clock %s refused %d/%d days" % [pair, int(pre_refused[pair]), SEEDS])
+	for rule_id in pre_fired.keys():
+		print("  pre-clock %s fired %d/%d days" % [rule_id, int(pre_fired[rule_id]), SEEDS])
+	# Two lists under one heading read as one list: the refusers used to print under
+	# "rules that fired", which is the wrong number to be wrong about in a census.
+	print("rules refused: %d" % refused_by_rule.size())
 	var refusers: Array = refused_by_rule.keys()
 	refusers.sort()
 	for pair in refusers:
 		print("  %s refused %d/%d days" % [pair, int(refused_by_rule[pair]), SEEDS])
+	print("rules that fired: %d" % fired_by_rule.size())
 	var top: Array = fired_by_rule.keys()
 	top.sort()
 	for rule_id in top:
