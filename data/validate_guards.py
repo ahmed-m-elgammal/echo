@@ -35,14 +35,38 @@ reports a count, because a zero is an answer worth hearing:
     those paths and the check runs both ways, so an undeclared orphan still fails and a
     declaration nothing writes fails too.
 
+What this file is, and what it is not. Every check here reads the guard text with a regular
+expression, which makes it a pre-parse lint: it catches a malformed file before the parser ever
+sees it, and it is not the authority on what a term means. Two readings of the same text
+disagreeing is how four guards read a need id in attribute position for a week, passed every
+check in this file, and compiled to a trait test on an attribute no resident has. The authority
+is the parser's own output: `sim/tools/dump_contract.gd` emits every rule's parsed terms, rule
+by rule and term by term, with kind and fields, and this file reads that dump when it is there.
+Until it is, each text check below under-counts silently when a term is written in a form it does
+not recognise, and reach is the loudest case: it evaluates time, belief, flag, space and
+transition terms and assumes every other term true, so its count says nothing about a need, a
+trait, a relationship, a held object or a visibility test.
+
 Exit status is 1 when any of them fails. A term that is waiting on content somebody still has
 to author goes in PENDING with the reason and the owner; an entry that is no longer needed
 fails the build, so the list cannot rot.
 """
 import glob
 import json
+import os
 import re
 import sys
+
+DUMP = os.environ.get("CONTRACT_DUMP", "contract.json")
+# Every kind the evaluator can answer a question about. A term of any other kind is a term
+# nothing can satisfy, which is the class this file exists to refuse; the list is checked
+# against the dump rather than against the guard text, because the dump is what the parser
+# actually produced.
+SATISFIABLE = {
+    "time", "flag", "space", "same_space", "space_private", "transition", "believes",
+    "belief_confidence", "trait", "need", "rel", "holds", "object_in", "object_visible",
+    "locked_by", "count", "not",
+}
 
 RULES = "data/world/rules.json"
 EPISODES = "data/episodes/*.json"
@@ -57,6 +81,48 @@ errors = []
 pending_seen = set()
 
 payload = json.load(open(RULES))["payload"]
+
+# --- the parse is the authority -------------------------------------------
+def dump_term_kinds(term, out):
+    """Every kind in a term, including the one nested under `not`."""
+    if not isinstance(term, dict):
+        return out
+    out.append(term.get("kind"))
+    inner = term.get("term")
+    if isinstance(inner, dict):
+        dump_term_kinds(inner, out)
+    return out
+
+rule_ids = {r["id"] for r in payload}
+parsed_rules = {}
+if os.path.exists(DUMP):
+    dump = json.load(open(DUMP))
+    for d in dump.get("rules", []):
+        parsed_rules[d["id"]] = d
+    for rid in rule_ids:
+        if rid not in parsed_rules:
+            errors.append("parse: %s is in the rules file and missing from %s, so the dump is "
+                          "stale and nothing below is checked against what the parser builds"
+                          % (rid, DUMP))
+    for rid, d in parsed_rules.items():
+        if rid not in rule_ids:
+            errors.append("parse: %s is in the dump and not in the rules file" % rid)
+            continue
+        for problem in d.get("problems") or []:
+            errors.append("parse: %s: %s" % (rid, problem))
+        if not d.get("terms"):
+            errors.append("parse: %s parses to no terms, so the rule can never fire" % rid)
+        for term in d.get("terms") or []:
+            for kind in dump_term_kinds(term, []):
+                if kind not in SATISFIABLE:
+                    errors.append("parse: %s has a term of kind %r, which no store can answer"
+                                  % (rid, kind))
+    terms_seen = sum(len(d.get("terms") or []) for d in parsed_rules.values())
+    parse_line = ("parse: %d rules and %d terms read from %s, as the parser built them"
+                  % (len(parsed_rules), terms_seen, DUMP))
+else:
+    parse_line = ("parse: no contract dump at %s, so every check below reads the guard text and "
+                  "can miss a term the parser refuses (docs/04, the content dump)" % DUMP)
 written = set()
 for rule in payload:
     for op in rule.get("then", []):
@@ -159,6 +225,53 @@ for rule in payload:
                           "read nor a trait or need in the vocabulary; a flag lives under "
                           "state.episode (docs/01)" % (rule["id"], who, attr))
 errors.extend(vocabulary)
+
+# --- every effect verb is one the parser knows ----------------------------
+# The vocabulary is read out of the parser's own source rather than copied here, so the two
+# cannot drift into the state the guard checks were in: a term whose meaning two files decide
+# separately is a term nobody has read.
+EFFECT_PARSER = "sim/rules/effect_parser.gd"
+
+def parser_ops():
+    try:
+        src = open(EFFECT_PARSER, encoding="utf-8").read()
+    except OSError:
+        return None
+    m = re.search(r"const OPS\s*:=\s*\[(.*?)\]", src, re.S)
+    if not m:
+        return None
+    return set(re.findall(r'"([^"]+)"', m.group(1)))
+
+ops_known = parser_ops()
+effect_count = 0
+if ops_known is not None:
+    for rule in payload:
+        for op in rule.get("then", []):
+            text = str(op).strip()
+            if not text:
+                continue
+            effect_count += 1
+            verb = text.split()[0]
+            if verb.startswith("state."):
+                verb = "state"
+            if verb not in ops_known:
+                errors.append("%s: effect %r starts with %r, which is not one of the parser's "
+                              "ops (%s)" % (rule["id"], text, verb, ", ".join(sorted(ops_known))))
+    effect_line = ("effects: %d ops across %d rules, every verb one the parser's OPS list names "
+                   "(%d verbs, read from %s)" % (effect_count, len(payload), len(ops_known),
+                                                 EFFECT_PARSER))
+else:
+    effect_line = ("effects: %s not readable, so no effect verb was checked against the parser"
+                   % EFFECT_PARSER)
+
+# --- a state term must be under episode -----------------------------------
+# The parser accepts `state.episode.<path>` and refuses anything else under `state.`, so a text
+# scan that accepts any path would pass a guard the parser drops on the floor.
+for rule in payload:
+    for m in re.finditer(r"state\.([A-Za-z0-9_.]+)", str(rule.get("when", ""))):
+        if not m.group(1).startswith("episode."):
+            errors.append("%s: guard reads state.%s, and the parser accepts only "
+                          "state.episode.<path>" % (rule["id"], m.group(1)))
 
 # --- a positive belief read needs a producer ------------------------------
 def negated(text, start, end):
@@ -451,6 +564,8 @@ if errors:
     print("FAIL: %d guard problem(s)" % len(errors), file=sys.stderr)
     sys.exit(1)
 
+print(parse_line)
+print(effect_line)
 print("guards: %d rules, every state term has a producer (%d pending)" % (len(payload), len(pending_seen)))
 print("outcome: %d flags written by a rule, %d also read by a rule, %d declared as outcome inputs"
       % (len(written), len(written & rule_readers), len(declared)))
@@ -462,8 +577,11 @@ print("vocabulary: %d trait or need names a guard reads that the resident does n
       % len(vocabulary))
 print("presence: %d of %d guards name a space or a move nobody makes when the rule could fire"
       % (len(no_presence), len(payload)))
-print("reach: %d of %d rules have a tick at which every term can be true at once"
+print("reach: %d of %d rules have a tick at which every term it evaluates can be true at once"
       % (len(satisfiable), len(payload)))
+print("reach scope: time, belief, flag, space and transition terms are evaluated; every other "
+      "term is assumed true, so this line does not vouch for a need, a trait, a relationship, "
+      "a held object or a visibility test")
 for rid in blocked:
     rule = [r for r in payload if r["id"] == rid][0]
     ok, why = presence_ok(rule)

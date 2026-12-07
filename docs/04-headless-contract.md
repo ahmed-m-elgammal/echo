@@ -175,7 +175,7 @@ digest after migration matches the recorded digest for that fixture.
 
 ## The contract tests
 
-Fifteen checks any implementation can run headlessly. They are the definition of done
+Sixteen checks any implementation can run headlessly. They are the definition of done
 for the simulation, and they map onto section 29's acceptance criteria.
 
 | # | Test | Passes when |
@@ -195,3 +195,48 @@ for the simulation, and they map onto section 29's acceptance criteria.
 | 13 | three families | at least three outcome families are reachable by some intervention sequence, and none is reachable only by one specific sequence |
 | 14 | save round trip | save, quit, load, and the next tick emits the same event ids as the run without the save |
 | 15 | pre-clock pass | with the episode's `pre_clock` block the `episode_seed` rule fires at that tick and its presence and state are in the world at t=0; with the block removed the day starts clean at 0; and a block whose `at_t` disagrees with the seed rule, a seed rule with no block, a block with no seed rule, and a seed rule with `p_permille` below 1000 are each refused at load |
+| 16 | content dump | the dump below loads the content with no world and emits every rule's parsed guard terms and effect ops with the parser's own kind names; every rule appears, no term carries a problem, and no rule's term list is empty |
+
+## The content dump
+
+A headless mode that loads the content and prints the compiled contract, with no world and no
+window. It exists because the guard language has exactly one reader that decides what a term
+means, and anything else that reads the same text is guessing at it: four guards sat for a week
+reading a need id in attribute position, compiled to trait tests on attributes no resident has,
+and passed every text check in the repository while three rules of the spine could never fire.
+
+    godot --headless --script sim/tools/dump_contract.gd > contract.json
+
+Shape, and the fields are the parser's own, unmodified, so a `kind` here is the kind the
+evaluator will see:
+
+```json
+{
+  "schema_version": "1.0.0",
+  "rules": [
+    {
+      "id": "rule_rasha_is_awake",
+      "when": "t == 510 and rasha.space == 'rasha_flat'",
+      "terms": [
+        {"kind": "time", "op": "==", "value": 30600, "authored_minutes": 510},
+        {"kind": "space", "who": "rasha", "space": "rasha_flat"}
+      ],
+      "problems": []
+    }
+  ],
+  "effects": [
+    {"rule": "rule_rasha_is_awake", "ops": [{"op": "state", "path": "rasha_is_awake", "value": true}], "problems": []}
+  ]
+}
+```
+
+Rules appear in file order and terms in authored order, so a diff of two dumps reads as a diff of
+the content. Every rule appears even when its guard is empty: an empty term list is a problem
+reported on that rule, not a rule missing from the dump. Exit status is non-zero when any guard or
+effect reports a problem.
+
+`data/validate_guards.py` reads this dump when it is present and treats it as the authority on
+what each term is; its own regular expressions are a pre-parse lint that catches a malformed file
+before the parser sees it, and they say so in their own docstring. Until the dump exists, the
+lint's counts are the best available and they under-count silently on any term written in a form
+they do not recognise.
