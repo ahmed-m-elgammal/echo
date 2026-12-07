@@ -198,8 +198,8 @@
    ],
    "p_permille": 1000,
    "priority": 500,
-   "beat_ref": "b_coffee",
-   "_authored_for_note": "Hoda's coffee is the only hour she is alone and facing the street. Saying nothing is a choice made there, not an absence of one."
+   "beat_ref": "b_open",
+   "_authored_for_note": "Saying nothing is a choice, not an absence of one, and it is available from the moment she knows what she saw: this rule's earliest tick is 0, which is b_open, so that is the beat it names. The hour it belongs to narratively is her coffee, and the other half of the pair is rule_hoda_breaks_confidence, which cannot fire before the meeting."
   },
   {
    "id": "rule_hoda_breaks_confidence",
@@ -212,8 +212,8 @@
    ],
    "p_permille": 800,
    "priority": 900,
-   "beat_ref": "b_coffee",
-   "_authored_for_note": "the same hour, the other choice: she spends Abdo's secret to save him."
+   "beat_ref": "b_meeting",
+   "_authored_for_note": "the same decision as rule_hoda_keeps_confidence, taken later and the other way: she spends Abdo's secret to save him. It cannot fire at the coffee hour it used to name, because the guard needs state.episode.abdo_under_blame and rule_loss_becomes_public writes that at t=720; its earliest tick is 720 against 0 for the keeps rule. The label said coffee and the rule fires at the meeting, so the label was wrong and the meeting is what it names now."
   },
   {
    "id": "rule_rasha_hands_letter_to_mariam",
