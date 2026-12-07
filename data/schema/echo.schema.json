@@ -975,7 +975,10 @@
           "type": "integer"
         },
         "emits": {
-          "type": "string",
+          "type": [
+            "string",
+            "null"
+          ],
           "description": "event type emitted on completion"
         },
         "requires_knowledge": {
@@ -1406,6 +1409,13 @@
           "items": {
             "$ref": "#/$defs/intervention"
           }
+        },
+        "expectations": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/expectation"
+          },
+          "description": "Authored at episode start. docs/07 D7: an absence is an event."
         }
       }
     },
