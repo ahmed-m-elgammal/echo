@@ -108,6 +108,12 @@ or a goal without touching code, because the grammar already covers what they ne
 | `need(r, n) < v` | need below a threshold |
 | `t == n`, `t >= n` | clock test |
 | `count(r in cast where P) >= n` | counting over the cast |
+
+`P` inside a count is a predicate from this same table with the bound variable standing for one
+resident, `count(r in cast where r.space == 'hall_main') >= 2`. There is no second vocabulary for
+the inside of a count, and no `where` field on a resident: a field after a resident's name is one of
+`space`, `believes`, `belief()`, `holds` and `transition`, and anything else is a term that reads as
+false for every resident without failing.
 | `state.path == value` | episode state test |
 | `and`, `or`, `not`, parentheses | composition |
 

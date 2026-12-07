@@ -332,6 +332,7 @@ else:
 # patterns below are the grammar in docs/01 read field by field: `room` in a summary is prose,
 # `room` in the resident slot of a rel.delta is a name that has to resolve.
 REL_AXES = {"trust_milli", "affection_milli", "resentment_milli", "respect_milli"}
+RES_IDS = set(residents)
 ref_errors = []
 
 refs_read = [0]
@@ -342,11 +343,13 @@ def ref(where, field, value, known, what):
     if value not in known:
         ref_errors.append(f"{where}: {field} '{value}' names no {what}")
 
-def _count_where(text, where):
+def _count_where(text, where, bound=frozenset()):
     # count(<var> in cast where P) >= n: P is a guard, and the names in it have to resolve like
     # any other. Scanned by paren depth rather than a regex, because P may itself call a term
     # that takes brackets (need(r, esteem), has_trait(r, proud)), and a lazy pattern stops at
-    # the first ')' and checks a truncated guard as if it were the whole thing.
+    # the first ')' and checks a truncated guard as if it were the whole thing. The variable it
+    # binds is a resident for the length of P, which is why it is threaded through: a count is the
+    # one place a resident has no name of its own.
     at = text.find("count(")
     while at >= 0:
         depth, i = 0, at + len("count")
@@ -361,53 +364,80 @@ def _count_where(text, where):
         inner = text[at + len("count("):i]
         cut = inner.find(" where ")
         if cut >= 0:
-            check_guard(inner[cut + len(" where "):], where + " (count where)")
+            var = inner[:cut].strip().split(" in cast")[0].strip()
+            check_guard(inner[cut + len(" where "):], where + " (count where)", bound | {var})
         at = text.find("count(", i)
 
-def check_guard(text, where):
+def _without_counts(text):
+    out = text
+    at = out.find("count(")
+    while at >= 0:
+        depth, i = 0, at + len("count")
+        while i < len(out):
+            if out[i] == "(":
+                depth += 1
+            elif out[i] == ")":
+                depth -= 1
+                if depth == 0:
+                    break
+            i += 1
+        out = out[:at] + " " + out[i + 1:]
+        at = out.find("count(", at)
+    return out
+
+def check_guard(text, where, bound=frozenset()):
+    _count_where(text, where, bound)
+    # A field after a resident's name is one of five, and anything else is the null-flag defect with
+    # a different name: `r.where == 'hall_main'` reads as a space test and is silently false, the way
+    # `abdo.was_asked` was silently true. The bound variable of a count is a resident here.
+    for m in re.finditer(r"\b(\w+)\.(\w+)", text):
+        if (m.group(1) in RES_IDS or m.group(1) in bound) and m.group(2) not in (
+                "space", "believes", "belief", "holds", "transition"):
+            ref_errors.append(f"{where}: field '{m.group(2)}' on {m.group(1)} is not one the grammar "
+                              f"reads (space, believes, belief(), holds, transition)")
+    text = _without_counts(text)
     for m in re.finditer(r"(\w+)\.space == (\w+)\.space", text):
-        for g in (1, 2): ref(where, "resident", m.group(g), residents, "resident")
+        for g in (1, 2): ref(where, "resident", m.group(g), RES_IDS | bound, "resident")
     for m in re.finditer(r"(\w+)\.space == '(\w+)'", text):
-        ref(where, "resident", m.group(1), residents, "resident")
+        ref(where, "resident", m.group(1), RES_IDS | bound, "resident")
         ref(where, "space", m.group(2), spaces, "space")
     for m in re.finditer(r"(\w+)\.transition (\w+)->(\w+)", text):
-        ref(where, "resident", m.group(1), residents, "resident")
+        ref(where, "resident", m.group(1), RES_IDS | bound, "resident")
         ref(where, "space", m.group(2), spaces, "space")
         ref(where, "space", m.group(3), spaces, "space")
     for m in re.finditer(r"(\w+)\.believes (\w+)", text):
-        ref(where, "resident", m.group(1), residents, "resident")
+        ref(where, "resident", m.group(1), RES_IDS | bound, "resident")
         ref(where, "fact", m.group(2), facts, "fact")
     for m in re.finditer(r"(\w+)\.belief\((\w+)\)", text):
-        ref(where, "resident", m.group(1), residents, "resident")
+        ref(where, "resident", m.group(1), RES_IDS | bound, "resident")
         ref(where, "fact", m.group(2), facts, "fact")
     for m in re.finditer(r"(\w+)\.holds (\w+)", text):
-        ref(where, "resident", m.group(1), residents, "resident")
+        ref(where, "resident", m.group(1), RES_IDS | bound, "resident")
         ref(where, "object", m.group(2), objects, "object")
     for m in re.finditer(r"object_visible\((\w+), (\w+)\)", text):
-        ref(where, "resident", m.group(1), residents, "resident")
+        ref(where, "resident", m.group(1), RES_IDS | bound, "resident")
         ref(where, "object", m.group(2), objects, "object")
     for m in re.finditer(r"object_in\((\w+), (\w+)\)", text):
         ref(where, "object", m.group(1), objects, "object")
         if m.group(2) not in objects and m.group(2) not in spaces:
             ref_errors.append(f"{where}: object_in container '{m.group(2)}' names no object and no space")
-    _count_where(text, where)
     for m in re.finditer(r"(\w+) in (\w+)", text):
         if m.group(1) in objects:
             ref(where, "object", m.group(1), objects, "object")
             ref(where, "space", m.group(2), spaces, "space")
     for m in re.finditer(r"has_trait\((\w+), (\w+)\)|modifier\((\w+), (\w+)\)", text):
         who, trait = (m.group(1), m.group(2)) if m.group(1) else (m.group(3), m.group(4))
-        ref(where, "resident", who, residents, "resident")
+        ref(where, "resident", who, RES_IDS | bound, "resident")
         ref(where, "trait", trait, traits, "trait")
     for m in re.finditer(r"need\((\w+), (\w+)\)", text):
-        ref(where, "resident", m.group(1), residents, "resident")
+        ref(where, "resident", m.group(1), RES_IDS | bound, "resident")
         ref(where, "need", m.group(2), needs, "need")
     for m in re.finditer(r"rel\((\w+), (\w+)\)\.(\w+)", text):
-        ref(where, "resident", m.group(1), residents, "resident")
-        ref(where, "resident", m.group(2), residents, "resident")
+        ref(where, "resident", m.group(1), RES_IDS | bound, "resident")
+        ref(where, "resident", m.group(2), RES_IDS | bound, "resident")
         ref(where, "relationship axis", m.group(3), REL_AXES, "column in relationships.json")
     for m in re.finditer(r"same_space\((\w+), (\w+)\)", text):
-        for g in (1, 2): ref(where, "resident", m.group(g), residents, "resident")
+        for g in (1, 2): ref(where, "resident", m.group(g), RES_IDS | bound, "resident")
     for m in re.finditer(r"(\w+)\.locked_by\((\w+)\)", text):
         ref(where, "space", m.group(1), spaces, "space")
         ref(where, "object", m.group(2), objects, "object")
@@ -420,34 +450,34 @@ def check_effect(eff, where):
         ref(where, "move object", m.group(1), objects, "object")
         dest = m.group(2)
         if dest.endswith(".inventory"):
-            ref(where, "move resident", dest[:-len(".inventory")], residents, "resident")
+            ref(where, "move resident", dest[:-len(".inventory")], RES_IDS, "resident")
         else:
             ref(where, "move space", dest, spaces, "space")
         if m.group(3): ref(where, "move container", m.group(3), objects, "object")
         return True
     m = re.match(r"belief\.(?:gain|revise) (\w+) (\w+)", e)
     if m:
-        ref(where, "belief resident", m.group(1), residents, "resident")
+        ref(where, "belief resident", m.group(1), RES_IDS, "resident")
         ref(where, "belief fact", m.group(2), facts, "fact")
         return True
     m = re.match(r"need\.delta (\w+) (\w+)", e)
     if m:
-        ref(where, "need.delta resident", m.group(1), residents, "resident")
+        ref(where, "need.delta resident", m.group(1), RES_IDS, "resident")
         ref(where, "need.delta need", m.group(2), needs, "need")
         return True
     m = re.match(r"rel\.delta (\w+) (\w+) (\w+)", e)
     if m:
-        ref(where, "rel.delta from", m.group(1), residents, "resident")
-        ref(where, "rel.delta to", m.group(2), residents, "resident")
+        ref(where, "rel.delta from", m.group(1), RES_IDS, "resident")
+        ref(where, "rel.delta to", m.group(2), RES_IDS, "resident")
         ref(where, "rel.delta axis", m.group(3), REL_AXES, "column in relationships.json")
         return True
     m = re.match(r"memory\.(?:encode|retrieve) (\w+)", e)
     if m:
-        ref(where, "memory resident", m.group(1), residents, "resident")
+        ref(where, "memory resident", m.group(1), RES_IDS, "resident")
         return True
     m = re.match(r"schedule\.nudge (\w+)", e)
     if m:
-        ref(where, "schedule.nudge resident", m.group(1), residents, "resident")
+        ref(where, "schedule.nudge resident", m.group(1), RES_IDS, "resident")
         return True
     m = re.match(r"queue \d+ (\w+)", e)
     if m:
@@ -462,7 +492,7 @@ def check_effect(eff, where):
             if key in ("obj", "object"):
                 ref(where, "emit object", val, objects, "object")
             elif key in ("by", "resident"):
-                ref(where, "emit " + key, val, residents, "resident")
+                ref(where, "emit " + key, val, RES_IDS, "resident")
             elif key == "target" and val not in residents and val not in objects:
                 ref_errors.append(f"{where}: emit target '{val}' names no resident and no object")
             elif key == "to" and val not in spaces and val not in residents and val not in objects:
