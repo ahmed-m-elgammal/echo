@@ -205,7 +205,11 @@ means, and anything else that reads the same text is guessing at it: four guards
 reading a need id in attribute position, compiled to trait tests on attributes no resident has,
 and passed every text check in the repository while three rules of the spine could never fire.
 
-    godot --headless --script sim/tools/dump_contract.gd > contract.json
+    godot --headless --path . --script res://tests/dump_guards.gd > build/guards.json
+
+`tests/dump_guards.gd` builds the object with `GuardDump.of`, and that is the file CI runs, not a
+sketch of it. The workflow generates `build/guards.json` before the data validators run, because a
+validator that reads a dump nobody wrote is the same failure as a dump nobody reads.
 
 Shape, and the fields are the parser's own, unmodified, so a `kind` here is the kind the
 evaluator will see:
@@ -235,8 +239,12 @@ the content. Every rule appears even when its guard is empty: an empty term list
 reported on that rule, not a rule missing from the dump. Exit status is non-zero when any guard or
 effect reports a problem.
 
-`data/validate_guards.py` reads this dump when it is present and treats it as the authority on
-what each term is; its own regular expressions are a pre-parse lint that catches a malformed file
-before the parser sees it, and they say so in their own docstring. Until the dump exists, the
-lint's counts are the best available and they under-count silently on any term written in a form
-they do not recognise.
+`data/validate_guards.py` reads `build/guards.json` and treats it as the authority on what each
+term is; its own regular expressions are a pre-parse lint that catches a malformed file before the
+parser sees it, and they say so in their own docstring.
+
+A missing dump has two behaviours, because the two readers want opposite things from it. In CI, or
+under `--require-dump`, a missing dump is an error: the authority is absent and a green run would
+be a claim nobody checked. Locally it prints that the checks below are text-level only and exits
+on what it did check, so a developer without a Godot build is not blocked by the absence. The
+override is `CONTRACT_DUMP=<path>` for a dump written somewhere else.

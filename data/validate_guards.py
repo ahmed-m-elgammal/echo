@@ -40,7 +40,7 @@ expression, which makes it a pre-parse lint: it catches a malformed file before 
 sees it, and it is not the authority on what a term means. Two readings of the same text
 disagreeing is how four guards read a need id in attribute position for a week, passed every
 check in this file, and compiled to a trait test on an attribute no resident has. The authority
-is the parser's own output: `sim/tools/dump_contract.gd` emits every rule's parsed terms, rule
+is the parser's own output: `tests/dump_guards.gd` emits every rule's parsed terms, rule
 by rule and term by term, with kind and fields, and this file reads that dump when it is there.
 Until it is, each text check below under-counts silently when a term is written in a form it does
 not recognise, and reach is the loudest case: it evaluates time, belief, flag, space and
@@ -57,7 +57,12 @@ import os
 import re
 import sys
 
-DUMP = os.environ.get("CONTRACT_DUMP", "contract.json")
+DUMP = os.environ.get("CONTRACT_DUMP", "build/guards.json")
+# A missing dump has two readers with opposite needs. In CI the parse is the authority, so its
+# absence is an error: a green run without it is a claim nobody checked. Locally it is a warning,
+# because a developer without a Godot build should still get the lint's answer.
+REQUIRE_DUMP = ("--require-dump" in sys.argv
+                or os.environ.get("CI", "").strip().lower() in ("1", "true", "yes"))
 # Every kind the evaluator can answer a question about. A term of any other kind is a term
 # nothing can satisfy, which is the class this file exists to refuse; the list is checked
 # against the dump rather than against the guard text, because the dump is what the parser
@@ -121,8 +126,13 @@ if os.path.exists(DUMP):
     parse_line = ("parse: %d rules and %d terms read from %s, as the parser built them"
                   % (len(parsed_rules), terms_seen, DUMP))
 else:
+    if REQUIRE_DUMP:
+        errors.append("parse: no contract dump at %s and this run requires one (%s); the parse is "
+                      "the authority on what a term is and its absence is not a pass"
+                      % (DUMP, "CI" if os.environ.get("CI") else "--require-dump"))
     parse_line = ("parse: no contract dump at %s, so every check below reads the guard text and "
-                  "can miss a term the parser refuses (docs/04, the content dump)" % DUMP)
+                  "can miss a term the parser refuses (docs/04, the content dump)%s"
+                  % (DUMP, "" if REQUIRE_DUMP else "; a local run, so this is a warning"))
 written = set()
 for rule in payload:
     for op in rule.get("then", []):
