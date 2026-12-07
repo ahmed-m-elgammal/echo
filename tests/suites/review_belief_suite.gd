@@ -20,7 +20,8 @@ var _config: Dictionary = {}
 
 
 func run(h: TestHarness) -> void:
-	_config = {"content": preload("res://scripts/content_files.gd").read_all()}
+	var files := preload("res://scripts/content_files.gd").read_all()
+	_config = {"content": files, "schema": String(files["schema/echo.schema.json"])}
 	_posterior_against_paper(h)
 	_credibility_caps(h)
 	_the_truth_wall(h)

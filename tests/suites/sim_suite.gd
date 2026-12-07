@@ -58,9 +58,10 @@ func _determinism(h: TestHarness) -> void:
 	for event in b.q_events({}):
 		ids_b.append(String(event["id"]))
 	h.equal(ids_a, ids_b, "the same seed produces the same event ids in the same order")
-	h.expect(ids_a.size() == 7, "the seven authored expectations each failed once")
+	var absences: Array = a.q_events({"type": "expectation_failed"})
+	h.expect(absences.size() == 7, "the seven authored expectations each failed once")
 	h.equal(a.q_events({"type": "belief.updated"}).size(), 0, "no belief has moved, so nothing claims one did")
-	var first: Dictionary = a.q_event(String(ids_a[0]))
+	var first: Dictionary = a.q_event(String(absences[0]["id"]))
 	h.equal(String(first["type"]), "expectation_failed", "the first event is the first absence")
 	h.expect(String(first["text"]).contains("Mariam"), "the line comes from the event text data")
 	h.expect(int(first["notability"]) > 0, "an absence is notable")

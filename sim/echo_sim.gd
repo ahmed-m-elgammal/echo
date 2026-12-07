@@ -1,11 +1,7 @@
 class_name EchoSim
 extends RefCounted
-## The only public surface of the simulation: the eight calls and the nine queries
-## of docs/04, and nothing else. A screen that needs different data needs one of
-## these with a different filter, not a new back door.
-##
-## Determinism: a world is a pure function of (content, seed, intervention ledger),
-## and the digest is a function of state, not history.
+## The only public surface of the simulation: the eight calls and the nine queries of
+## docs/04, and nothing else. The digest is a function of state, not history.
 
 const SAVE_VERSION := 3
 const UNSUPPORTED := "unsupported_intervention"
@@ -29,13 +25,14 @@ var _closed := false
 var _ledger: Array = []
 var _memory: MemoryRouter
 var _belief: BeliefRouter
+var _director: Director
 var _tokens := 0
 var _diagnostics: Array = []
 var _notable_floor := 1
 
 
-## config carries the content the layer read for it: {"content": {path: text},
-## "schema": text}. The simulation never opens a file (docs/04 invariant 3).
+## config carries {"content": {path: text}, "schema": text}: the simulation never opens
+## a file (docs/04 invariant 3).
 static func create(episode_id: StringName, seed: int, config: Dictionary) -> EchoSim:
 	var sim := EchoSim.new()
 	sim._boot(String(episode_id), seed, config)
@@ -178,6 +175,10 @@ func q_beliefs(resident: StringName) -> Array:
 	return _belief.q_beliefs(String(resident))
 
 
+func world() -> WorldState:
+	return _world
+
+
 func q_legality(req: Dictionary) -> Dictionary:
 	return {
 		"accepted": false,
@@ -200,7 +201,7 @@ func q_episode() -> Dictionary:
 		"clock_end_t": 0 if _refused else _db.clock_end_t(),
 		"closed": _closed,
 		"tokens_left": _tokens,
-		"beats_fired": [],
+		"beats_fired": _beats_fired(),
 		"outcome": {},
 		"issues": _issues,
 		"notices": _notices,
@@ -232,7 +233,8 @@ func _boot(episode_id: String, seed: int, config: Dictionary) -> void:
 	var residents := ResidentLoader.load_all(_db.records("resident"))
 	for resident_id in residents.keys():
 		_names[resident_id] = residents[resident_id]["name"]
-	_world.build(_db.records("space"), _db.records("object"), _db.records("relationship"), ScheduleLoader.load_all(_db.records("schedule")), residents)
+	var schedules := ScheduleLoader.load_all(_db.records("schedule"))
+	_world.build(_db.records("space"), _db.records("object"), _db.records("relationship"), schedules, residents)
 	_rng = SimRng.new(seed)
 	_clock = Clock.new(_db.tuning_int("tick_budget"))
 	_clock.set_dispatcher(Callable(self, "_dispatch"))
@@ -244,8 +246,19 @@ func _boot(episode_id: String, seed: int, config: Dictionary) -> void:
 		_memory.add(String(resident_id))
 	_belief = BeliefRouter.new(_db, _names)
 	_belief.arm(_clock, _db.clock_end_t())
-	_handlers = QueueHandlers.new(_log, _clock, _db.clock_end_t(), _expectations, _memory, _belief)
+	_director = Director.new(_db, _clock, _names)
+	_director.queue_boundaries(schedules)
+	_handlers = QueueHandlers.new(_log, _clock, _db.clock_end_t(), _expectations, _memory, _belief,
+		_director, _world)
 	_tokens = int(_db.episode()["budget"]["tokens_start"])
+
+
+func _beats_fired() -> Array:
+	var out: Array = []
+	for record in _log.all_records():
+		if String(record.get("type", "")) == "beat.fired":
+			out.append(String(record.get("mechanism", "")))
+	return out
 
 
 func _refuse(issues: Array) -> void:
@@ -259,8 +272,7 @@ func _dispatch(item: Dictionary) -> Dictionary:
 	return _handlers.dispatch(item)
 
 
-## No rule engine yet, so the pass is quiescent in one iteration; the cap and the
-## diagnostic are live and unit-tested with synthetic settlers.
+## No rule engine yet, so the pass is quiescent in one iteration; the cap is tested.
 func _settle_now(t: int) -> void:
 	if _settlers.is_empty():
 		return

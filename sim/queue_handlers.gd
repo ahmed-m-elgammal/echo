@@ -15,16 +15,21 @@ var _end_t: int
 var _expectations: Expectations
 var _memory: MemoryRouter
 var _belief: BeliefRouter
+var _director: Director
+var _world: WorldState
 
 
 func _init(log: CausalLog, clock: Clock, end_t: int, expectations: Expectations,
-		memory: MemoryRouter, belief: BeliefRouter) -> void:
+		memory: MemoryRouter, belief: BeliefRouter, director: Director,
+		world: WorldState) -> void:
 	_log = log
 	_clock = clock
 	_end_t = end_t
 	_expectations = expectations
 	_memory = memory
 	_belief = belief
+	_director = director
+	_world = world
 
 
 func dispatch(item: Dictionary) -> Dictionary:
@@ -34,6 +39,10 @@ func dispatch(item: Dictionary) -> Dictionary:
 			return _expectation_failed(String(payload["expectation"]), item)
 		"belief_decay":
 			return _belief_decay(item)
+		"beat":
+			return _beat(item)
+		"schedule_boundary":
+			return _schedule_boundary(item)
 		_:
 			return _none(["no handler for queue item kind '%s'" % str(payload.get("kind", ""))])
 
@@ -50,6 +59,35 @@ func _expectation_failed(expectation_id: String, item: Dictionary) -> Dictionary
 	_expectations.note_event(_log.get_event(event_id))
 	_memory.encode_event(_log.get_event(event_id))
 	return {"events": [event_id], "notability": int(fields["notability"]), "diagnostics": []}
+
+
+## A beat is the authored moment arriving. It is a root of the network, so it has no
+## cause, and no resident experiences it: perceivers is empty and memory is not asked,
+## because a beat is structure and not something anyone saw (docs/02 `beat.fired`).
+func _beat(item: Dictionary) -> Dictionary:
+	var beat_id := String(item["payload"].get("beat", ""))
+	var fields: Dictionary = _director.fire(beat_id, int(item["t"]))
+	if fields.is_empty():
+		return _none(["no authored beat '%s' to fire" % beat_id])
+	var event_id := _log.commit(EventRecord.build(fields))
+	if event_id == "":
+		return _none(["beat.fired record was rejected: %s" % _log.rejected()[-1]])
+	return {"events": [event_id], "notability": int(fields["notability"]), "diagnostics": []}
+
+
+## Presence from the authored blocks. No event and no memory: nobody remembers that
+## someone changed rooms, and the log makes no causal claim the network cannot support.
+## An unknown space is a content bug, so it is a diagnostic rather than a silent move.
+func _schedule_boundary(item: Dictionary) -> Dictionary:
+	var lines: Array = []
+	for move in item["payload"].get("moves", []):
+		var who := String(move["resident"])
+		var space := String(move["space"])
+		if not _world.spaces.has(space):
+			lines.append("schedule boundary for '%s' names unknown space '%s'" % [who, space])
+			continue
+		_world.move_to(who, space)
+	return {"events": [], "notability": 0, "diagnostics": lines}
 
 
 ## Belief that fades is an event too (docs/03 section 2), and the pass re-arms

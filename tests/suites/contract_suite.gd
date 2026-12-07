@@ -25,7 +25,7 @@ func run(h: TestHarness) -> void:
 	h.skip("11 log bound", "M2-20 compacts and bounds the log")
 	h.skip("12 four interventions", "M2-21 to M2-23")
 	h.skip("13 three families", "M2-24 outcome evaluation")
-	h.skip("invariant 10 the run reaches its declared horizon", "the director does not queue authored beats yet; unskip in the commit that does")
+	_invariant_10(h)
 	h.skip("belief decay may spread across decay_window_ticks", "decay_window_ticks is declared in docs/03, the schema and tuning.json and nothing in sim/ reads it, so a pass still lands whole in one tick; unskip in the commit that reads it")
 	_check_14(h)
 
@@ -63,18 +63,55 @@ func _check_2(h: TestHarness) -> void:
 	h.expect(original.digest() == restored.digest() and ids_a == ids_b, "2 restore: identical digest and event ids")
 
 
+## The roots are authored content, not a list kept here: the network names the types
+## whose authority is content rather than another event, so an empty cause is honest
+## for them and a fake cause is not (docs/02, the network's `_roots`).
+func _roots() -> Array:
+	var network: Variant = JSON.parse_string(String(_config["content"]["episodes/the_missing_letter.event_network.json"]))
+	if not (network is Dictionary):
+		return []
+	var block: Variant = (network as Dictionary).get("_roots", {})
+	if not (block is Dictionary):
+		return []
+	return ((block as Dictionary).get("types", []) as Array).duplicate()
+
+
 func _check_8(h: TestHarness) -> void:
 	var sim := EchoSim.create(&"the_missing_letter", 5, _config)
 	sim.advance_to(50400)
+	var roots := _roots()
+	h.expect(roots.has("beat.fired"), "the network names a beat a root, so check 8 reads it from there")
 	var orphans: Array = []
 	for event in sim.q_events({}):
 		var mechanism := String(event.get("mechanism", ""))
 		var direct: Array = event["cause"]["direct"]
 		var inputs: Dictionary = event.get("inputs", {})
 		var authored := inputs.has("authored_source") and bool(inputs["authored_source"]["value"])
-		if mechanism != "" and direct.is_empty() and not authored:
+		if mechanism != "" and direct.is_empty() and not authored and not roots.has(String(event["type"])):
 			orphans.append(String(event["id"]))
 	h.expect(orphans.is_empty(), "8 chain completeness: every mechanism event has a parent or is an episode seed %s" % str(orphans))
+
+
+## docs/04 invariant 10: the run reaches its declared horizon, and the day it reached
+## is a whole day rather than a morning. The half-day assertion is what gives the
+## check teeth: it shows a day that stops at noon fails it.
+func _invariant_10(h: TestHarness) -> void:
+	h.suite("contract: invariant 10, the day is real and reaches its horizon")
+	var quarter := 12600
+	var sim := EchoSim.create(&"the_missing_letter", 5, _config)
+	sim.advance_to(50400)
+	h.equal(int(sim.q_episode()["t"]), 50400, "the run reaches clock_end_t")
+	var filled: Array = [0, 0, 0, 0]
+	for event in sim.q_events({}):
+		filled[mini(3, maxi(0, int(event["t"]) / quarter))] += 1
+	for i in 4:
+		h.expect(int(filled[i]) > 0, "quarter %d of the declared day holds events" % (i + 1))
+	var half := EchoSim.create(&"the_missing_letter", 5, _config)
+	half.advance_to(18000)
+	var half_filled: Array = [0, 0, 0, 0]
+	for event in half.q_events({}):
+		half_filled[mini(3, maxi(0, int(event["t"]) / quarter))] += 1
+	h.expect(int(half_filled[3]) == 0, "and a day stopped at noon would fail the same check")
 
 
 func _check_9(h: TestHarness) -> void:

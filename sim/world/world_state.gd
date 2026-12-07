@@ -53,6 +53,18 @@ func build(space_rows: Array, object_rows: Array, relationship_rows: Array,
 		}
 
 
+## Presence from the authored schedule. A block boundary is derived, so nothing
+## authored writes here and it is the one writer of residents[].space outside ACT
+## (docs/02 "A schedule boundary is not an event"). Returns whether the resident
+## actually moved, so a boundary that changes nothing is not counted as a change.
+func move_to(resident_id: String, space: String) -> bool:
+	var row: Dictionary = residents.get(resident_id, {})
+	if row.is_empty() or String(row.get("space", "")) == space:
+		return false
+	row["space"] = space
+	return true
+
+
 ## A need carries the tick it was last changed, because belief and need decay
 ## need an age and a value alone cannot say how stale it is (docs/04's snapshot
 ## shows needs with last_update_t).
