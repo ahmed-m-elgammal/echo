@@ -31,6 +31,23 @@ concurrency:
   # it up has both run ids, the group name and the timestamps. If the comment above is
   # wrong it should be corrected; if the group really does cancel here, that matters more
   # than the comment.
+  #
+  # The other open question here is the coupling between the performance reading and the
+  # delivery path. The perf check is step 10 of the build job and the export is step 11, and
+  # the deploy job needs the build job, so a red reading means there is no artifact to
+  # publish at all: a stale calibration can stop the site from publishing indefinitely, and
+  # this one may, because the 150 ceiling was set against a day that executed no rules and
+  # the current workload may never come back under it. On 2026-12-07 that had already held
+  # 29 commits back, none of which changed anything a player sees.
+  #
+  # When the day target is settled the fix is to decouple rather than to bypass: build, test
+  # and deploy as three separate steps, with the perf number reported and failing its own
+  # check instead of the publish. That is a design change worth doing once and properly,
+  # rather than a continue-on-error flag that has to be argued back out later.
+  #
+  # Deadline, so it does not sit silently: if the day target is not settled by the time the
+  # effect ops land and the census is re-run, the coupling becomes a decision for the person
+  # who owns the site rather than something discovered to have been blocked for a week.
   group: pages-${{ github.ref }}
   cancel-in-progress: false
 
