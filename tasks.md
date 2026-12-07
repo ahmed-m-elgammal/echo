@@ -2,7 +2,7 @@
 
 End-to-end build plan for the consequence-simulation game described in the GDD (v0.1, 7 Dec 2026).
 
-**Repo:** `github.com/ahmed-m-elgammal/echo` — exists, empty as of 7 Dec 2026. Nothing has landed yet; git push is blocked pending a scoped token. This list describes intended work, not completed work.
+**Repo:** `github.com/ahmed-m-elgammal/echo`. As of 7 Dec 2026 it holds the Godot 4.7.2 pipeline, the Pages deploy workflow and the first algorithm design docs; this file is the plan, not a record of finished work. Task status lives in the checkboxes here and nowhere else.
 
 **How to read this file**
 
