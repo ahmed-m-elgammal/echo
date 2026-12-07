@@ -13,7 +13,7 @@
         "abdo": "hall_store"
       },
       "state": {
-        "weather.floor_wet": true
+        "episode.weather.floor_wet": true
       }
     },
     "cast": [

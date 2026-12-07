@@ -29,8 +29,11 @@ That is all. The player is told what Mariam expects, not what happened.
 | Thu 11:30 | Rasha mentions it in the shop. Nabil hears a different story | Rasha, Nabil |
 | Thu 17:00 | If Nabil has confronted him, Sami hides the letter behind the crates | Sami |
 | Thu 19:00 | The meeting opens on the roof quote | everyone |
+| Thu 19:00 | Mariam asks the room where her brother's letter is. The loss stops being private | Mariam |
 
-Three innocent displacements and one lie of omission. Nobody steals anything.
+Three innocent displacements and one lie of omission. Nobody steals anything. The loss
+becomes public at the meeting, because Mariam asks in the room: until then only Yusra knew,
+and only Yusra could have been blamed for it.
 
 ## Who knows what at 07:00
 

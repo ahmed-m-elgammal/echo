@@ -281,7 +281,10 @@ else:
             err(f"pre_clock: {rid} placed in {sp}, which is not in spaces.json")
     for key in (pre.get("state") or {}):
         if not re.fullmatch(r"[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)+", key):
-            err(f"pre_clock: state key {key!r} is not a dotted path such as weather.floor_wet")
+            err(f"pre_clock: state key {key!r} is not a dotted path such as episode.weather.floor_wet")
+        elif not key.startswith("episode."):
+            err(f"pre_clock: state key {key!r} is outside state.episode; pre_clock is a second writer "
+                f"of the same namespace rule effects write, not a namespace of its own")
     if not seed_rules:
         err("pre_clock: authored but no rule is marked episode_seed, so nothing would run at that tick")
     for r in seed_rules:

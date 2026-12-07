@@ -96,9 +96,13 @@ has at it.
 "pre_clock": {
   "at_t": -740,
   "spaces": { "abdo": "hall_store" },
-  "state": { "weather.floor_wet": true }
+  "state": { "episode.weather.floor_wet": true }
 }
 ```
+
+The state lives under `state.episode`, the namespace rule effects write, so `pre_clock` is a
+second writer of it rather than an exception to it: `episode.weather.floor_wet` is ordinary
+world state from that tick onward.
 
 `at_t` is minutes before the clock starts, so it is negative: -740 is Wednesday 18:40. The
 engine evaluates rules once at that tick, and it evaluates only the rules marked
@@ -136,8 +140,8 @@ The seed event is the log's first record, at a negative t, with an empty `cause.
 authored `state` cause naming the wet floor. That is the exemption check 8 grants, and it is
 the only one in this episode.
 
-The wet floor then stays in state for the whole day, because nothing in the nineteen reads
-`weather.floor_wet` after the seed. That is deliberate, and it is the honest shape: the floor
+The wet floor then stays in state for the whole day, because nothing in the twenty reads
+`episode.weather.floor_wet` after the seed. That is deliberate, and it is the honest shape: the floor
 was wet on Wednesday, the state says so, and no rule consults it on Thursday. If a daytime
 rule ever reads it, that rule's author owes a transition at the moment the floor dried, and
 it has to be an authored rule pointing at a beat, not an engine convention.

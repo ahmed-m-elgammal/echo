@@ -13,7 +13,8 @@ Three properties, all from docs/01 and docs/02:
     `state.episode.<path>` test needs a `then` op that sets it, because a flag no rule
     sets is a guard no rule can satisfy;
   * the episode's `pre_clock.state` is the other producer: it authors any dotted path into
-    world state before the first tick, which is what lets the seed read `weather.floor_wet`;
+    world state before the first tick, which is what lets the seed read
+    `episode.weather.floor_wet`;
   * a `state.<group>...` test that neither a rule nor `pre_clock` produces has no producer
     at all, and the rule can never fire.
 
@@ -30,10 +31,10 @@ RULES = "data/world/rules.json"
 EPISODES = "data/episodes/*.json"
 
 # Terms that are known to be unproduced today, each with the commit that should delete it.
-PENDING = {
-    "letter_missing_public":
-        "no rule sets it; the rule that makes the loss public is still to be authored",
-}
+# Empty on purpose. rule_loss_becomes_public now sets letter_missing_public, so the entry
+# that used to wait here is gone; an entry that is no longer needed fails the build, which
+# is what keeps this list from becoming a list of excuses.
+PENDING = {}
 
 errors = []
 pending_seen = set()

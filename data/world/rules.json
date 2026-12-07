@@ -1,12 +1,12 @@
 {
- "_note": "Nineteen authored rules carry the episode's causal spine. Every rule names the beat it exists for in beat_ref, which must resolve to a beat in the episode; a rule whose beat_ref does not resolve fails the build, and a beat no rule names is a moment nothing reacts at. p_permille below 1000 draws from the stream 'rule:<id>:<tick>' so replay is exact.",
+ "_note": "Twenty authored rules carry the episode's causal spine. Every rule names the beat it exists for in beat_ref, which must resolve to a beat in the episode; a rule whose beat_ref does not resolve fails the build, and a beat no rule names is a moment nothing reacts at. p_permille below 1000 draws from the stream 'rule:<id>:<tick>' so replay is exact.",
  "schema_version": "1.0.0",
  "kind": "manifest",
  "payload": [
   {
    "id": "rule_abdo_moves_tray",
    "summary": "abdo moves the mail tray into the cupboard and forgets it",
-   "when": "t == -740 and abdo.space == 'hall_store' and state.weather.floor_wet",
+   "when": "t == -740 and abdo.space == 'hall_store' and state.episode.weather.floor_wet",
    "then": [
     "emit object.moved {obj: obj_tray, to: obj_cupboard}",
     "belief.gain abdo f_tray_moved 1000",
@@ -256,6 +256,23 @@
    "priority": 950,
    "beat_ref": "b_meeting",
    "_authored_for_note": "inside the meeting, at 780 s: the item Yusra has been afraid of losing all day."
+  },
+  {
+   "id": "rule_loss_becomes_public",
+   "summary": "mariam asks the room where the letter is, and the loss stops being private",
+   "when": "state.episode.meeting.open and not mariam.believes f_letter_content and not state.episode.letter_missing_public",
+   "then": [
+    "state.episode.letter_missing_public = true",
+    "belief.gain mariam f_letter_missing 900",
+    "belief.gain room f_letter_missing 800",
+    "need.delta yusra security -200",
+    "memory.encode yusra salience 800",
+    "emit conversation.asked {topic: the_post}"
+   ],
+   "p_permille": 1000,
+   "priority": 950,
+   "beat_ref": "b_meeting",
+   "_authored_for_note": "the meeting is where the hall's business is said out loud. Mariam asks, in the room, where her brother's letter is, which is the moment the loss stops being private; before it, only Yusra knew and only Yusra could be blamed for it. Priority 950 puts it ahead of rule_blame_lands_on_yusra (900) so the blame can land in the same second, since rules fire in priority order (docs/03)."
   },
   {
    "id": "rule_blame_lands_on_yusra",

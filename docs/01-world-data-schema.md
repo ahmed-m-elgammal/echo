@@ -221,7 +221,7 @@ and the actions stay put.
 
 ## rule
 
-A rule is the only thing in the data that reacts. Nineteen of them carry the episode's
+A rule is the only thing in the data that reacts. Twenty of them carry the episode's
 causal spine, and each one names the beat it exists for in `beat_ref`. That reference has
 to resolve to a beat in the episode, so a rule pointing at a beat that was renamed or cut
 fails the load rather than sitting there looking alive. The check runs the other way too:
@@ -233,7 +233,7 @@ the judgement is recorded in `_authored_for_note`: why this beat and not the one
 it. The note is never the only record of which beat a rule serves; `beat_ref` is, because
 a sentence cannot be checked and a reference can. The mapping as it stands puts one rule on the
 opening beat, two on the empty tray, one each on the take and the witness, one on the
-rumour, two on the backgammon hour, two on Hoda's coffee, three on the crate room, five
+rumour, two on the backgammon hour, two on Hoda's coffee, three on the crate room, six
 on the meeting and one on the close.
 
 ```
@@ -477,10 +477,13 @@ at t=0 has none.
 "pre_clock": {
   "at_t": -740,
   "spaces": { "abdo": "hall_store" },
-  "state": { "weather.floor_wet": true }
+  "state": { "episode.weather.floor_wet": true }
 }
 ```
 
-`at_t` is negative minutes. `spaces` is presence at that tick, `state` is a map from a dotted
+`at_t` is negative minutes. `spaces` is presence at that tick. `state` is a map from a dotted
 state path to a scalar, applied as-is into world state so a guard reads it the way it reads
-state a rule wrote. Nothing is cleared when the clock starts; docs/02 states the pass.
+state a rule wrote; the paths live under `episode.`, which is the namespace rule effects
+write, so `pre_clock` is a second writer of that namespace rather than a namespace of its
+own, and a key outside it fails the build. Nothing is cleared when the clock starts; docs/02
+states the pass.
