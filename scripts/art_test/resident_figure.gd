@@ -49,12 +49,29 @@ func box_part(parent: Node2D, center: Vector2, w: float, h: float, color: Color)
 	]), color)
 
 
-## Swing the rig. Phase in radians; zero is the neutral stand.
-func walk(phase: float) -> void:
-	var s := sin(phase)
+## Six keys of a walk cycle, stepped: contact, down, passing, then the same
+## three mirrored. Shared by the whole cast; a resident differs only by stride
+## and bob, which are numbers, not a new animation.
+const WALK_KEYS := [
+	[-0.42, 0.42, -0.010],
+	[-0.24, 0.24, -0.035],
+	[0.0, 0.0, 0.0],
+	[0.42, -0.42, -0.010],
+	[0.24, -0.24, -0.035],
+	[0.0, 0.0, 0.0],
+]
+
+var stride := 1.0
+var bob := 1.0
+
+
+func walk_key(frame: int) -> void:
+	var key: Array = WALK_KEYS[frame % 6]
 	if legs.size() >= 2:
-		legs[0].rotation = s * 0.40
-		legs[1].rotation = -s * 0.40
+		legs[0].rotation = float(key[0]) * stride
+		legs[1].rotation = float(key[1]) * stride
 	if arms.size() >= 1:
-		arms[0].rotation = -s * 0.26
-	torso.position = Vector2(0.0, -absf(s) * 0.035 * unit)
+		arms[0].rotation = -float(key[0]) * 0.62 * stride
+	if arms.size() >= 2:
+		arms[1].rotation = -float(key[1]) * 0.62 * stride
+	torso.position = Vector2(0.0, float(key[2]) * bob * unit)

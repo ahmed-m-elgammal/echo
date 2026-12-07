@@ -12,8 +12,8 @@ const HudScript := preload("res://scripts/art_test/art_test_hud.gd")
 const TreatmentShader := preload("res://scripts/art_test/treatment.gdshader")
 const SkyShader := preload("res://scripts/art_test/sky.gdshader")
 
-const UNIT := 68.0
-const WORLD_POS := Vector2(370.0, 1080.0)
+const UNIT := 160.0
+const WORLD_POS := Vector2(432.0, 1360.0)
 
 var _view: SubViewport
 var _world: Node2D
@@ -30,6 +30,12 @@ func _ready() -> void:
 	_build_world()
 	_build_hud()
 	_push_uniforms()
+	if OS.has_feature("web"):
+		var q := str(JavaScriptBridge.eval(
+				"window.location.search.indexOf('silhouette') >= 0"))
+		print("silhouette query: ", q)
+		if q == "true" or q == "1":
+			_silhouette()
 
 
 func _build_stage() -> void:
@@ -111,6 +117,44 @@ func _push_uniforms() -> void:
 
 
 func _process(delta: float) -> void:
-	_phase += delta * 3.2
+	_phase += delta
 	if _figures.size() > 0:
-		_figures[0].walk(_phase)
+		# 12 fps stepped: six keys over half a second, no interpolation
+		_figures[0].walk_key(int(_phase * 12.0) % 6)
+
+
+var _silhouette_on := false
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventKey and event.pressed and not event.echo:
+		if (event as InputEventKey).keycode == KEY_D:
+			_silhouette_on = not _silhouette_on
+			_paint_silhouette(_silhouette_on)
+
+
+## The art doc's distinctness test: fill every resident shape flat black and
+## look at the outlines. Debug view only, behind a URL flag.
+func _silhouette() -> void:
+	_silhouette_on = true
+	_paint_silhouette(true)
+
+
+func _paint_silhouette(on: bool) -> void:
+	for fig in _figures:
+		_paint_black(fig, on)
+
+
+func _paint_black(node: Node, on: bool) -> void:
+	if node is Polygon2D:
+		var poly := node as Polygon2D
+		if not poly.has_meta("orig_color"):
+			poly.set_meta("orig_color", poly.color)
+		poly.color = Color(0, 0, 0) if on else poly.get_meta("orig_color")
+	elif node is Line2D:
+		var line := node as Line2D
+		if not line.has_meta("orig_color"):
+			line.set_meta("orig_color", line.default_color)
+		line.default_color = Color(0, 0, 0) if on else line.get_meta("orig_color")
+	for child in node.get_children():
+		_paint_black(child, on)

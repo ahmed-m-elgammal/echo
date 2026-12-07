@@ -3,7 +3,7 @@ extends RefCounted
 ## The street corner floor: asphalt, the L-shaped sidewalk, the curb and the
 ## crosswalk. Ground is drawn first, so everything else layers over it.
 
-const WALK := 2.3
+const WALK := 2.1
 
 
 static func build(iso: IsoBuilder, layer: Node2D) -> void:
@@ -35,15 +35,15 @@ static func _add_joints(iso: IsoBuilder, layer: Node2D) -> void:
 	var ink := Color(ArtPalette.SIDEWALK_JOINT.r, ArtPalette.SIDEWALK_JOINT.g, ArtPalette.SIDEWALK_JOINT.b, 0.85)
 	var x := -6.6
 	while x < WALK - 0.1:
-		iso.add_line(PackedVector2Array([iso.pt(x, 0.06), iso.pt(x, WALK - 0.06)]), ink, 2.0, layer)
+		iso.add_line(PackedVector2Array([iso.pt(x, 0.06), iso.pt(x, WALK - 0.06)]), ink, 3.4, layer)
 		x += 1.15
 	var y := -6.6
 	while y < WALK - 0.1:
-		iso.add_line(PackedVector2Array([iso.pt(0.06, y), iso.pt(WALK - 0.06, y)]), ink, 2.0, layer)
+		iso.add_line(PackedVector2Array([iso.pt(0.06, y), iso.pt(WALK - 0.06, y)]), ink, 3.4, layer)
 		y += 1.15
 	var z := 0.0
 	while z < WALK - 0.1:
-		iso.add_line(PackedVector2Array([iso.pt(-6.6, z), iso.pt(0.0, z)]), ink, 2.0, layer)
+		iso.add_line(PackedVector2Array([iso.pt(-6.6, z), iso.pt(0.0, z)]), ink, 3.4, layer)
 		z += 1.15
 
 

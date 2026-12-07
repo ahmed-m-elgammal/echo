@@ -5,11 +5,11 @@ extends RefCounted
 ## layer. Nothing here simulates anything; it is drawing.
 
 const UX := 0.8660254037844386
-const UY := 0.5
-const TOP_SHADE := 1.08
+const UY := 0.6248693519093275
+const TOP_SHADE := 1.06
 const SIDE_Y_SHADE := 1.0
 const SIDE_X_SHADE := 0.72
-const SHADOW_COLOR := Color(0.15, 0.13, 0.21, 0.30)
+const SHADOW_COLOR := Color(0.275, 0.196, 0.235, 0.40)
 ## Direction the late-afternoon sun travels, world space, z is up. Shadows fall
 ## down-screen to the right, matching the light on the lit facade.
 const SUN := Vector3(0.55, -0.25, -1.25)

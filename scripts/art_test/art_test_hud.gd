@@ -6,11 +6,10 @@ extends Control
 
 signal option_chosen(id: String)
 
-const MARGIN := 26.0
-const BAR_H := 138.0
-const NIGHT_H := 96.0
-const GAP := 16.0
-const IDS := ["0", "1", "2"]
+const MARGIN := 16.0
+const BAR_H := 112.0
+const GAP := 8.0
+const IDS := ["0", "1", "2", "night"]
 
 var _slots: Array = []
 var _current := 0
@@ -29,14 +28,13 @@ func build() -> void:
 	_slots.clear()
 	var vs := get_viewport_rect().size
 	var width := vs.x - MARGIN * 2.0
-	var bw := (width - GAP * 2.0) / 3.0
-	var y0 := vs.y - MARGIN - NIGHT_H - GAP - BAR_H
-	var names := ["FLAT", "PAPER", "CLAY"]
+	var bw := (width - GAP * 3.0) / 4.0
+	var y0 := vs.y - MARGIN - BAR_H
+	var names := ["FLAT", "PAPER", "CLAY", "NIGHT"]
 	var i := 0
-	while i < 3:
-		_slot(IDS[i], Rect2(MARGIN + float(i) * (bw + GAP), y0, bw, BAR_H), names[i], 40)
+	while i < 4:
+		_slot(IDS[i], Rect2(MARGIN + float(i) * (bw + GAP), y0, bw, BAR_H), names[i], 30)
 		i += 1
-	_slot("night", Rect2(MARGIN, y0 + BAR_H + GAP, width, NIGHT_H), "NIGHT", 36)
 	_refresh()
 
 
@@ -71,10 +69,10 @@ func _refresh() -> void:
 		else:
 			active = int(slot.id) == _current and not _night
 		var style := StyleBoxFlat.new()
-		style.corner_radius_top_left = 22
-		style.corner_radius_top_right = 22
-		style.corner_radius_bottom_left = 22
-		style.corner_radius_bottom_right = 22
+		style.corner_radius_top_left = 18
+		style.corner_radius_top_right = 18
+		style.corner_radius_bottom_left = 18
+		style.corner_radius_bottom_right = 18
 		style.border_width_left = 3
 		style.border_width_right = 3
 		style.border_width_top = 3

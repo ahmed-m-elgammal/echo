@@ -8,22 +8,22 @@ static func build(iso: IsoBuilder, layer: Node2D) -> Array:
 	var u := iso.unit
 	var out: Array = []
 	var woman := _woman(u)
-	woman.scale = Vector2(1.22, 1.22)
-	woman.position = iso.pt(-1.75, 1.75, 0.0)
+	woman.scale = Vector2(1.0, 1.0)
+	woman.position = iso.pt(-1.0, 1.0, 0.0)
 	layer.add_child(woman)
-	iso.add_box_shadow(-1.95, 1.55, 0.0, -1.55, 1.95, 1.75)
+	iso.add_box_shadow(-1.2, 0.8, 0.0, -0.8, 1.2, 1.75)
 	out.append(woman)
 	var keeper := _keeper(u)
-	keeper.scale = Vector2(1.15, 1.15)
-	keeper.position = iso.pt(-0.72, 0.12, 0.0)
+	keeper.scale = Vector2(1.0, 1.0)
+	keeper.position = iso.pt(-0.4, 0.1, 0.0)
 	layer.add_child(keeper)
-	iso.add_box_shadow(-0.92, -0.08, 0.0, -0.52, 0.32, 1.7)
+	iso.add_box_shadow(-0.6, -0.1, 0.0, -0.2, 0.3, 1.7)
 	out.append(keeper)
 	var sitter := _sitter(u)
-	sitter.scale = Vector2(1.15, 1.15)
-	sitter.position = iso.pt(0.38, -2.9, 0.0)
+	sitter.scale = Vector2(1.0, 1.0)
+	sitter.position = iso.pt(0.57, -0.73, 0.0)
 	layer.add_child(sitter)
-	iso.add_box_shadow(0.2, -3.1, 0.0, 0.7, -2.7, 1.2)
+	iso.add_box_shadow(0.37, -0.93, 0.0, 0.77, -0.53, 1.2)
 	out.append(sitter)
 	return out
 
@@ -47,6 +47,7 @@ static func _woman(u: float) -> ResidentFigure:
 		Vector2(0.24 * u, -0.8 * u), Vector2(0.3 * u, -0.52 * u),
 		Vector2(-0.28 * u, -0.52 * u), Vector2(-0.24 * u, -0.8 * u),
 	]), ArtPalette.COAT)
+	_rim(f, [Vector2(-0.2 * u, -1.42 * u), Vector2(-0.24 * u, -0.8 * u), Vector2(-0.28 * u, -0.52 * u)], u)
 	f.shape(f.torso, PackedVector2Array([
 		Vector2(-0.06 * u, -1.44 * u), Vector2(0.08 * u, -1.44 * u),
 		Vector2(0.09 * u, -1.3 * u), Vector2(-0.05 * u, -1.3 * u),
@@ -82,6 +83,7 @@ static func _keeper(u: float) -> ResidentFigure:
 		Vector2(-0.19 * u, -1.4 * u), Vector2(0.19 * u, -1.4 * u),
 		Vector2(0.22 * u, -0.7 * u), Vector2(-0.22 * u, -0.7 * u),
 	]), ArtPalette.SHIRT)
+	_rim(f, [Vector2(-0.19 * u, -1.4 * u), Vector2(-0.22 * u, -0.7 * u)], u)
 	f.shape(f.torso, PackedVector2Array([
 		Vector2(-0.13 * u, -1.24 * u), Vector2(0.13 * u, -1.24 * u),
 		Vector2(0.17 * u, -0.55 * u), Vector2(-0.17 * u, -0.55 * u),
@@ -110,6 +112,7 @@ static func _sitter(u: float) -> ResidentFigure:
 		Vector2(0.38 * u, 0.0), Vector2(0.24 * u, 0.0),
 	]), ArtPalette.JEANS)
 	f.box_part(f.torso, Vector2(0.34 * u, -0.02 * u), 0.2 * u, 0.08 * u, ArtPalette.SHOE)
+	_rim(f, [Vector2(-0.06 * u, -1.06 * u), Vector2(-0.14 * u, -0.5 * u)], u)
 	f.shape(f.torso, PackedVector2Array([
 		Vector2(-0.14 * u, -0.5 * u), Vector2(0.16 * u, -0.5 * u),
 		Vector2(0.2 * u, -1.02 * u), Vector2(-0.06 * u, -1.06 * u),
@@ -123,3 +126,17 @@ static func _sitter(u: float) -> ResidentFigure:
 	f.disc_part(f.torso, Vector2(0.12 * u, -1.14 * u), 0.12 * u, ArtPalette.SKIN, 20)
 	f.disc_part(f.torso, Vector2(0.08 * u, -1.19 * u), 0.13 * u, ArtPalette.HAIR, 20)
 	return f
+
+
+## A 2 pt warm edge on the side of a figure that faces the dark shop interior,
+## so the outline does not dissolve into it.
+static func _rim(f: ResidentFigure, points: Array, u: float) -> void:
+	var line := Line2D.new()
+	line.width = 0.024 * u
+	line.default_color = ArtPalette.WARM_LIGHT
+	line.antialiased = false
+	var pts := PackedVector2Array()
+	for p in points:
+		pts.append(p)
+	line.points = pts
+	f.torso.add_child(line)
