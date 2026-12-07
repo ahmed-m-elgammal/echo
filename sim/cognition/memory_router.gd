@@ -102,6 +102,19 @@ func encode_event(record: Dictionary) -> String:
 	return memory_id
 
 
+## A rule's memory of the event it just emitted. The salience is authored on the effect line
+## rather than derived from the event's notability, because the content says how much this one
+## matters to this resident, and the event's notability says how much it matters at all.
+func encode_at(resident_id: String, record: Dictionary, salience: int) -> String:
+	if not _stores.has(resident_id):
+		return ""
+	var memory_id: String = _stores[resident_id].encode(str(record.get("id", "")),
+		clampi(salience, 0, 1000), tags_of(record), int(record.get("t", 0)))
+	if memory_id != "":
+		_cache.erase(resident_id)
+	return memory_id
+
+
 static func tags_of(record: Dictionary) -> Array:
 	var tags: Array = []
 	if record.has("actor"):

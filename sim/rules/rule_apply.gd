@@ -9,7 +9,7 @@ extends RefCounted
 ## than passing. That is why the set below is short and honest instead of long and
 ## partly inert.
 
-const OPS := ["state.set", "state.if", "move", "need.delta", "rel.delta", "emit", "belief.gain"]
+const OPS := ["state.set", "state.if", "move", "need.delta", "rel.delta", "emit", "belief.gain", "memory.encode"]
 
 ## The ops the content authors and this applier does not apply yet, each with the reason.
 ## This list is the applier's definition of done: 91 effect lines across the 28 rules, and
@@ -17,7 +17,6 @@ const OPS := ["state.set", "state.if", "move", "need.delta", "rel.delta", "emit"
 ## that is in neither list, so an op the content writes and nobody applies cannot pass
 ## unnoticed, and refuses one in both, so landing an applier deletes its line here.
 const NOT_YET := {
-	"memory.encode": "no applier: the memory router encodes a committed event, and a rule event is not committed yet",
 	"memory.retrieve": "no applier: retrieval needs a cue and a stream, and no rule asks for one yet",
 	"queue": "no applier: the applier holds no clock, so it cannot schedule the reaction it is told to",
 }
@@ -47,6 +46,8 @@ static func apply(effect: Dictionary, ctx: Dictionary) -> Dictionary:
 			return _emit(effect, ctx)
 		"belief.gain":
 			return _belief(effect, ctx)
+		"memory.encode":
+			return _memory(effect, ctx)
 	return {"record": {}, "problem": "effect op '%s' has no applier, and an op skipped is a rule that did half of what it says" % op}
 
 
@@ -189,6 +190,8 @@ static func _emit(effect: Dictionary, ctx: Dictionary) -> Dictionary:
 	var id := "" if reserved.is_empty() else String((reserved as Array).pop_front())
 	if id == "":
 		return {"record": {}, "problem": "emit: no id was reserved for this rule's event"}
+	record["id"] = id
+	ctx["event_id"] = id
 	(ctx["pending"] as Array).append({"record": record, "id": id})
 	return {"record": {"op": "emit", "path": type, "notability": notability}, "problem": ""}
 
@@ -211,3 +214,30 @@ static func _belief(effect: Dictionary, ctx: Dictionary) -> Dictionary:
 	if bool(out["already"]):
 		record["already"] = true
 	return {"record": record, "problem": ""}
+
+
+## A rule encoding a memory of its own event. The event is the rule's, so the id is the one
+## reserved for it: a memory of a moment with no event id is a memory that cannot be traced
+## back to what happened, and the whole memory layer is a route back.
+static func _memory(effect: Dictionary, ctx: Dictionary) -> Dictionary:
+	var memory: Variant = ctx.get("memory", null)
+	if memory == null:
+		return {"record": {}, "problem": "memory.encode: the applier was handed no memory router"}
+	var pending: Array = ctx.get("pending", [])
+	if pending.is_empty():
+		return {"record": {}, "problem": "memory.encode: the rule emits no event of its own, so there is nothing to remember"}
+	var record: Dictionary = (pending[pending.size() - 1] as Dictionary)["record"]
+	var who := String(effect["who"])
+	if not (memory as MemoryRouter).has(who):
+		return {"record": {}, "problem": "memory.encode: the world has no memory store for '%s'" % who}
+	var salience := int(effect["salience"])
+	var memory_id := (memory as MemoryRouter).encode_at(who, record, salience)
+	if memory_id == "":
+		# The store keeps nothing under its encode threshold, and a rule whose salience is
+		# under it is a moment this resident does not remember: the seed is authored at 120
+		# against a threshold of 400, because Abdo moves the tray and forgets it. That is an
+		# outcome and not a refusal, and the record says so rather than looking like a keep.
+		return {"record": {"op": "encode_memory", "path": who, "to": "", "salience": salience,
+			"encoded": false}, "problem": ""}
+	return {"record": {"op": "encode_memory", "path": who, "to": memory_id,
+		"salience": salience, "encoded": true}, "problem": ""}

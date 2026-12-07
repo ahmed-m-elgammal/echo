@@ -86,6 +86,9 @@ func _apply(rule: Dictionary, ctx: Dictionary) -> Dictionary:
 	var belief_before: Array = []
 	if ctx.get("belief", null) is BeliefRouter:
 		belief_before = (ctx["belief"] as BeliefRouter).to_rows()
+	var memory_before: Array = []
+	if ctx.get("memory", null) is MemoryRouter:
+		memory_before = (ctx["memory"] as MemoryRouter).to_rows()
 	var records: Array = []
 	# Ids are reserved before the effects run and committed after they all succeed, so a rule
 	# that refuses halfway leaves a gap in the log rather than an event nobody's effects made.
@@ -109,6 +112,8 @@ func _apply(rule: Dictionary, ctx: Dictionary) -> Dictionary:
 			state.from_dict(state_before)
 			if not belief_before.is_empty():
 				(ctx["belief"] as BeliefRouter).restore(belief_before, world.residents.keys())
+			if not memory_before.is_empty():
+				(ctx["memory"] as MemoryRouter).restore(memory_before, world.residents.keys())
 			return {"records": [], "op": effect["op"], "problem": String(out["problem"])}
 		records.append(out["record"])
 	# The event's `effects` are the writes it made, so the record of its own emission is not
@@ -126,6 +131,8 @@ func _apply(rule: Dictionary, ctx: Dictionary) -> Dictionary:
 			state.from_dict(state_before)
 			if not belief_before.is_empty():
 				(ctx["belief"] as BeliefRouter).restore(belief_before, world.residents.keys())
+			if not memory_before.is_empty():
+				(ctx["memory"] as MemoryRouter).restore(memory_before, world.residents.keys())
 			return {"records": [], "op": "emit",
 				"problem": "the event was refused by the log: %s" % str((ctx["log"] as CausalLog).rejected()[-1])}
 		committed.append(id)

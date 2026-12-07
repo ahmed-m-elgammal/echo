@@ -267,7 +267,7 @@ func _boot(episode_id: String, seed: int, config: Dictionary) -> void:
 	_handlers = QueueHandlers.new(_log, _clock, _db.clock_end_t(), _expectations, _memory, _belief,
 		_director, _world)
 	_tokens = int(_db.episode()["budget"]["tokens_start"])
-	_rule_day = RuleDay.new(_db, _world, _state, _belief, _log, _rng, _settlers)
+	_rule_day = RuleDay.new(_db, _world, _state, _belief, _memory, _log, _rng, _settlers)
 
 
 ## The result shape is TickResult's; this adds the one thing only the facade can do

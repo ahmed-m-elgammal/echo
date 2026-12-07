@@ -27,6 +27,7 @@ func run(h: TestHarness) -> void:
 	_it_refuses_an_event_with_no_authored_line(h)
 	_it_refuses_a_seed_with_no_single_state_cause(h)
 	_an_ordinary_rules_event_waits_for_the_clocks_root(h)
+	_the_seed_completes_and_the_tray_moves(h)
 
 
 func _content_config() -> Dictionary:
@@ -198,3 +199,33 @@ func _an_ordinary_rules_event_waits_for_the_clocks_root(h: TestHarness) -> void:
 		"fields": {"obj": "obj_tray"}, "subject": "obj_tray"}, ctx)
 	h.equal(str(out["problem"]).contains("clock.advanced"), true,
 		"the refusal names the root it needs: %s" % str(out["problem"]))
+
+
+## The reviewer's yardstick for the whole chain: the seed's four effects all apply, so the
+## event is committed, the tray is in the cupboard before the first tick, and the twenty rules
+## downstream of it can hold their guards. The memory is the one that does not land, and it is
+## authored not to: 120 is under the store's 400 threshold, because Abdo moves the tray and
+## forgets it. That is an outcome the record states, not a refusal and not a silent skip.
+func _the_seed_completes_and_the_tray_moves(h: TestHarness) -> void:
+	h.suite("emit: the seed's four effects complete, the tray moves, and the memory is not kept")
+	var sim := h.sim(&"the_missing_letter", 20261207, _config)
+	var pre: Dictionary = (sim._rule_day as RuleDay).report()["pre_clock"]
+	h.equal((pre["fired"] as Array), ["rule_abdo_moves_tray"], "the seed fires at the pre-clock tick")
+	h.equal((pre["refused"] as Array).size(), 0, "and refuses nothing")
+	var tray: Dictionary = sim.world().objects["obj_tray"]
+	h.equal(str(tray["container"]), "obj_cupboard", "the tray is in the cupboard")
+	h.equal(str(tray["space"]), "hall_store", "and it is still in the hall store")
+	h.equal(str(tray["holder"]), "", "in nobody's hands")
+	var moved: Dictionary = {}
+	for record in (sim._log as CausalLog).all_records():
+		if str(record["type"]) == "object.moved":
+			moved = record
+	h.expect(not moved.is_empty(), "the seed's event is in the log")
+	h.equal(int(moved.get("t", 0)), SEED_T, "at the pre-clock tick, before the day opens")
+	var encoded: Dictionary = {}
+	for effect in (moved.get("effects", []) as Array):
+		if str(effect["op"]) == "encode_memory":
+			encoded = effect
+	h.equal(encoded.get("encoded", true), false,
+		"the memory was asked for and not kept: the authored salience is under the threshold")
+	h.equal(int(encoded.get("salience", 0)), 120, "at the salience the content authored")

@@ -15,6 +15,7 @@ var _settler: RuleSettler
 var _world: WorldState
 var _state: EpisodeState
 var _belief: BeliefRouter
+var _memory: MemoryRouter
 var _log: CausalLog
 var _texts: Dictionary
 var _network: EventNetwork
@@ -27,17 +28,18 @@ var _refused: Array = []
 ## `settlers` is the settle pass's own list, which this appends to: the pass calls step() once per
 ## second the clock processes, because the day runs one queue item at a time.
 func _init(db: ContentDb, world: WorldState, state: EpisodeState, belief: BeliefRouter,
-		log: CausalLog, rng: SimRng, settlers: Array) -> void:
+		memory: MemoryRouter, log: CausalLog, rng: SimRng, settlers: Array) -> void:
 	_engine = RuleEngine.new()
 	_engine.load_rules(db.records("rule"))
 	_settler = RuleSettler.new(_engine, rng)
 	_world = world
 	_state = state
 	_belief = belief
+	_memory = memory
 	_log = log
 	_texts = db.event_texts()
 	_network = db.network()
-	_pre = PreClockPass.run(db, world, state, belief, _settler, log, _texts, _network)
+	_pre = PreClockPass.run(db, world, state, belief, memory, _settler, log, _texts, _network)
 	settlers.append(Callable(self, "step"))
 
 
@@ -52,7 +54,7 @@ func problems() -> Array:
 ## after its effects all applied, and a rule that refuses commits nothing.
 func step(t: int) -> Array:
 	var out := _settler.tick(t, {
-		"t": t, "world": _world, "state": _state, "belief": _belief, "moved": {},
+		"t": t, "world": _world, "state": _state, "belief": _belief, "memory": _memory, "moved": {},
 		"log": _log, "texts": _texts, "network": _network, "root_types": _network.roots(),
 	})
 	_steps += 1

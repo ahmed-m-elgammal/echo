@@ -27,6 +27,8 @@ func _init() -> void:
 		var cfg := {"content": files, "schema": String(files["schema/echo.schema.json"])}
 		var sim = load("res://sim/echo_sim.gd").create(EPISODE, seed_value, cfg)
 		var result: Dictionary = sim.advance_to(86400)
+		var tray: Dictionary = sim.world().objects.get("obj_tray", {})
+		print("  tray after the pre-clock pass: space=", tray.get("space", ""), " container=", tray.get("container", ""), " holder=", tray.get("holder", ""))
 		ticks_total += int((sim._rule_day.report() as Dictionary)["steps"])
 		if int(sim._clock.next_due()) != -1 or int(sim._clock.now()) != int(sim.q_episode()["clock_end_t"]):
 			short_days += 1
@@ -55,6 +57,7 @@ func _init() -> void:
 		# below are useless if it disappears here.
 		var pre_clock: Dictionary = report["pre_clock"]
 		for entry in (pre_clock.get("refused", []) as Array):
+			print("  pre-clock refusal: ", String((entry as Dictionary)["problem"]))
 			var op := String((entry as Dictionary)["op"])
 			refused_by_op[op] = int(refused_by_op.get(op, 0)) + 1
 			var pair := "%s -> %s (pre-clock)" % [String((entry as Dictionary)["rule"]), op]

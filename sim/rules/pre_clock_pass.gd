@@ -17,7 +17,8 @@ extends RefCounted
 ## "problems": [String]}. `problems` are the block's own writes that could not land; the
 ## refused list is the seed's, and a seed that cannot run says which op stopped it.
 static func run(db: ContentDb, world: WorldState, state: EpisodeState, belief: BeliefRouter,
-		settler: RuleSettler, log: CausalLog, texts: Dictionary, network: EventNetwork) -> Dictionary:
+		memory: MemoryRouter, settler: RuleSettler, log: CausalLog, texts: Dictionary,
+		network: EventNetwork) -> Dictionary:
 	var pre: Dictionary = db.episode().get("pre_clock", {})
 	if pre.is_empty():
 		return {"ran": false, "t": 0, "fired": [], "refused": [], "records": [], "problems": []}
@@ -33,7 +34,7 @@ static func run(db: ContentDb, world: WorldState, state: EpisodeState, belief: B
 		var problem := state.set_value(String(path), (pre["state"] as Dictionary)[path])
 		if problem != "":
 			problems.append("pre_clock state '%s': %s" % [path, problem])
-	var ctx := {"t": t, "world": world, "state": state, "belief": belief, "moved": {},
+	var ctx := {"t": t, "world": world, "state": state, "belief": belief, "memory": memory, "moved": {},
 		"log": log, "texts": texts, "network": network, "root_types": network.roots(),
 		"seed_state": pre.get("state", {})}
 	var out := settler.seed(t, ctx)
