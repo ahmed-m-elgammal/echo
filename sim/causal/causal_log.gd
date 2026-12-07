@@ -253,14 +253,23 @@ func _add_edge(edges: Array, seen: Dictionary, from_id: String, to_id: String, k
 	edges.append({"from": from_id, "to": to_id, "kind": kind})
 
 
+## A text field read as text, with an absent or null field reading as empty. An event
+## with no actor is a real record (a beat, a boundary), and a filter over actor must not
+## trip on it: String(null) is an error, and an error inside a filter is a record that
+## disappears from an answer with a line in the log that nobody reads.
+func _text(record: Dictionary, key: String) -> String:
+	var value: Variant = record.get(key, null)
+	return "" if value == null else String(value)
+
+
 func _matches(record: Dictionary, filter: Dictionary) -> bool:
-	if filter.has("type") and String(record.get("type", "")) != String(filter["type"]):
+	if filter.has("type") and _text(record, "type") != String(filter["type"]):
 		return false
-	if filter.has("actor") and String(record.get("actor", "")) != String(filter["actor"]):
+	if filter.has("actor") and _text(record, "actor") != String(filter["actor"]):
 		return false
 	if filter.has("space"):
-		var spaces: Array = record.get("spaces", [])
-		if not spaces.has(String(filter["space"])):
+		var spaces: Variant = record.get("spaces", null)
+		if not (spaces is Array) or not (spaces as Array).has(String(filter["space"])):
 			return false
 	if filter.has("from_t") and int(record["t"]) < int(filter["from_t"]):
 		return false
@@ -268,8 +277,8 @@ func _matches(record: Dictionary, filter: Dictionary) -> bool:
 		return false
 	if filter.has("min_notability") and int(record.get("notability", 0)) < int(filter["min_notability"]):
 		return false
-	if filter.has("provenance") and String(record.get("provenance", "")) != String(filter["provenance"]):
+	if filter.has("provenance") and _text(record, "provenance") != String(filter["provenance"]):
 		return false
-	if filter.has("visibility") and String(record.get("visibility", "")) != String(filter["visibility"]):
+	if filter.has("visibility") and _text(record, "visibility") != String(filter["visibility"]):
 		return false
 	return true
