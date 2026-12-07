@@ -33,13 +33,44 @@ data/world/residents.json       cast
 data/world/goals.json           cast
 data/world/relationships.json   cast
 data/world/schedules.json       cast
+data/world/plans.json           behaviour, as data
 data/world/rules.json           behaviour
+data/world/tuning.json          numbers that are not code
+data/world/event_text.json      the words an event renders as
 data/episodes/<episode>.json    the episode, which references all of the above
+data/episodes/<episode>.event_network.json   what may cause what
 ```
 
 Vocabulary first, then world truth, then geography, then cast, then behaviour, then
 the episode. `validate_data.py` checks that every reference resolves, so a load that
 would fail at runtime fails in CI instead.
+
+## tuning, event text and plans
+
+Three files carry numbers and words rather than records, and each owns exactly one thing.
+
+- **`data/world/tuning.json`** owns the behaviour-changing numbers that must not live in
+  a `.gd` file: the tick's event budget, the settle-pass iteration cap, and the notability
+  of a failed expectation. One object, three integer keys, `$defs.tuning`. Adding a number
+  here is a content change; adding one to code is a review failure.
+- **`data/world/event_text.json`** owns the one legible line every event renders as, keyed
+  by event type and then by the subject token the mechanism carries, `$defs.event_text`.
+  It is the render-template lint docs/02 asks for, in file form: an authored expectation
+  with no line here is a load error, not a blank line on screen.
+- **`data/world/plans.json`** owns the fourteen authored plan templates, one per goal,
+  `$defs.plan`. **Plans are data.** The planner expands and checks a template against the
+  resident's perceived world; it does not invent one, and changing what a resident does
+  next is an edit to this file rather than to code.
+
+One scale for notability, 0 to 1000, shared by `eventRecord.notability`, the tuning value
+and the network's `notability_base` (docs/07 D5).
+
+## Who opens the files
+
+Nothing under `sim/` opens a path. `ContentDb` is handed the text of every file by the
+presentation layer and validates each record against this schema. That is how
+"data-driven" and "no file IO in the simulation" are both literally true rather than
+approximately true (docs/04 invariant 3).
 
 ## The predicate and effect language
 

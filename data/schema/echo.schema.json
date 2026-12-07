@@ -1666,7 +1666,9 @@
         },
         "notability": {
           "type": "integer",
-          "description": "0..1000 importance score, computed at commit. The field is named notability in docs/02 (its worked example is 820) and cold tiering starts below 500; docs/07 D5 records the rename from salience. The memory layer keeps salience for retrieval activation."
+          "description": "0..1000 importance score, computed at commit and stored, because the player's most-used control (advance to the next notable event) depends on it. One scale across the engine, tuning and content: the sibling document's 0..255 was not adopted (docs/07 D5).",
+          "minimum": 0,
+          "maximum": 1000
         },
         "mechanism": {
           "type": [
@@ -1907,6 +1909,104 @@
         },
         "invert": {
           "type": "boolean"
+        }
+      }
+    },
+    "tuning": {
+      "type": "object",
+      "description": "Behaviour-changing numbers that must not live in a .gd file (AGENTS.md section 3). Loaded from data/world/tuning.json, whose payload is an object and not an array. Adding a number here is a content change; adding one to code is a review failure. docs/01.",
+      "required": [
+        "tick_budget",
+        "settle_iteration_cap",
+        "notability_expectation_failed"
+      ],
+      "additionalProperties": false,
+      "patternProperties": {
+        "^_": {}
+      },
+      "properties": {
+        "tick_budget": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "events one tick may process before it yields with more_pending (docs/03 section 5)"
+        },
+        "settle_iteration_cap": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "conditional-rule passes per tick before quiescence is forced and the tick is logged as unsettled (docs/03 section 5)"
+        },
+        "notability_expectation_failed": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000,
+          "description": "notability of expectation.failed. The highest-value event type in the game, because giving up is the most legible thing a person does (docs/07 D7)"
+        }
+      }
+    },
+    "event_text": {
+      "type": "object",
+      "description": "One legible line per event, keyed by event type and then by the subject token the mechanism carries. Loaded from data/world/event_text.json. This file is the render-template lint docs/02 asks for: an authored expectation with no line here is a load error, not a blank line on screen. docs/01.",
+      "required": [
+        "event",
+        "key",
+        "text"
+      ],
+      "additionalProperties": false,
+      "patternProperties": {
+        "^_": {}
+      },
+      "properties": {
+        "event": {
+          "type": "string",
+          "description": "event type, from the closed vocabulary in docs/02"
+        },
+        "key": {
+          "type": "string",
+          "description": "the subject token the mechanism carries. For expectation.failed it is the expectation's what, so expectation coverage can be checked at load"
+        },
+        "text": {
+          "type": "string",
+          "description": "one line, past tense, no interpretation, written at emission. Placeholders in braces, {who} for a resident display name. Non-empty is enforced by data/validate_data.py rather than by a minLength keyword, because the schema checker in sim/content validates a fixed keyword set and an ignored keyword is worse than a checked one."
+        }
+      }
+    },
+    "plan": {
+      "type": "object",
+      "description": "An authored plan template for one goal. Plans are data: the planner expands and checks a template, it does not invent one, and changing what a resident does next is an edit to data/world/plans.json. docs/01.",
+      "required": [
+        "id",
+        "goal",
+        "steps",
+        "summary"
+      ],
+      "additionalProperties": false,
+      "patternProperties": {
+        "^_": {}
+      },
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/Id"
+        },
+        "goal": {
+          "$ref": "#/$defs/Id",
+          "description": "the single goal this template serves. One plan per goal at MVP"
+        },
+        "steps": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string",
+            "description": "action id plus bound targets, e.g. act_look {obj: obj_register}"
+          },
+          "description": "ordered steps. The planner checks preconditions against the resident's perceived world and repairs or replans; it does not search for a plan"
+        },
+        "summary": {
+          "type": "string",
+          "description": "what the resident is doing, in words, for the debug view"
+        },
+        "replan_when": {
+          "type": "string",
+          "description": "when this template stops being valid, in words. The machine-readable trigger is the step preconditions"
         }
       }
     }

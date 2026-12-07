@@ -125,6 +125,13 @@ I keep `cause.kind` (theirs has the same enum), `effects`, and `text`, and I add
 and one word for two quantities is exactly how the two systems will get confused. The
 event field becomes `notability`; the memory layer keeps `salience`.
 
+**The scale is mine, and it is 0 to 1000, not 0 to 255.** Adopting their name did not
+mean adopting their range: `docs/02`'s worked example scores an event at 820,
+`docs/03`'s threshold for "notable" is 600, and `data/world/tuning.json` authors the
+notability of a failed expectation at 600. Content and tuning were already in 0..1000, so
+the schema now says 0..1000 and the network's bases were rescaled to match. Two scales in
+one engine is how a threshold quietly stops meaning anything.
+
 ## D6. The authored event network is a new artifact and I want it
 
 I have a closed event-type vocabulary and 19 rules. I do not have a static, authored,

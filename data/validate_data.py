@@ -128,6 +128,46 @@ for rid in ep["cast"]:
     d = [b for b in ep["initial_beliefs"] if b["resident"] == rid and b.get("distorted")]
     if not d: err(f"resident {rid} holds no wrong belief at t=0; the episode has no room for them to be surprised")
 
+# --- tuning, event text and plans (docs/01) ---------------------------
+tuning = load("data/world/tuning.json")["payload"]
+for k in ("tick_budget", "settle_iteration_cap", "notability_expectation_failed"):
+    if k not in tuning:
+        err(f"tuning: {k} is missing")
+    elif not isinstance(tuning[k], int) or isinstance(tuning[k], bool):
+        err(f"tuning: {k} must be an integer, got {type(tuning[k]).__name__}")
+    elif not (0 <= tuning[k] <= 1000):
+        err(f"tuning: {k} is {tuning[k]}, outside the 0..1000 scale")
+    else:
+        notes.append(f"ok  tuning {k}: {tuning[k]}")
+
+texts = load("data/world/event_text.json")["payload"]
+text_keys = set()
+for row in texts:
+    missing = [k for k in ("event", "key", "text") if k not in row]
+    if missing:
+        err(f"event_text {row.get('event', '?')}:{row.get('key', '?')}: missing {missing}")
+        continue
+    if not str(row["text"]).strip():
+        err(f"event_text {row['event']}:{row['key']}: empty line")
+    text_keys.add((row["event"], row["key"]))
+for x in ep.get("expectations", []):
+    if ("expectation_failed", x["what"]) not in text_keys:
+        err(f"expectation {x['id']}: no line in event_text.json, so it would render blank")
+notes.append(f"ok  event text: {len(texts)} lines, every expectation has one")
+
+plan_ids = set(plans)
+for pid, pl in plans.items():
+    if pl["goal"] not in goals:
+        err(f"plan {pid}: goal {pl['goal']} unknown")
+    if not pl.get("steps"):
+        err(f"plan {pid}: no steps; a plan with no steps cannot be expanded")
+for gid, g in goals.items():
+    if g.get("plan_ref") and g["plan_ref"] not in plan_ids:
+        err(f"goal {gid}: plan_ref {g['plan_ref']} unknown")
+    if "considerations" not in g:
+        err(f"goal {gid}: no considerations; additive utility is deprecated by docs/07 D3")
+notes.append(f"ok  plans: {len(plans)} templates, every plan names a goal and every plan_ref resolves")
+
 print("\n".join(notes))
 if errors:
     print("\nFAIL")

@@ -31,8 +31,8 @@ def main(path):
             errs.append(f"{t}: phase {n['phase']} outside 0..3")
         if not 0 <= n["priority"] <= 100:
             errs.append(f"{t}: priority {n['priority']} outside 0..100")
-        if not 0 <= n["notability_base"] <= 255:
-            errs.append(f"{t}: notability_base {n['notability_base']} outside 0..255")
+        if not 0 <= n["notability_base"] <= 1000:
+            errs.append(f"{t}: notability_base {n['notability_base']} outside 0..1000")
 
     adj = collections.defaultdict(list)
     for e in net["edges"]:

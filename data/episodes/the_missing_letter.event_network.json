@@ -9,7 +9,7 @@
       "type": "belief.updated",
       "phase": 0,
       "priority": 50,
-      "notability_base": 40
+      "notability_base": 157
     },
     {
       "type": "clock.advanced",
@@ -21,55 +21,55 @@
       "type": "conversation.accused",
       "phase": 2,
       "priority": 70,
-      "notability_base": 140
+      "notability_base": 549
     },
     {
       "type": "conversation.asked",
       "phase": 2,
       "priority": 70,
-      "notability_base": 70
+      "notability_base": 275
     },
     {
       "type": "conversation.confession",
       "phase": 2,
       "priority": 70,
-      "notability_base": 150
+      "notability_base": 588
     },
     {
       "type": "conversation.held",
       "phase": 2,
       "priority": 70,
-      "notability_base": 90
+      "notability_base": 353
     },
     {
       "type": "episode.closed",
       "phase": 3,
       "priority": 90,
-      "notability_base": 255
+      "notability_base": 1000
     },
     {
       "type": "expectation.failed",
       "phase": 3,
       "priority": 20,
-      "notability_base": 130
+      "notability_base": 510
     },
     {
       "type": "interpretation.formed",
       "phase": 0,
       "priority": 50,
-      "notability_base": 110
+      "notability_base": 431
     },
     {
       "type": "intervention.applied",
       "phase": 2,
       "priority": 10,
-      "notability_base": 200
+      "notability_base": 784
     },
     {
       "type": "intervention.rejected",
       "phase": 2,
       "priority": 10,
-      "notability_base": 120
+      "notability_base": 471
     },
     {
       "type": "log.compacted",
@@ -87,121 +87,121 @@
       "type": "meeting.arranged",
       "phase": 2,
       "priority": 80,
-      "notability_base": 90
+      "notability_base": 353
     },
     {
       "type": "meeting.opened",
       "phase": 2,
       "priority": 80,
-      "notability_base": 160
+      "notability_base": 627
     },
     {
       "type": "meeting.voted",
       "phase": 2,
       "priority": 80,
-      "notability_base": 130
+      "notability_base": 510
     },
     {
       "type": "object.altered",
       "phase": 2,
       "priority": 20,
-      "notability_base": 70
+      "notability_base": 275
     },
     {
       "type": "object.appeared",
       "phase": 2,
       "priority": 20,
-      "notability_base": 80
+      "notability_base": 314
     },
     {
       "type": "object.looked_at",
       "phase": 2,
       "priority": 20,
-      "notability_base": 25
+      "notability_base": 98
     },
     {
       "type": "object.missing",
       "phase": 2,
       "priority": 30,
-      "notability_base": 120
+      "notability_base": 471
     },
     {
       "type": "object.moved",
       "phase": 2,
       "priority": 20,
-      "notability_base": 60
+      "notability_base": 235
     },
     {
       "type": "object.placed",
       "phase": 2,
       "priority": 20,
-      "notability_base": 50
+      "notability_base": 196
     },
     {
       "type": "object.read",
       "phase": 2,
       "priority": 20,
-      "notability_base": 110
+      "notability_base": 431
     },
     {
       "type": "object.taken",
       "phase": 2,
       "priority": 20,
-      "notability_base": 90
+      "notability_base": 353
     },
     {
       "type": "relationship.changed",
       "phase": 3,
       "priority": 60,
-      "notability_base": 100
+      "notability_base": 392
     },
     {
       "type": "resident.arrived",
       "phase": 2,
       "priority": 20,
-      "notability_base": 30
+      "notability_base": 118
     },
     {
       "type": "resident.decided",
       "phase": 1,
       "priority": 10,
-      "notability_base": 20
+      "notability_base": 78
     },
     {
       "type": "resident.left",
       "phase": 2,
       "priority": 20,
-      "notability_base": 20
+      "notability_base": 78
     },
     {
       "type": "resident.moved",
       "phase": 2,
       "priority": 20,
-      "notability_base": 15
+      "notability_base": 59
     },
     {
       "type": "resident.recalled",
       "phase": 0,
       "priority": 50,
-      "notability_base": 30
+      "notability_base": 118
     },
     {
       "type": "space.blocked",
       "phase": 2,
       "priority": 40,
-      "notability_base": 50
+      "notability_base": 196
     },
     {
       "type": "space.locked",
       "phase": 2,
       "priority": 40,
-      "notability_base": 60
+      "notability_base": 235
     },
     {
       "type": "space.unlocked",
       "phase": 2,
       "priority": 40,
-      "notability_base": 50
+      "notability_base": 196
     }
   ],
   "edges": [
