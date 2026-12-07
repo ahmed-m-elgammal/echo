@@ -191,28 +191,29 @@ the result, and reinforcement when a memory is used.
   with the same memory should sometimes recall it and sometimes not.
 - Store a memory for every event. Selective encoding is the whole point.
 
-**The MVP-honest version.** Activation in integers on one scale: thousandths of an
-activation unit, so ACT-R's `tau = -2.0` is `2000` here. **Every number in this section is
-a key in `data/world/tuning.json`, not a constant in code**, so tuning what a resident
-remembers is a content edit and not a review of a `.gd` file.
+**The MVP-honest version.** **Every number in this section is a key in
+`data/world/tuning.json`, not a constant in code**, so tuning what a resident remembers is
+a content edit and not a review of a `.gd` file. Everything is integer thousandths of an
+activation unit, which is why ACT-R's `tau = -2.0` appears below as 2000.
 
-The base-level term is ACT-R's own, `1000 * ln(sum over retrievals of (t - t_j)^-0.5)`,
-and a chunk's salience at encode time earns a positive offset up to `offset_span_milli`
-(1500). Recall is then decided on the activation scale: `retrieval_threshold_milli` (2000)
-is `tau = -2.0`; an association can add up to `association_max_milli` (2000) before the fan
-term divides it; each matching tag adds `overlap_bonus_milli` (40); a soft slot that does
-not match costs `mismatch_penalty_milli` (1000); and the attempt is perturbed by
-`+/- noise_milli` (250) drawn once from the stream `memory:<resident>:<t>`. Retrieval
-returns the top `top_k` (3) above the threshold, ordered by activation.
+Retrieval runs on the activation scale of `belief-and-memory.md`. For a chunk and a cue,
+A = base level + salience offset + sum over matching cue tags of max(0, S - ln fan) + 40
+per matching tag, minus a penalty per soft tag the chunk does not have. Recall when
+A >= tau with tau = -2.0, so the store adds tau's magnitude and a non-negative score means
+recalled. The fan term is clamped at zero: a tag shared by the whole cast is worth nothing,
+never less than nothing, and it is never divided by the number of tags in the cue. At fan 1
+a distinctive tag is worth the whole threshold, which is what makes a specific detail
+retrieve a memory a familiar name cannot. The numbers live in `tuning.json`'s memory block;
+the -900 in this section was the simpler no-spreading form and is superseded.
 
-> **Amended: the shipped threshold is `tau = -2.0`, 2000 milli, not `-900`.** The
-> spreading term this store also computes (`S = 2.0` minus `ln fan`, from
-> `belief-and-memory.md` §4.5) is on that document's activation scale, and `-900`
-> beside it is a scale error rather than a tuning choice: it makes a single sighting
-> unretrievable at any age while letting one rare tag swamp the base level. Restoring
-> `-900` means rescaling the spreading term with it, not moving the threshold alone.
-> The number lives in `data/world/tuning.json` as `memory.retrieval_threshold_milli`,
-> and `sim/cognition/memory_store.gd` is the code that reads it.
+Every number in that paragraph is a key, and they hang together: the base level is ACT-R's
+`1000 * ln(sum over retrievals of (t - t_j)^-0.5)`; the salience offset spans 0 to
+`offset_span_milli` (1500); `S` is `association_max_milli` (2000); the 40 per matching tag
+is `overlap_bonus_milli`; the soft-tag penalty is `mismatch_penalty_milli` (1000); tau's
+magnitude is `retrieval_threshold_milli` (2000), which is why a distinctive tag at fan 1 is
+worth exactly the threshold and not more; and the attempt is perturbed by `+/- noise_milli`
+(250) drawn once from the stream `memory:<resident>:<t>`. Retrieval returns the top `top_k`
+(3) above the threshold, ordered by activation.
 
 Encoding is selective and authored: an event is encoded only if its salience for that
 resident clears `encode_threshold` (400), where salience is the event's base salience
