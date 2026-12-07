@@ -52,24 +52,56 @@ for path in sorted(glob.glob(EPISODES)):
     pre = (json.load(open(path)).get("payload") or {}).get("pre_clock") or {}
     authored.update((pre.get("state") or {}).keys())
 
+def classify(rule_id, path, written, authored):
+    """What is wrong with one state term, by namespace. docs/01 applies a pre_clock.state
+    key as-is into world state, so a guard reads it as state.<key>; a rule's effect writes
+    state.episode.<path>. The two are different stores, so neither can satisfy the other:
+    a pre_clock key named "weather.floor_wet" does not produce state.episode.weather..., and
+    a then op setting state.episode.foo does not produce state.foo."""
+    if path.startswith("episode."):
+        flag = path[len("episode."):]
+        if flag in written:
+            return []
+        if flag in PENDING:
+            return ["PENDING"]
+        return ["%s: guard tests state.episode.%s, and no rule's then sets it, so the guard "
+                "can never be true" % (rule_id, flag)]
+    if path in authored:
+        return []
+    return ["%s: guard tests state.%s, and no episode's pre_clock.state writes that path, "
+            "so nothing can ever produce it" % (rule_id, path)]
+
+
+def self_test():
+    """The check proves it can fail before it judges the content, because a validator that
+    has never been seen to reject anything is a validator nobody should trust."""
+    cases = [
+        ("episode.foo", {"foo"}, set(), True),
+        ("foo", set(), {"foo"}, True),
+        ("weather.floor_wet", set(), set(), False),
+        ("episode.foo", set(), {"foo"}, False),
+        ("foo", {"foo"}, set(), False),
+    ]
+    bad = []
+    for path, written, authored, wanted in cases:
+        got = not classify("t", path, written, authored)
+        if got != wanted:
+            bad.append("self-test: state.%s with written=%s authored=%s classified %s"
+                       % (path, sorted(written), sorted(authored), "produced" if got else "dead"))
+    return bad
+
+
+for line in self_test():
+    errors.append(line)
+
 for rule in payload:
     when = str(rule.get("when", ""))
     for path in sorted(set(re.findall(r"state\.([A-Za-z0-9_.]+)", when))):
-        if path in authored:
-            continue
-        if not path.startswith("episode."):
-            errors.append("%s: guard tests state.%s, and neither a rule's then nor any "
-                          "episode's pre_clock.state writes it, so nothing can ever produce it"
-                          % (rule["id"], path))
-            continue
-        flag = path[len("episode."):]
-        if flag in written:
-            continue
-        if flag in PENDING:
-            pending_seen.add(flag)
-            continue
-        errors.append("%s: guard tests state.episode.%s, and no rule's then sets it, so the "
-                      "guard can never be true" % (rule["id"], flag))
+        for verdict in classify(rule["id"], path, written, authored):
+            if verdict == "PENDING":
+                pending_seen.add(path[len("episode."):])
+            else:
+                errors.append(verdict)
 
 for flag in PENDING:
     if flag not in pending_seen:
