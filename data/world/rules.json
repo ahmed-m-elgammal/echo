@@ -211,7 +211,6 @@
     "belief.gain yusra f_abdo_eyes 850",
     "belief.gain nabil f_abdo_eyes 850",
     "belief.gain sami f_abdo_eyes 850",
-    "belief.gain abdo f_abdo_eyes 850",
     "belief.gain rasha f_abdo_eyes 850",
     "rel.delta abdo hoda trust_milli -300",
     "need.delta abdo esteem -400"
@@ -344,7 +343,6 @@
     "emit conversation.accused {target: abdo}",
     "need.delta abdo esteem -200",
     "belief.gain mariam f_letter_missing 900",
-    "belief.gain yusra f_letter_missing 800",
     "belief.gain nabil f_letter_missing 800",
     "belief.gain sami f_letter_missing 800",
     "belief.gain abdo f_letter_missing 800",

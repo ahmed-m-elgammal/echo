@@ -455,6 +455,20 @@ if ref_errors:
 else:
     notes.append(f"ok  referents: every name in {len(rule_recs)} rules resolves to a row or a vocabulary")
 
+# A belief.gain that names a resident who is authored to hold that fact at least as strongly is a
+# silent downgrade: nothing states whether gain sets or raises, and under the set reading it writes
+# a resident's own knowledge down. Both readings are safe if the line is not there at all.
+authored_beliefs = {(b["resident"], b["fact"]): b["confidence_milli"]
+                    for b in ep["initial_beliefs"] if b.get("value", True)}
+for _r in rule_recs:
+    for _eff in _r["then"]:
+        _m = re.match(r"belief\.gain (\w+) (\w+) (\d+)", _eff.strip())
+        if _m:
+            _k = (_m.group(1), _m.group(2))
+            if _k in authored_beliefs and authored_beliefs[_k] >= int(_m.group(3)):
+                err(f"rule {_r['id']}: belief.gain {_k[0]} {_k[1]} {_m.group(3)} is not stronger than "
+                    f"the {authored_beliefs[_k]} that resident is authored to hold")
+
 print("\n".join(notes))
 if errors:
     print("\nFAIL")
