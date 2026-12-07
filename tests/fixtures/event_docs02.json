@@ -1,0 +1,49 @@
+{
+  "id": "ev:000412",
+  "t": 161,
+  "seq": 7,
+  "type": "object.taken",
+  "actor": "sami",
+  "target": null,
+  "objects": ["obj_letter"],
+  "spaces": ["hall_store"],
+  "mechanism": "rule_sami_takes_letter@v1",
+  "cause": {
+    "direct": [
+      {"event": "ev:000409", "kind": "enables"},
+      {"event": "ev:000411", "kind": "trigger"}
+    ],
+    "contributing": [
+      {"ref": "belief:sami:f_mariam_brother", "weight": 400, "note": "he knows the name on the envelope"},
+      {"ref": "rel:sami:nabil.affection_milli", "weight": 300},
+      {"ref": "state:space.hall_store.unlocked", "weight": 200},
+      {"ref": "rng:rule_sami_takes_letter", "weight": 100}
+    ],
+    "decision": "dec:0088",
+    "intervention": null
+  },
+  "inputs": {
+    "obj_letter.space": {"value": "hall_store", "from_event": "ev:000409"},
+    "space.hall_store.unlocked": {"value": true, "from_event": null},
+    "belief:sami:f_mariam_brother": {"value": true, "from_event": "ev:000177"}
+  },
+  "trace": "tr:000031",
+  "provenance": "observed",
+  "visibility": "public",
+  "knowledge_used": [
+    {"resident": "sami", "fact": "f_mariam_brother", "value": true, "confidence_milli": 800, "source": "told:nabil", "stale": false}
+  ],
+  "effects": [
+    {"op": "move", "path": "obj_letter", "from": "hall_store", "to": "sami.inventory"},
+    {"op": "gain_belief", "path": "sami:f_sami_took", "to": true, "delta": 1000},
+    {"op": "encode_memory", "path": "sami", "delta": 900}
+  ],
+  "perceivers": [
+    {"resident": "rasha", "channel": "sight", "clarity_milli": 450, "note": "from her window, across the yard, half asleep"}
+  ],
+  "notability": 820,
+  "text": "Sami took the envelope from the store-room shelf.",
+  "cites": [],
+  "pin_refs": 1,
+  "pinned_reason": "memory:sami:chunk_0044 cites this moment"
+}

@@ -43,6 +43,9 @@ jobs:
       - name: Run the headless simulation tests
         run: godot --headless --path . --script res://tests/run_tests.gd
 
+      - name: Check the data schema contract
+        run: python3 tests/schema_contract_check.py
+
       - name: Export the web build
         run: |
           set -euo pipefail

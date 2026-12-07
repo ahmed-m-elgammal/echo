@@ -1417,7 +1417,7 @@
         "type",
         "cause",
         "effects",
-        "salience",
+        "notability",
         "text"
       ],
       "additionalProperties": false,
@@ -1656,7 +1656,7 @@
         },
         "notability": {
           "type": "integer",
-          "description": "0-255 importance score, computed at commit. Named notability in docs/02; see docs/07 D5."
+          "description": "0..1000 importance score, computed at commit. The field is named notability in docs/02 (its worked example is 820) and cold tiering starts below 500; docs/07 D5 records the rename from salience. The memory layer keeps salience for retrieval activation."
         },
         "mechanism": {
           "type": [
