@@ -15,6 +15,7 @@ const SUFFIX := ".event_network.json"
 const PREFIX := "episodes/"
 
 var _bases: Dictionary = {}
+var _roots: Array = []
 
 
 ## Reads the one network file in the content source. Returns the problems it found in the
@@ -35,6 +36,14 @@ func read(text: Dictionary) -> Array:
 		return [_problem(found, "", "top level must be an object")]
 	# Godot hands back a double for every JSON number, so an integral one becomes an int here
 	# rather than arriving as a notability no snapshot could hold.
+	# The network names which types may stand as roots, with the note "an empty cause.direct is
+	# honest for these and a fake cause is not". A rule event may be a root only if its type is
+	# on this list, which is how the seed rule's authored event is allowed to have no parent.
+	var roots: Variant = ((json.data as Dictionary).get("_roots", {}) as Dictionary).get("types", [])
+	_roots = []
+	if roots is Array:
+		for type in roots:
+			_roots.append(String(type))
 	var nodes: Variant = JsonNumbers.integral((json.data as Dictionary).get("nodes", null))
 	if not (nodes is Array):
 		return [_problem(found, "nodes", "the network's nodes must be an array")]
@@ -54,6 +63,11 @@ func read(text: Dictionary) -> Array:
 ## it. -1 is outside the domain, which is what makes a miss distinguishable from a zero.
 func notability_base(event_type: String) -> int:
 	return int(_bases.get(event_type, -1))
+
+
+## The types the network allows to be roots, in the order it names them.
+func roots() -> Array:
+	return _roots.duplicate()
 
 
 func types() -> Array:

@@ -34,7 +34,8 @@ static func run(db: ContentDb, world: WorldState, state: EpisodeState, belief: B
 		if problem != "":
 			problems.append("pre_clock state '%s': %s" % [path, problem])
 	var ctx := {"t": t, "world": world, "state": state, "belief": belief, "moved": {},
-		"log": log, "texts": texts, "network": network}
+		"log": log, "texts": texts, "network": network, "root_types": network.roots(),
+		"seed_state": pre.get("state", {})}
 	var out := settler.seed(t, ctx)
 	out["ran"] = true
 	out["t"] = t

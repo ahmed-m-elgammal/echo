@@ -50,6 +50,16 @@ func _init() -> void:
 			var pair := "%s -> %s" % [String((entry as Dictionary)["rule"]), op]
 			refused_by_rule[pair] = int(refused_by_rule.get(pair, 0)) + 1
 			refused_total += 1
+		# The pre-clock pass is not a tick, so its refusals are not in the tick report; a day
+		# whose seed refused is still a day that ran without its first link, and the counts
+		# below are useless if it disappears here.
+		var pre: Dictionary = report["pre_clock"]
+		for entry in (pre.get("refused", []) as Array):
+			var op := String((entry as Dictionary)["op"])
+			refused_by_op[op] = int(refused_by_op.get(op, 0)) + 1
+			var pair := "%s -> %s (pre-clock)" % [String((entry as Dictionary)["rule"]), op]
+			refused_by_rule[pair] = int(refused_by_rule.get(pair, 0)) + 1
+			refused_total += 1
 		for line in sim._rule_day.problems():
 			problems[String(line)] = true
 	print("seeds: %d, day length: 86400 s" % SEEDS)

@@ -47,18 +47,18 @@ func problems() -> Array:
 	return _engine.problems()
 
 
-## One tick, as the settle pass asks for it. Returns the event ids it committed, which is what the
-## pass counts to decide whether anything new happened; nothing is committed yet, because the emit
-## op has no applier, so the answer is empty and the report carries the rest.
+## One tick, as the settle pass asks for it. Returns the event ids the rules committed, which is
+## what the pass counts to decide whether anything new happened: a rule's own event is committed
+## after its effects all applied, and a rule that refuses commits nothing.
 func step(t: int) -> Array:
 	var out := _settler.tick(t, {
 		"t": t, "world": _world, "state": _state, "belief": _belief, "moved": {},
-		"log": _log, "texts": _texts, "network": _network,
+		"log": _log, "texts": _texts, "network": _network, "root_types": _network.roots(),
 	})
 	_steps += 1
 	_fired.append_array(out["fired"])
 	_refused.append_array(out["refused"])
-	return []
+	return out["events"]
 
 
 ## Every rule that fired and every rule that refused, with the op each refusal names, and the

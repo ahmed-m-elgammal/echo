@@ -232,10 +232,13 @@ func _move_writes_both(h: TestHarness) -> void:
 		"container": ""}, ctx)
 	h.expect(String(nowhere["problem"]).contains("nowhere"),
 		"moving into a hand nobody has refuses, naming the name")
-	# Portable is about being carried, not about being moved: the seed rule puts a tray that
-	# cannot be carried into a cupboard, and the authored day needs that to work. So a space
-	# accepts it and a hand does not, and the refusal that used to sit here named a limitation
-	# the content does not have.
+	# Portable is about being carried, not about being moved. The content that says so:
+	# data/world/rules.json rule_abdo_moves_tray, then[0], "move obj_tray to hall_store
+	# {container: obj_cupboard}", against data/world/objects.json where obj_tray has
+	# "portable": false and "kind": "furniture" and obj_cupboard is the furniture it goes into.
+	# Read either one alone and the old refusal looks right; read together, the authored day
+	# cannot start unless a place accepts what a hand cannot. So a space accepts it and a hand
+	# does not.
 	var heavy := RuleApply.apply({"op": "move", "object": "obj_cupboard", "to": "hall_main",
 		"container": ""}, ctx)
 	h.equal(String(heavy["problem"]), "", "a thing that cannot be carried still moves to a space")

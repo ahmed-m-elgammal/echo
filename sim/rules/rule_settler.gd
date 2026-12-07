@@ -21,12 +21,15 @@ func _init(engine: RuleEngine, rng: SimRng) -> void:
 	_rng = rng
 
 
-## {"fired": [id], "refused": [{rule, t, op, problem}], "records": [{rule, t, mechanism, effects}]}.
+## {"fired": [id], "refused": [{rule, t, op, problem}], "records": [{rule, t, mechanism, effects}],
+## "events": [id]}. The last is what the settle pass counts to decide whether anything new
+## happened, so a rule that commits an event is not invisible to it.
 ## A rule that fires is in exactly one of fired and refused, never both and never neither.
 func tick(t: int, ctx: Dictionary) -> Dictionary:
 	var fired: Array = []
 	var refused: Array = []
 	var records: Array = []
+	var events: Array = []
 	for rule in _engine.ordered():
 		var id := String(rule["id"])
 		if not _engine.may_fire(id, t):
@@ -46,14 +49,15 @@ func tick(t: int, ctx: Dictionary) -> Dictionary:
 			continue
 		var applied := _apply(rule, ctx)
 		if String(applied["problem"]) != "":
-			refused.append({"rule": id, "t": t, "op": String(applied["op"]),
+			refused.append({"rule": id, "t": t, "op": applied["op"],
 				"problem": String(applied["problem"])})
 			continue
 		_engine.mark_fired(id, t)
 		fired.append(id)
+		events.append_array(applied["events"])
 		records.append({"rule": id, "t": t, "mechanism": String(rule["mechanism"]),
 			"effects": applied["records"]})
-	return {"fired": fired, "refused": refused, "records": records}
+	return {"fired": fired, "refused": refused, "records": records, "events": events}
 
 
 ## Every term true, or the first term that refuses. A term that answers false ends the guard
@@ -76,14 +80,45 @@ func _apply(rule: Dictionary, ctx: Dictionary) -> Dictionary:
 	var world_before: Dictionary = world.to_dict()
 	var state_before: Dictionary = state.to_dict()
 	var records: Array = []
+	# Ids are reserved before the effects run and committed after they all succeed, so a rule
+	# that refuses halfway leaves a gap in the log rather than an event nobody's effects made.
+	var emits := 0
+	for effect in rule["effects"]:
+		if effect["op"] == "emit":
+			emits += 1
+	ctx["pending"] = []
+	ctx["emit_ids"] = []
+	ctx["seed"] = bool(rule["seed"])
+	ctx["p_permille"] = int(rule["p_permille"])
+	if emits > 0 and not (ctx.get("log", null) is CausalLog):
+		return {"records": [], "op": "emit",
+			"problem": "emit: the settler was handed no log, so the rule's event has nowhere to be committed"}
+	for i in emits:
+		(ctx["emit_ids"] as Array).append((ctx["log"] as CausalLog).reserve_id())
 	for effect in rule["effects"]:
 		var out := RuleApply.apply(effect, ctx)
 		if String(out["problem"]) != "":
 			world.from_dict(world_before)
 			state.from_dict(state_before)
-			return {"records": [], "op": String(effect["op"]), "problem": String(out["problem"])}
+			return {"records": [], "op": effect["op"], "problem": String(out["problem"])}
 		records.append(out["record"])
-	return {"records": records, "op": "", "problem": ""}
+	# The event's `effects` are the writes it made, so the record of its own emission is not
+	# one of them: a write that describes the event cannot also be an effect of it.
+	var changes: Array = []
+	for record in records:
+		if record["op"] != "emit":
+			changes.append(record)
+	var committed: Array = []
+	for pending in ctx["pending"]:
+		(pending["record"] as Dictionary)["effects"] = changes.duplicate(true)
+		var id := (ctx["log"] as CausalLog).commit_with_id(pending["record"], String(pending["id"]))
+		if id == "":
+			world.from_dict(world_before)
+			state.from_dict(state_before)
+			return {"records": [], "op": "emit",
+				"problem": "the event was refused by the log: %s" % str((ctx["log"] as CausalLog).rejected()[-1])}
+		committed.append(id)
+	return {"records": records, "events": committed, "op": "", "problem": ""}
 
 
 ## The pre-clock pass: the rules marked episode_seed, once, at the tick before the clock
@@ -94,6 +129,7 @@ func seed(t: int, ctx: Dictionary) -> Dictionary:
 	var fired: Array = []
 	var refused: Array = []
 	var records: Array = []
+	var events: Array = []
 	for rule in _engine.seeded():
 		var id := String(rule["id"])
 		var guard := _guard(rule, ctx)
@@ -107,11 +143,12 @@ func seed(t: int, ctx: Dictionary) -> Dictionary:
 		ctx["rule_id"] = id
 		var applied := _apply(rule, ctx)
 		if String(applied["problem"]) != "":
-			refused.append({"rule": id, "t": t, "op": String(applied["op"]),
+			refused.append({"rule": id, "t": t, "op": applied["op"],
 				"problem": String(applied["problem"])})
 			continue
 		_engine.mark_fired(id, t)
 		fired.append(id)
+		events.append_array(applied["events"])
 		records.append({"rule": id, "t": t, "mechanism": String(rule["mechanism"]),
 			"effects": applied["records"]})
-	return {"fired": fired, "refused": refused, "records": records}
+	return {"fired": fired, "refused": refused, "records": records, "events": events}

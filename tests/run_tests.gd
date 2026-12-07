@@ -25,6 +25,7 @@ const SUITES := [
 	"res://tests/suites/rule_draw_suite.gd",
 	"res://tests/suites/rule_apply_suite.gd",
 	"res://tests/suites/rule_settler_suite.gd",
+	"res://tests/suites/rule_emit_suite.gd",
 	"res://tests/suites/review_rule_language_suite.gd",
 	"res://tests/suites/review_rule_draw_suite.gd",
 	"res://tests/suites/review_preclock_suite.gd",

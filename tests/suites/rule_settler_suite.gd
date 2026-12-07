@@ -29,8 +29,10 @@ func _settler(h: TestHarness) -> Array:
 	h.equal(engine.problems(), [], "the engine reads every rule the content has")
 	var sim := h.sim(&"the_missing_letter", 20261207, _config)
 	var state := EpisodeState.new(EpisodeState.declared_from(db.episode()))
+	# The log is part of the ctx the day builds, because a rule's own event is committed
+	# under an id reserved before its effects ran.
 	var ctx := {"t": 0, "world": sim.world(), "state": state,
-		"belief": BeliefRouter.new(db, {}), "moved": {}}
+		"belief": BeliefRouter.new(db, {}), "moved": {}, "log": CausalLog.new()}
 	return [RuleSettler.new(engine, SimRng.new(20261207)), engine, ctx, db]
 
 
@@ -105,7 +107,7 @@ func _a_half_applied_rule_is_put_back(h: TestHarness) -> void:
 	var sim := h.sim(&"the_missing_letter", 20261207, _config)
 	var state := EpisodeState.new(EpisodeState.declared_from(db.episode()))
 	var ctx := {"t": 60, "world": sim.world(), "state": state,
-		"belief": BeliefRouter.new(db, {}), "moved": {}}
+		"belief": BeliefRouter.new(db, {}), "moved": {}, "log": CausalLog.new()}
 	var settler := RuleSettler.new(engine, SimRng.new(20261207))
 	var out: Dictionary = settler.tick(60, ctx)
 	h.equal((out["fired"] as Array).size(), 0, "the rule does not fire")

@@ -9,7 +9,7 @@ extends RefCounted
 ## than passing. That is why the set below is short and honest instead of long and
 ## partly inert.
 
-const OPS := ["state.set", "state.if", "move", "need.delta", "rel.delta"]
+const OPS := ["state.set", "state.if", "move", "need.delta", "rel.delta", "emit"]
 
 ## The ops the content authors and this applier does not apply yet, each with the reason.
 ## This list is the applier's definition of done: 91 effect lines across the 28 rules, and
@@ -17,7 +17,6 @@ const OPS := ["state.set", "state.if", "move", "need.delta", "rel.delta"]
 ## that is in neither list, so an op the content writes and nobody applies cannot pass
 ## unnoticed, and refuses one in both, so landing an applier deletes its line here.
 const NOT_YET := {
-	"emit": "no applier: a rule event needs its notability from the network, and ContentDb does not load the network yet",
 	"belief.gain": "no applier: the belief store has evidence and decay and no gain entry point yet",
 	"memory.encode": "no applier: the memory router encodes a committed event, and a rule event is not committed yet",
 	"memory.retrieve": "no applier: retrieval needs a cue and a stream, and no rule asks for one yet",
@@ -45,6 +44,8 @@ static func apply(effect: Dictionary, ctx: Dictionary) -> Dictionary:
 			return _need(effect, ctx)
 		"rel.delta":
 			return _rel(effect, ctx)
+		"emit":
+			return _emit(effect, ctx)
 	return {"record": {}, "problem": "effect op '%s' has no applier, and an op skipped is a rule that did half of what it says" % op}
 
 
@@ -128,3 +129,64 @@ static func _state_if(effect: Dictionary, ctx: Dictionary) -> Dictionary:
 	if problem != "":
 		return {"record": {}, "problem": problem}
 	return {"record": {"op": "set_state", "path": "episode." + path, "to": value}, "problem": ""}
+
+
+## A rule's own event, staged rather than committed: the record is built here and the settler
+## commits it once every effect of the rule has succeeded, so a rule that refuses halfway
+## leaves no event behind. The id was reserved before the effects ran, because a belief the
+## same rule gains cites this event, and docs/02's origin is an event id.
+##
+## The type, the notability and the line all come from the content: the type must be a node in
+## the authored network (its notability_base is the only per-type number there is, and a miss
+## is -1 rather than 0, so a missing node cannot read as "unimportant"), and the line is the
+## event text table keyed on the type and the subject the parser took from the first field.
+static func _emit(effect: Dictionary, ctx: Dictionary) -> Dictionary:
+	var network: Variant = ctx.get("network", null)
+	var texts: Variant = ctx.get("texts", null)
+	if network == null or texts == null:
+		return {"record": {}, "problem": "emit: the applier was handed no network or text table"}
+	var type := String(effect["type"])
+	var notability := (network as EventNetwork).notability_base(type)
+	if notability < 0:
+		return {"record": {}, "problem": "emit: the event network has no node for '%s', so no one can say how notable it is" % type}
+	var subject := String(effect["subject"])
+	var text := String((texts as Dictionary).get("%s:%s" % [type, subject], ""))
+	if text == "":
+		return {"record": {}, "problem": "emit: no line for '%s' with subject '%s' in the event text table" % [type, subject]}
+	var rule_id := String(ctx.get("rule_id", ""))
+	var cause := {"direct": [], "rule": rule_id}
+	if bool(ctx.get("seed", false)):
+		# docs/02: the seed's event is the log's first record, with an empty cause.direct and an
+		# authored state cause naming the wet floor. The state cause is the pre_clock block's own
+		# state, and it goes in `contributing` because that is the only field the record has for a
+		# factor that is not an event: a `ref` of `state:<path>` is what the schema names, and the
+		# weight is the rule's whole budget because a seed is certain (p_permille is 1000 by
+		# validator). A block with two state entries would need an authored share of that budget,
+		# and guessing one would be a number nobody chose, so it refuses instead.
+		var seed_state: Dictionary = ctx.get("seed_state", {})
+		if seed_state.size() != 1:
+			return {"record": {}, "problem": "emit: the seed's event needs exactly one authored state cause and the pre_clock block has %d" % seed_state.size()}
+		var path := String(seed_state.keys()[0])
+		cause["contributing"] = [{"ref": "state:%s" % path, "weight": int(ctx.get("p_permille", 1000))}]
+	else:
+		# Every other rule's event hangs off the second it happened in, and docs/03 makes
+		# clock.advanced that root. The network names which types may be roots, so it is asked
+		# before the refusal claims the clock's type is one of them.
+		if not (ctx.get("root_types", []) as Array).has("clock.advanced"):
+			return {"record": {}, "problem": "emit: a rule event's parent is the step's clock.advanced, and the network does not name that type as a root"}
+		return {"record": {}, "problem": "emit: a rule event needs the step's clock.advanced root, and the clock does not emit it yet"}
+	var record := EventRecord.build({
+		"t": int(ctx["t"]), "type": type, "cause": cause, "effects": [],
+		"notability": notability, "text": text, "mechanism": "%s@%s" % [String(ctx.get("rule_id", "")), RuleEngine.VERSION],
+	})
+	var fields: Dictionary = effect["fields"]
+	if fields.has("obj"):
+		record["objects"] = [String(fields["obj"])]
+	if fields.has("resident"):
+		record["actor"] = String(fields["resident"])
+	var reserved: Array = ctx.get("emit_ids", [])
+	var id := "" if reserved.is_empty() else String((reserved as Array).pop_front())
+	if id == "":
+		return {"record": {}, "problem": "emit: no id was reserved for this rule's event"}
+	(ctx["pending"] as Array).append({"record": record, "id": id})
+	return {"record": {"op": "emit", "path": type, "notability": notability}, "problem": ""}
