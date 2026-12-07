@@ -181,8 +181,7 @@
         "id",
         "owner",
         "summary",
-        "satisfied_when",
-        "utility"
+        "satisfied_when"
       ],
       "additionalProperties": false,
       "patternProperties": {
@@ -206,7 +205,7 @@
           "type": "string"
         },
         "utility": {
-          "description": "Additive integer terms. The highest-scoring unsatisfied goal becomes the resident's active goal this decision.",
+          "description": "DEPRECATED by docs/07 D3. Additive integer terms, kept only so older content loads. New content uses considerations[].",
           "type": "array",
           "items": {
             "type": "object",
@@ -254,7 +253,19 @@
           "type": "integer",
           "description": "minutes before a failed goal may be retried"
         }
-      }
+      },
+      "anyOf": [
+        {
+          "required": [
+            "considerations"
+          ]
+        },
+        {
+          "required": [
+            "utility"
+          ]
+        }
+      ]
     },
     "resident": {
       "type": "object",

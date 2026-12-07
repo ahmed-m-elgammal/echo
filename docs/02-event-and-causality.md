@@ -34,10 +34,18 @@ The closed vocabulary for `type` at MVP, and nothing else:
 | episodes | `meeting.opened`, `meeting.arranged`, `meeting.voted`, `episode.closed` |
 | player | `intervention.applied`, `intervention.rejected` |
 | housekeeping | `clock.advanced`, `log.compacted`, `log.span` |
+| added by docs/07 | `expectation.failed`, `interpretation.formed`, `relationship.changed` |
 
-Twenty-eight types. If a designer needs a twenty-ninth, the honest question is whether
+Thirty-one types. If a designer needs a twenty-ninth, the honest question is whether
 it is a new kind of thing or a new *text* on an existing kind. Almost always it is the
 latter, and Appendix B says the latter does not get a type.
+
+The last row is the exception, and it earns its three types (docs/07 D7, D8). An absence
+is a kind of thing that happened and the episode's headline is one, so `expectation.failed`
+is a type. `interpretation.formed` is what a resident concluded, and it has to be its own
+node because the authored event network in `data/episodes/the_missing_letter.event_network.json`
+forbids any path from an event to `relationship.changed` that skips it. That rule is
+checked in CI by `data/validate_network.py`.
 
 ## A real event, field by field
 
