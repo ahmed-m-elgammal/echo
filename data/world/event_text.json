@@ -1,5 +1,5 @@
 {
-  "_note": "One legible line per event, written at emission and never interpreted (docs/02). Keyed by event type, then by the subject token the mechanism carries. The loader refuses to start if an expectation or an authored beat has no line here, which is the render-template lint docs/02 asks for. Placeholders: {who} is the resident's display name; {claim} is the authored claim of the fact a belief.updated record is about.",
+  "_note": "One legible line per event, written at emission and never interpreted (docs/02). Keyed by event type, then by the subject token the mechanism carries. The loader refuses to start if an expectation, an authored beat or an event a rule emits has no line here, which is the render-template lint docs/02 asks for. A rule's line is keyed on the first field its emit names, because that is the subject token the effect parser reads. Placeholders: {who} is the resident's display name; {claim} is the authored claim of the fact a belief.updated record is about.",
   "schema_version": "1.0.0",
   "kind": "manifest",
   "payload": [
@@ -20,6 +20,20 @@
     {"event": "beat.fired", "key": "b_coffee", "text": "Hoda drank one coffee alone on the terrace, facing the street."},
     {"event": "beat.fired", "key": "b_setup", "text": "Nabil moved crates in the back room."},
     {"event": "beat.fired", "key": "b_meeting", "text": "The tenants' meeting opened on the roof quote."},
-    {"event": "beat.fired", "key": "b_aftermath", "text": "The hall emptied."}
+    {"event": "beat.fired", "key": "b_aftermath", "text": "The hall emptied."},
+    {"event": "object.moved", "key": "obj_tray", "text": "The tray came off the wet floor and went into the cupboard."},
+    {"event": "object.missing", "key": "obj_letter", "text": "The letter was not in the tray."},
+    {"event": "object.taken", "key": "obj_letter", "text": "Sami took the letter out of the cupboard."},
+    {"event": "object.read", "key": "obj_letter", "text": "The letter was opened and read.", "_note": "two rules emit this, one for each reader, so the line cannot name who: the event carries by, and a rule event has no placeholder filled at render time"},
+    {"event": "conversation.held", "key": "the_hall", "text": "Rasha said the boy from the shop had come out of the hall."},
+    {"event": "conversation.held", "key": "the_post", "text": "The talk came round to the post, and to who had signed for it.", "_note": "Yusra's lie and her confession both emit this, so the line names the subject and not the claim either one makes"},
+    {"event": "conversation.asked", "key": "the_hall", "text": "Nabil asked Sami what he had been doing in the hall."},
+    {"event": "conversation.asked", "key": "the_tray", "text": "Sami asked Abdo about the tray."},
+    {"event": "conversation.asked", "key": "the_post", "text": "Somebody in the room asked who had signed for the post."},
+    {"event": "conversation.accused", "key": "abdo", "text": "Somebody accused Abdo in front of the room."},
+    {"event": "conversation.accused", "key": "yusra", "text": "Somebody accused Yusra in front of the room."},
+    {"event": "meeting.opened", "key": "hall_main", "text": "The tenants' meeting opened in the hall."},
+    {"event": "meeting.voted", "key": "roof", "text": "The room voted on the roof quote."},
+    {"event": "resident.recalled", "key": "abdo", "text": "Abdo remembered moving the tray."}
   ]
 }

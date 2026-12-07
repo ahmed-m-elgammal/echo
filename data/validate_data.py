@@ -255,6 +255,25 @@ for b in beats:
 notes.append(f"ok  rules: {len(rule_recs)} rules name a beat, and all {len(beat_ids)} beats are named "
              f"by at least one rule")
 
+# --- every event a rule emits has a line (docs/02: the text is written at emission) ---
+# The subject is the first field the emit names, which is the rule effect_parser.gd applies:
+# `emit object.read {obj: obj_letter, by: rasha}` is keyed on obj_letter, not on the reader.
+# A rule whose event has no line renders a blank row in the one place a reader goes to find
+# out what happened, and the day would run with fewer visible events than the data has.
+emits = 0
+for r in rule_recs:
+    for op in r.get("then", []):
+        m = re.match(r"\s*emit\s+([\w.]+)\s*\{([^}]*)\}", op)
+        if not m:
+            continue
+        emits += 1
+        values = [f.split(":")[1].strip() for f in m.group(2).split(",") if ":" in f]
+        subject = values[0] if values else ""
+        if (m.group(1), subject) not in text_keys:
+            err(f"rule {r['id']}: emits {m.group(1)} on {subject}, and event_text.json has no line "
+                f"keyed on that pair, so the row would render blank")
+notes.append(f"ok  event text: every one of {emits} rule emits has a line keyed on its subject")
+
 # --- pre-clock (docs/02, docs/04 check 15) ---------------------------
 # The pre-clock tick is the one moment before t=0 at which the engine evaluates rules, and
 # the only rules it evaluates there are the episode_seed ones. Both directions are required:
