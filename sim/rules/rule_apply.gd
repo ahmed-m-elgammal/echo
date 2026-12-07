@@ -9,7 +9,7 @@ extends RefCounted
 ## than passing. That is why the set below is short and honest instead of long and
 ## partly inert.
 
-const OPS := ["state.set", "move", "need.delta", "rel.delta"]
+const OPS := ["state.set", "state.if", "move", "need.delta", "rel.delta"]
 
 
 ## {"record": {...}, "problem": String}. A record is what the effect wrote, in the
@@ -26,6 +26,8 @@ static func apply(effect: Dictionary, ctx: Dictionary) -> Dictionary:
 				"to": effect["value"]}, "problem": ""}
 		"move":
 			return _move(effect, ctx)
+		"state.if":
+			return _state_if(effect, ctx)
 		"need.delta":
 			return _need(effect, ctx)
 		"rel.delta":
@@ -94,3 +96,22 @@ static func _rel(effect: Dictionary, ctx: Dictionary) -> Dictionary:
 		"delta": int(effect["delta"]),
 		"to": int((world as WorldState).relationships["%s:%s" % [from_id, to_id]][axis + "_milli"])},
 		"problem": ""}
+
+
+## The one conditional the content writes. Its terms were parsed at load, so a guard nobody
+## can read refused the world before it started; here it is asked of the world as it stands.
+## A term that refuses refuses the write, because a conditional whose guard cannot be
+## evaluated is a value nobody chose.
+static func _state_if(effect: Dictionary, ctx: Dictionary) -> Dictionary:
+	var holds := true
+	for term in effect["terms"]:
+		var answer: Dictionary = RuleEval.holds(term, ctx)
+		if String(answer["problem"]) != "":
+			return {"record": {}, "problem": String(answer["problem"])}
+		holds = holds and bool(answer["value"])
+	var path := String(effect["path"])
+	var value: Variant = effect["then"] if holds else effect["else"]
+	var problem := (ctx["state"] as EpisodeState).set_value(path, value)
+	if problem != "":
+		return {"record": {}, "problem": problem}
+	return {"record": {"op": "set_state", "path": "episode." + path, "to": value}, "problem": ""}

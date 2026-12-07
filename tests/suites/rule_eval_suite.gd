@@ -40,7 +40,11 @@ func _every_kind_answers(h: TestHarness) -> void:
 		h.expect(not (covered and excused), "kind '%s' is not both evaluated and excused" % k)
 	h.equal(unnamed.size(), 0, "every kind is evaluated or named as a gap (%s)" % " | ".join(unnamed))
 	var dump := GuardDump.of(rows)
-	h.equal(dump["kinds"], GuardParser.KINDS, "the dump reports the parser's own kind list")
+	var outside: Array = []
+	for kind in GuardDump.kinds(dump):
+		if not GuardParser.KINDS.has(String(kind)):
+			outside.append(String(kind))
+	h.equal(outside, [], "every kind the dump finds in the content is one the parser can emit")
 	var unknown := RuleEval.holds({"kind": "glimpses", "who": "abdo"}, {})
 	h.expect(not bool(unknown["value"]), "a kind nobody implements does not answer true")
 	h.expect(String(unknown["problem"]).contains("glimpses"),

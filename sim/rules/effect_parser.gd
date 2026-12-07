@@ -33,7 +33,7 @@ static func parse(lines: Array, rule_id: String) -> Dictionary:
 
 static func _one(text: String, rule_id: String, problems: Array) -> Dictionary:
 	var line := text.strip_edges()
-	var effect := _parse(line)
+	var effect := _parse(line, rule_id)
 	if effect.is_empty():
 		problems.append("%s: unknown effect '%s'" % [rule_id, line])
 		return {}
@@ -41,9 +41,9 @@ static func _one(text: String, rule_id: String, problems: Array) -> Dictionary:
 	return effect
 
 
-static func _parse(line: String) -> Dictionary:
+static func _parse(line: String, rule_id: String) -> Dictionary:
 	if line.begins_with("state.episode."):
-		return _state(line)
+		return _state(line, rule_id)
 	if line.begins_with("emit "):
 		return _emit(line)
 	var words := line.split(" ")
@@ -77,7 +77,7 @@ static func _parse(line: String) -> Dictionary:
 
 ## `state.episode.<path> = true`, `= 'text'`, or the one conditional the content
 ## writes: `= 'approved' if <guard> else 'deferred'`.
-static func _state(line: String) -> Dictionary:
+static func _state(line: String, rule_id: String) -> Dictionary:
 	var at := line.find(" = ")
 	if at < 0:
 		return {}
@@ -91,9 +91,15 @@ static func _state(line: String) -> Dictionary:
 		var otherwise := rest.find(" else ")
 		if otherwise < 0:
 			return {}
+		# The conditional's guard is a guard, so it is parsed here rather than at fire: a
+		# guard the parser cannot read is a write that never happens, and the loader has to
+		# see it before the world starts. Its terms are the same shape a rule's when has.
+		var guard := GuardParser.parse(rest.substr(0, otherwise).strip_edges(), rule_id)
+		if not guard["problems"].is_empty():
+			return {}
 		return {"op": "state.if", "path": path,
 			"then": _literal(value.substr(0, split).strip_edges()),
-			"guard": rest.substr(0, otherwise).strip_edges(),
+			"terms": guard["terms"],
 			"else": _literal(rest.substr(otherwise + 6).strip_edges())}
 	var literal: Variant = _literal(value)
 	if literal == null:

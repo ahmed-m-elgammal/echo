@@ -14,6 +14,7 @@ func run(h: TestHarness) -> void:
 	_a_need_moves(h)
 	_a_relationship_axis_moves(h)
 	_it_refuses_a_name_the_world_has_not_got(h)
+	_the_one_conditional(h)
 
 
 func _content_config() -> Dictionary:
@@ -137,3 +138,44 @@ func _it_refuses_a_name_the_world_has_not_got(h: TestHarness) -> void:
 				unnamed += 1
 	h.equal(unnamed, 0, "every authored relationship the world cannot honour is named in its refusal")
 	h.expect(refusals > 0, "and the content does author at least one the world cannot honour (%d)" % refusals)
+
+
+## The one conditional the content writes: the roof vote is approved if the quote is on the
+## floor and Yusra's esteem is over three hundred, and deferred otherwise. Both answers are
+## tested, because a conditional tested only where it says yes is a write with no guard.
+func _the_one_conditional(h: TestHarness) -> void:
+	h.suite("apply: the content's one conditional writes both of its answers")
+	var sim := h.sim(&"the_missing_letter", 20261207, _config)
+	var db := _db()
+	var ctx := _ctx(sim, db)
+	var world: WorldState = ctx["world"]
+	var state: EpisodeState = ctx["state"]
+	var block := EffectParser.parse(db.by_id("rule", "rule_roof_vote")["then"], "rule_roof_vote")
+	h.equal(block["problems"], [], "the conditional parses at load")
+	var conditional := {}
+	for effect in block["effects"]:
+		if String(effect["op"]) == "state.if":
+			conditional = effect
+	h.expect(not conditional.is_empty(), "the block carries the conditional")
+	h.expect((conditional["terms"] as Array).size() > 0,
+		"and it carries its guard's terms, parsed rather than handed to the applier as text")
+	world.adjust_need("yusra", "esteem", 1000, 300)
+	var deferred := RuleApply.apply(conditional, ctx)
+	h.equal(String(deferred["problem"]), "", "the conditional applies")
+	h.equal(state.get_value("meeting.roof_vote", null), "deferred",
+		"with the quote off the floor it writes the answer for no")
+	h.equal(world.move_object("obj_roof_quote", "hall_main", ""), "", "the quote goes to the floor")
+	world.adjust_need("yusra", "esteem", -1000, 300)
+	world.adjust_need("yusra", "esteem", 400, 300)
+	var approved := RuleApply.apply(conditional, ctx)
+	h.equal(String(approved["problem"]), "", "the conditional applies again")
+	h.equal(state.get_value("meeting.roof_vote", null), "approved",
+		"and with both terms true it writes the answer for yes")
+	h.equal(String(approved["record"]["path"]), "episode.meeting.roof_vote",
+		"the record names the path it wrote")
+	var unreadable := {"op": "state.if", "path": "meeting.roof_vote", "then": "approved",
+		"else": "deferred", "terms": [{"kind": "glimpses"}]}
+	var refused := RuleApply.apply(unreadable, ctx)
+	h.expect(String(refused["problem"]).contains("glimpses"),
+		"a term nobody implements refuses the conditional, naming the term")
+	h.equal(state.get_value("meeting.roof_vote", null), "approved", "and the refusal wrote nothing")

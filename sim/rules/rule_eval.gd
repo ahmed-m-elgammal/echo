@@ -13,7 +13,7 @@ extends RefCounted
 ## the episode state, and the moves that happened this tick.
 
 const KINDS := ["time", "space", "same_space", "believes", "need", "holds", "flag",
-	"object_in", "object_visible", "transition", "not"]
+	"object_in", "object_in_space", "object_visible", "transition", "not"]
 ## Kinds the parser can emit and this evaluator does not answer yet. Each names why, and
 ## the coverage test refuses a kind that is in neither list and one that is in both, so an
 ## implementation deletes its line instead of leaving the excuse behind. None of these is
@@ -27,7 +27,6 @@ const NOT_YET := {
 	"count": "not implemented: no guard counts over the cast yet",
 	"space_private": "not implemented: no guard asks whether a space is private yet",
 	"space_locked_by": "not implemented: no guard reads a lock yet",
-	"object_in_space": "not implemented: the content writes object_in, not this spelling",
 }
 
 
@@ -71,6 +70,11 @@ static func holds(term: Dictionary, ctx: Dictionary) -> Dictionary:
 			# and the first spelling is the one a rule can be written in and never fire.
 			var value: Variant = (ctx["state"] as EpisodeState).get_value(String(term["path"]), false)
 			return _answer(value == term["value"])
+		"object_in_space":
+			# `obj in space` is the infix spelling of the same question object_in asks with a
+			# container, so it reads the object's space and nothing else.
+			return _answer(String(_object(ctx, String(term["object"])).get("space", ""))
+				== String(term["space"]))
 		"object_in":
 			return _answer(String(_object(ctx, String(term["object"])).get("container", ""))
 				== String(term["container"]))
