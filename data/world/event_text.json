@@ -28,6 +28,7 @@
     {"event": "object.read", "key": "obj_letter", "text": "The letter was opened and read.", "_note": "two rules emit this, one for each reader, so the line cannot name who: the event carries by, and a rule event has no placeholder filled at render time"},
     {"event": "conversation.held", "key": "the_hall", "text": "Rasha said the boy from the shop had come out of the hall."},
     {"event": "conversation.held", "key": "the_post", "text": "The talk came round to the post, and to who had signed for it.", "_note": "Yusra's lie and her confession both emit this, so the line names the subject and not the claim either one makes"},
+    {"event": "conversation.held", "key": "the_tray", "text": "The tray came up at the cafe, and Hoda heard Abdo's name in it before her coffee was cold."},
     {"event": "conversation.asked", "key": "the_hall", "text": "Nabil asked Sami what he had been doing in the hall."},
     {"event": "conversation.asked", "key": "the_tray", "text": "Sami asked Abdo about the tray."},
     {"event": "conversation.asked", "key": "the_post", "text": "Somebody in the room asked who had signed for the post."},

@@ -1,5 +1,5 @@
 {
- "_note": "Twenty-three authored rules carry the episode's causal spine. Every rule names the beat it exists for in beat_ref, which must resolve to a beat in the episode; a rule whose beat_ref does not resolve fails the build, and a beat no rule names is a moment nothing reacts at. p_permille below 1000 draws from the stream 'rule:<id>:<tick>' so replay is exact.",
+ "_note": "The authored rules carry the episode's causal spine. Every rule names the beat it exists for in beat_ref, which must resolve to a beat in the episode; a rule whose beat_ref does not resolve fails the build, and a beat no rule names is a moment nothing reacts at. p_permille below 1000 draws from the stream 'rule:<id>:<tick>' so replay is exact.",
  "schema_version": "1.0.0",
  "kind": "manifest",
  "payload": [
@@ -378,6 +378,31 @@
    "priority": 900,
    "beat_ref": "b_meeting",
    "_authored_for_note": "at the meeting, where a room with no proof still picks someone."
+  },
+  {
+   "id": "rule_hoda_hears_the_tray_story",
+   "summary": "Hoda, at her coffee, with the tray already discussed, and the secret half out",
+   "when": "hoda.space == 'cafe_terrace' and hoda.believes f_abdo_eyes and state.episode.abdo_was_asked == true",
+   "then": [
+    "need.delta hoda esteem -120",
+    "emit conversation.held {topic: the_tray}"
+   ],
+   "p_permille": 1000,
+   "priority": 880,
+   "beat_ref": "b_coffee",
+   "_authored_for_note": "the producer the break-confidence rule was missing. That rule tests need(hoda, esteem) > 200, her esteem is authored at 480, and nothing in the day moved it, so the term answered the same at 07:00 and at 22:00: a guard that looked conditional and was a constant. This moves it because of what the day did: if Abdo has already been asked about the tray, her secret is half out and speaking costs her little, so she keeps her standing and the break stays possible. The other half of the pair is rule_hoda_drinks_alone. Both fire at the coffee beat, before the meeting that decides whether she speaks."
+  },
+  {
+   "id": "rule_hoda_drinks_alone",
+   "summary": "Hoda, at her coffee, with nobody having asked Abdo about the tray, and the silence heavier for it",
+   "when": "hoda.space == 'cafe_terrace' and hoda.believes f_abdo_eyes and state.episode.abdo_was_asked == false",
+   "then": [
+    "need.delta hoda esteem -320"
+   ],
+   "p_permille": 1000,
+   "priority": 880,
+   "beat_ref": "b_coffee",
+   "_authored_for_note": "the other half. When the tray was never discussed, speaking at the meeting would be the first accusation rather than the second, and it costs her more than she has: esteem 480 to 160, under the 200 the break rule needs, so she keeps quiet and the room never hears what she saw from her. The two rules are exclusive by construction (abdo_was_asked is true or false) and both are certain, so the split is the day's, not the dice's."
   }
  ]
 }
