@@ -161,8 +161,7 @@ func q_chain(event_id: String, direction: StringName, depth: int) -> Dictionary:
 	return _log.chain(event_id, String(direction), depth)
 
 
-## An empty answer means this resident holds no row for that fact, which is a
-## different thing from holding it at zero confidence: the store has no row.
+## An empty answer means no row for that fact, not a row held at zero confidence.
 func q_belief(resident: StringName, fact: StringName) -> Dictionary:
 	if _refused:
 		return {}
@@ -245,6 +244,10 @@ func _boot(episode_id: String, seed: int, config: Dictionary) -> void:
 	for resident_id in residents.keys():
 		_memory.add(String(resident_id))
 	_belief = BeliefRouter.new(_db, _names)
+	if not _belief.problems().is_empty():
+		_refuse([{"file": "world/tuning.json", "line": 1, "path": "belief",
+		"message": String(_belief.problems()[0])}])
+		return
 	_belief.arm(_clock, _db.clock_end_t())
 	_director = Director.new(_db, _clock, _names)
 	_director.queue_boundaries(schedules)
@@ -282,12 +285,11 @@ func _settle_now(t: int) -> void:
 
 
 func _step_result(result: Dictionary) -> Dictionary:
-	var events: Array = result["events"].duplicate()
 	for line in result["diagnostics"]:
 		_diagnostics.append(line)
 	return {
 		"t": int(result["t"]),
-		"events": events,
+		"events": (result["events"] as Array).duplicate(),
 		"notable": int(result["notability"]) >= _notable_floor,
 		"episode_closed": bool(result["episode_closed"]),
 		"more_pending": bool(result["more_pending"]),

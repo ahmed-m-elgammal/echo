@@ -37,7 +37,11 @@ func run(h: TestHarness) -> void:
 			dead.append(id)
 	print("reachability: %d of %d rules fired in the reference day" % [fired.size(), rules.size()])
 	if fired.is_empty():
-		h.skip("no rule fired in the reference day",
+		# Loud on purpose: the count comes from the data, so it cannot go stale, and a zero
+		# that passes would be worse than a zero that skips. The skip disappears by itself
+		# the moment any rule fires, because this branch stops being taken.
+		h.expect(rules.size() > 0, "the data holds rules, so 'zero fired' means the engine is absent")
+		h.skip("reachability: 0 of %d rules fired in the reference day" % rules.size(),
 			"nothing evaluates a rule's when and applies its then yet, so reachability cannot be measured: unskip in the commit that lands the rule engine")
 		return
 	h.expect(dead.is_empty(), "%d rule(s) never fired and are not listed conditional: %s"

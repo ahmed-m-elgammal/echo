@@ -158,5 +158,14 @@ func _refusals(h: TestHarness) -> void:
 	h.expect(issues.size() > 0, "the refusal carries the issues")
 	h.equal(String(issues[0]["file"]), "world/residents.json", "the issue names the file")
 	h.expect(int(issues[0]["line"]) > 1, "the issue names the line")
+	var no_key := _content_config()
+	var tuning: Dictionary = JSON.parse_string(String(no_key["content"]["world/tuning.json"]))
+	tuning["payload"]["belief"].erase("decay_window_ticks")
+	no_key["content"]["world/tuning.json"] = JSON.stringify(tuning)
+	var thin := EchoSim.create(&"the_missing_letter", 1, no_key)
+	h.equal(String(thin.q_episode()["status"]), "refused",
+		"a belief block missing a key refuses the boot rather than reading it as zero")
+	h.expect(String(thin.q_episode()["issues"][0]["path"]).contains("decay_window_ticks"),
+		"and the refusal names the key it is missing")
 	var wrong_episode := EchoSim.create(&"an_episode_that_does_not_exist", 1, _config)
 	h.equal(String(wrong_episode.q_episode()["status"]), "refused", "asking for an episode the content does not hold is refused")

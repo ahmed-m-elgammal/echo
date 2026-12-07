@@ -21,10 +21,27 @@ var _facts: Dictionary
 var _names: Dictionary
 var _texts: Dictionary
 var _notability := 0
+var _problems: Array = []
+
+
+## Every number the belief rules need. A block missing one is refused by name rather than
+## read as zero: a zero interval arms nothing and a zero threshold logs nothing, and both
+## look like a quiet day instead of a broken one.
+const REQUIRED := ["decay_interval", "decay_shift_milli", "event_threshold_milli",
+	"evidence_cap", "cue_confidence_milli", "decay_window_ticks"]
+
+
+static func check_block(block: Dictionary) -> Array:
+	var out: Array = []
+	for key in REQUIRED:
+		if not block.has(key):
+			out.append("belief tuning is missing '%s'" % key)
+	return out
 
 
 func _init(db: ContentDb, names: Dictionary) -> void:
 	_t = db.tuning_block("belief")
+	_problems = check_block(_t)
 	_notability = db.tuning_int("notability_belief_updated")
 	_names = names
 	_texts = db.event_texts()
@@ -89,6 +106,8 @@ func _tag_for(about: String) -> String:
 ## and not in the log, which is what keeps a fourteen-hour day from emitting a line
 ## per cell per pass.
 func decay_pass(t: int, cursor: int = 0) -> Dictionary:
+	if not _problems.is_empty():
+		return {"lines": [], "next": -1}
 	var window := _int("decay_window_ticks")
 	var take := 0
 	if window > 0:
@@ -104,6 +123,8 @@ func decay_pass(t: int, cursor: int = 0) -> Dictionary:
 ## The next pass, or nothing when the day ends first. The queue is state, so a save
 ## taken between two passes restores the same cadence rather than re-deriving it.
 func arm(clock: Clock, end_t: int) -> void:
+	if not _problems.is_empty():
+		return
 	var interval := _int("decay_interval")
 	if interval <= 0:
 		return
@@ -112,6 +133,10 @@ func arm(clock: Clock, end_t: int) -> void:
 		return
 	clock.schedule(at, Clock.Phase.CONSEQUENCE, Clock.Band.MAINTENANCE,
 		{"kind": "belief_decay", "cursor": 0, "mark": at})
+
+
+func problems() -> Array:
+	return _problems.duplicate()
 
 
 func window_ticks() -> int:

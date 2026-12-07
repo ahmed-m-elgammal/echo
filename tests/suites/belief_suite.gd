@@ -2,10 +2,9 @@ extends RefCounted
 ## Belief: one row per resident per fact, the one update path, the caps, and the
 ## wall that keeps truth out of it (docs/03 section 2, docs/07 D4).
 ##
-## The store is built by hand here because the questions are about the mechanism:
-## what a rumour does when two tellers share a source, what a contradiction does to
-## a held belief, and what happens at the fourth piece of evidence. End-to-end
-## seeding from content is in sim_suite.
+## The store is built by hand here because the questions are about the mechanism: what a
+## rumour does when two tellers share a source, what a contradiction does to a held belief,
+## and what happens at the fourth piece of evidence. Seeding from content is in sim_suite.
 
 const StoreScript := preload("res://sim/cognition/belief_store.gd")
 const RouterScript := preload("res://sim/cognition/belief_router.gd")
@@ -13,7 +12,7 @@ const ContentFilesScript := preload("res://scripts/content_files.gd")
 
 const TUNING := {
 	"decay_interval": 21600, "decay_shift_milli": 150, "event_threshold_milli": 100,
-	"evidence_cap": 4, "cue_confidence_milli": 600,
+	"evidence_cap": 4, "cue_confidence_milli": 600, "decay_window_ticks": 60,
 }
 const CANONICAL := {
 	"f_letter_arrived": true, "f_tray_moved": true, "f_sami_took": true,
@@ -28,6 +27,7 @@ func run(h: TestHarness) -> void:
 	_caps(h)
 	_save_and_restore(h)
 	_seed_is_a_flag(h)
+	_block_is_required(h)
 	_invariant(h)
 	_decay(h)
 	_ageing_is_an_event(h)
@@ -206,12 +206,22 @@ func _seed_is_a_flag(h: TestHarness) -> void:
 		int(moved["confidence_milli"]), "and a cell with a trail comes back from its weights, not a seed")
 
 
+## The loader refuses a block missing a key by name; the router says so too, so a schema
+## that stopped requiring one would still not read it as zero.
+func _block_is_required(h: TestHarness) -> void:
+	h.suite("belief: the tuning block is required, key by key")
+	var problems: Array = RouterScript.check_block({"decay_interval": 21600})
+	h.equal(problems.size(), 5, "every missing key is named, not just the first")
+	h.expect(", ".join(problems).contains("'decay_window_ticks'"), "the refusal names the key")
+	h.equal(RouterScript.check_block(TUNING), [], "the shipped block is complete")
+	h.equal(_router().problems(), [], "so the shipped router is not refused")
+
+
 func _invariant(h: TestHarness) -> void:
 	h.suite("belief: the wall, and the once-per-event rule")
 	var store := _store()
 	_seed(store, "yusra", "f_letter_arrived", true, 950)
-	# f_sami_took is true in the world; nobody has told Abdo, and the store has no
-	# way to find out, because it is handed no world at all.
+	# f_sami_took is true in the world; nobody told Abdo, and the store has no world.
 	h.equal(store.row("abdo", "f_sami_took"), {}, "a fact that is true is not a fact a resident knows")
 	var first: Dictionary = store.observe("abdo", "f_tray_moved", true, 900, "ev:000077", 50)
 	h.expect(bool(first["applied"]), "one event updates once")
@@ -251,8 +261,7 @@ func _ageing_is_an_event(h: TestHarness) -> void:
 	h.equal(lines.size(), 0, "a belief that barely moved is state, not a line")
 
 
-## A whole ageing pass, following the cursor the window hands back: a caller that
-## ignores the cursor stops after one slice of decay_window_ticks.
+## A whole ageing pass, following the cursor: ignoring it stops after one slice.
 func _pass(router: RefCounted, t: int) -> Array:
 	var out: Array = []
 	var cursor := 0
