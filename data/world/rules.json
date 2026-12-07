@@ -129,12 +129,12 @@
    "p_permille": 900,
    "priority": 800,
    "beat_ref": "b_setup",
-   "_authored_for_note": "the rumour reaches Nabil at 270 s. The confrontation has no beat of its own, and it is what puts the letter in the crates the setup beat has Nabil moving."
+   "_authored_for_note": "the rumour reaches Nabil at 270 s. The confrontation has no beat of its own, and it is what puts the letter in the crates the setup beat has Nabil moving. The guard reads his hand as well as his belief: a man who has been asked about an envelope hides it because he is still carrying it, and if the letter has left his hands there is nothing for him to hide."
   },
   {
    "id": "rule_sami_hides_letter",
    "summary": "sami moves the envelope from the ledger to the crates",
-   "when": "state.episode.sami_was_asked_about_the_hall and sami.believes f_sami_took",
+   "when": "state.episode.sami_was_asked_about_the_hall and sami.holds obj_letter and sami.believes f_sami_took",
    "then": [
     "move obj_letter to shop_back {container: crates}",
     "memory.encode sami salience 800",

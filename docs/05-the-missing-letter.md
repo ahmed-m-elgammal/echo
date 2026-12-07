@@ -130,10 +130,16 @@ planting the sublease where the room can see it.
 
 Signature: Mariam never gets it, and somebody reads it.
 
-Sami opens the envelope behind the crates, or Rasha finds it in the back room, or Yusra
-reads it to work out what she has lost. Mariam spends the evening without an answer, and
-the episode resolves a different relationship: the boy and his uncle, or Rasha and the
-woman across the yard.
+Rasha finds the envelope in the back room and opens it. Mariam spends the evening without an
+answer, and the episode resolves a different relationship: Rasha and the woman across the
+yard.
+
+Sami and Yusra were named here as readers too, and the file does not carry them. No
+intervention puts an object into a resident's hands, so a reader rule for Yusra would be a
+rule nothing could ever fire. Sami's only route to holding the letter is his own take, so a
+rule gated on his holding it would fire in every run and turn an outcome the player chooses
+into something that always happens. A named reader with no rule is the same lie as a flag
+with no producer, so the writeup names what the data has.
 
 In a plain run it is Rasha who opens it, and that is what the gate on her rule is for: the
 guard reads the belief her window gave her, the one the witness rule grants and nothing else

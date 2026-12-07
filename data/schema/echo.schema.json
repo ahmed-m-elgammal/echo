@@ -1485,6 +1485,9 @@
               "signature"
             ],
             "additionalProperties": false,
+            "patternProperties": {
+              "^_": {}
+            },
             "properties": {
               "id": {
                 "$ref": "#/$defs/Id"

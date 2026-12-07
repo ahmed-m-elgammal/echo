@@ -100,6 +100,7 @@ or a goal without touching code, because the grammar already covers what they ne
 | `r.believes f_id == value` | belief holds a specific value |
 | `object_in(a, b)` | object a is inside container b |
 | `object_visible(o)` | object o is in a space the resident can see |
+| `r.holds o` | the resident is carrying that object: it is in their inventory, which is not a space |
 | `space.locked_by(o)` | a space is locked by object o |
 | `rel(a, b).trust_milli >= n` | relationship scalar test |
 | `need(r, n) < v` | need below a threshold |
@@ -114,6 +115,7 @@ or a goal without touching code, because the grammar already covers what they ne
 |---|---|
 | `emit <type> {k: v}` | emit an event of a type from the closed vocabulary |
 | `move <obj> to <space>` | relocate an object, recording the edge |
+| `move <obj> to <r>.inventory` | put an object into a resident's hands, which is the only way a `holds` term becomes true |
 | `belief.gain <r> <f> <confidence>` | give a resident a belief, with a source |
 | `belief.revise <r> <f> <value>` | contradict an existing belief |
 | `rel.delta <a> <b> <field> <n>` | adjust one relationship scalar, clamped |
@@ -276,7 +278,10 @@ no effect can write a resident attribute. That is why a guard reads
 an attribute nothing can write is a guard that can never be true, and four of them once sat
 in this file switching off most of the back half of the day while every check passed.
 `validate_guards.py` refuses both halves of that: a term with no producer, and a flag with no
-reader.
+reader. A `holds` term is the object side of the same check, and it runs the same three
+directions: a hand a guard reads needs a rule that moves the object into it, a move into a
+hand needs a rule or an outcome predicate that reads it, and an object has to start in a
+space or be moved into one.
 
 `p_permille` below 1000 draws from the stream named after the rule, so the outcome
 varies between seeds and is identical within one. That is the whole of controlled

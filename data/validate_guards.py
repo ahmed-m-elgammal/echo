@@ -238,6 +238,69 @@ for path in sorted(expr_reads):
                       "declare it in outcome_state, so nothing tells the next tidy-up that the "
                       "result depends on it" % path)
 
+# --- possession: a hand a guard reads is a hand something put the object in ------------
+# A guard that asks whether someone holds an object is asking about state only a `move` can
+# create, so it gets the same treatment the flags got, in the same three directions: a hand a
+# guard reads needs a producer, a move into a hand needs a reader, and an object needs to be
+# somewhere. The object side is where the same defect hid longest, because a rule that reads
+# `mariam.holds obj_letter` looks exactly like a rule that works.
+OBJ = {o["id"]: o for o in json.load(open("data/world/objects.json"))["payload"]}
+
+# The one hand no producer reaches today, with the decision it waits on. An entry that
+# becomes reachable fails the build, so landing the hand-off means deleting this line.
+POSSESSION_PENDING = {
+    "mariam.holds obj_letter": "no rule moves the letter into her hands: the Rasha-to-Mariam "
+                               "hand-off is what would, and it also decides whether the plain "
+                               "day ends in family C or family A",
+}
+
+hand_writes = set()      # (resident, object) a rule puts in that resident's hands
+for rule in payload:
+    for op in rule.get("then", []):
+        m = re.match(r"\s*move\s+(\w+)\s+to\s+(\w+)\.inventory", op)
+        if m:
+            hand_writes.add((m.group(2), m.group(1)))
+authored_hands = {(o["holder"], oid) for oid, o in OBJ.items() if o.get("holder")}
+hand_reads = []
+for rule in payload:
+    for m in re.finditer(r"(\w+)\.holds\s+(\w+)", str(rule.get("when", ""))):
+        hand_reads.append((rule["id"], m.group(1), m.group(2)))
+
+possession_pending_seen = set()
+for rid, who, obj in hand_reads:
+    key = "%s.holds %s" % (who, obj)
+    produced = (who, obj) in hand_writes or (who, obj) in authored_hands
+    if produced:
+        if key in POSSESSION_PENDING:
+            errors.append("%s reads %s, and something produces it now, so the entry in "
+                          "POSSESSION_PENDING is stale and has to go" % (rid, key))
+        continue
+    if key in POSSESSION_PENDING:
+        possession_pending_seen.add(key)
+        continue
+    errors.append("%s: guard needs %s, and nothing puts it there: no rule moves it into that "
+                  "resident's hands and the object does not start held" % (rid, key))
+
+pred_text = " ".join(predicates)
+for who, obj in sorted(hand_writes):
+    read_by_rule = any(w == who and o == obj for _, w, o in hand_reads)
+    read_by_pred = re.search(r"\b%s\.held\(\s*%s\s*\)" % (who, obj), pred_text)
+    if not read_by_rule and not read_by_pred:
+        errors.append("a rule moves %s into %s's hands and nothing reads it: no guard asks "
+                      "whether %s holds it and no outcome predicate asks whether it was held"
+                      % (obj, who, who))
+
+placed = {oid for oid, o in OBJ.items() if o.get("space") or o.get("holder")}
+moved = set()
+for rule in payload:
+    for op in rule.get("then", []):
+        m = re.match(r"\s*move\s+(\w+)\s+to\s+", op)
+        if m:
+            moved.add(m.group(1))
+for oid in sorted(OBJ):
+    if oid not in placed and oid not in moved:
+        errors.append("%s is nowhere: it starts in no space and no rule moves it" % oid)
+
 # --- can every term of a guard be true at the same tick? -----------------
 # A producer says a term could be true; the schedule says whether anyone is in the room; and
 # the two have to agree at one minute. This is the pass that separates "every term has a
@@ -369,6 +432,8 @@ if errors:
 print("guards: %d rules, every state term has a producer (%d pending)" % (len(payload), len(pending_seen)))
 print("outcome: %d flags written by a rule, %d also read by a rule, %d declared as outcome inputs"
       % (len(written), len(written & rule_readers), len(declared)))
+print("possession: %d hands a guard reads, %d moves into a hand, %d objects placed (%d pending)"
+      % (len(hand_reads), len(hand_writes), len(placed | moved), len(possession_pending_seen)))
 print("vocabulary: %d trait or need names a guard reads that the resident does not have"
       % len(vocabulary))
 print("presence: %d of %d guards name a space or a move nobody makes when the rule could fire"
