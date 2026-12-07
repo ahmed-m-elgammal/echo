@@ -65,6 +65,62 @@ func move_to(resident_id: String, space: String) -> bool:
 	return true
 
 
+## The one writer of who holds what. objects[].holder and residents[].held are two
+## representations of one fact, and nothing else may write either: a letter in a hand for
+## one term and in no hand for the other is the null-flag defect one layer out, and two
+## guards would disagree in a live day with nothing to say so.
+##
+## `to` is a resident's inventory (`sami.inventory`) or a space id. The container is a
+## name the content owns and is stored as written: an applier that dropped a name it did
+## not recognise would put the object somewhere the rule did not say. Returns "" when it
+## moved, or a problem naming what it could not find, because a move that half-happens
+## leaves a rule that did half of what it says.
+func move_object(object_id: String, to: String, container: String) -> String:
+	if not objects.has(object_id):
+		return "move: no object '%s' in this world" % object_id
+	var row: Dictionary = objects[object_id]
+	if not bool(row["portable"]):
+		return "move: '%s' cannot be carried, so no rule moves it" % object_id
+	var holder := ""
+	var space := String(row["space"])
+	if to.ends_with(".inventory"):
+		holder = to.substr(0, to.length() - ".inventory".length())
+		if not residents.has(holder):
+			return "move: no resident '%s' to hold '%s'" % [holder, object_id]
+		space = String(residents[holder]["space"])
+		if space == "":
+			return "move: '%s' is in no space, so a hand of theirs would be nowhere" % holder
+	elif spaces.has(to):
+		space = to
+	else:
+		return "move: '%s' is neither a resident's inventory nor a space in this world" % to
+	var was := String(row["holder"])
+	if was != "":
+		_release(residents.get(was, {}), object_id)
+	row["holder"] = holder
+	row["space"] = space
+	row["container"] = "" if holder != "" else container
+	row["version"] = int(row["version"]) + 1
+	if holder != "":
+		_take(residents[holder], object_id)
+	return ""
+
+
+## Held lists are sorted, because the list is in the snapshot and the digest: the same
+## two hands filled in a different order would be two different worlds.
+func _take(row: Dictionary, object_id: String) -> void:
+	var held: Array = row["held"]
+	if not held.has(object_id):
+		held.append(object_id)
+	held.sort()
+
+
+func _release(row: Dictionary, object_id: String) -> void:
+	if row.is_empty():
+		return
+	(row["held"] as Array).erase(object_id)
+
+
 ## A need carries the tick it was last changed, because belief and need decay
 ## need an age and a value alone cannot say how stale it is (docs/04's snapshot
 ## shows needs with last_update_t).

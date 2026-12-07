@@ -13,6 +13,7 @@ func run(h: TestHarness) -> void:
 	_a_real_rule(h)
 	_a_rule_fires_end_to_end(h)
 	_once_per_tick(h)
+	_move_writes_both(h)
 	_an_unwritten_flag_is_false(h)
 
 
@@ -174,3 +175,65 @@ func _an_unwritten_flag_is_false(h: TestHarness) -> void:
 	var after: Dictionary = RuleEval.holds(
 		(GuardParser.parse("state.episode.abdo_under_blame == false", "probe")["terms"] as Array)[0], ctx)
 	h.equal(bool(after["value"]), false, "once a rule sets it, the same term answers false")
+
+
+## A move writes both representations of a hand in one place. Before the applier existed,
+## every holds term in the content was false for every resident, because nothing could put
+## anything in a hand: the same defect as the flag nothing wrote, one layer out, and it
+## would have been invisible until a rule that reads a hand quietly never fired.
+func _move_writes_both(h: TestHarness) -> void:
+	h.suite("rules: a move writes the object's holder and the resident's hand together")
+	var sim := h.sim(&"the_missing_letter", 20261207, _config)
+	var db := ContentDb.new()
+	var files := ContentFilesScript.read_all()
+	db.load_from(files, String(files["schema/echo.schema.json"]))
+	var world: WorldState = sim.world()
+	var state := EpisodeState.new(EpisodeState.declared_from(db.episode()))
+	var ctx := {"t": 0, "world": world, "state": state,
+		"belief": BeliefRouter.new(db, {}), "moved": {}}
+	h.equal(String(world.objects["obj_letter"]["holder"]), "", "the letter starts in no hand")
+	h.equal(world.residents["sami"]["held"], [], "and Sami's hands are empty")
+	h.expect(not bool(RuleEval.holds({"kind": "holds", "who": "sami",
+		"object": "obj_letter"}, ctx)["value"]), "so the holds term is false before the rule runs")
+	var take := EffectParser.parse(db.by_id("rule", "rule_sami_takes_letter")["then"],
+		"rule_sami_takes_letter")
+	h.equal(take["problems"], [], "the take's then block parses")
+	var moved := RuleApply.apply(take["effects"][0], ctx)
+	h.equal(String(moved["problem"]), "", "the move applies with no problem")
+	h.equal(String(world.objects["obj_letter"]["holder"]), "sami", "the object names the hand it is in")
+	h.equal(world.residents["sami"]["held"], ["obj_letter"], "and the hand names the object it holds")
+	h.equal(String(world.objects["obj_letter"]["space"]), String(world.residents["sami"]["space"]),
+		"the letter is wherever Sami is, which is the only place a hand can be")
+	h.equal(String(world.objects["obj_letter"]["container"]), "", "a hand is not inside a cupboard")
+	h.equal(int(world.objects["obj_letter"]["version"]), 1, "and it is a new version of itself")
+	h.expect(bool(RuleEval.holds({"kind": "holds", "who": "sami",
+		"object": "obj_letter"}, ctx)["value"]),
+		"the holds term that was dead for every resident now answers")
+	h.equal(String(moved["record"]["op"]), "move", "the record is a move")
+	h.equal(String(moved["record"]["from"]), "hall_store", "it says where the letter came from")
+	h.equal(String(moved["record"]["to"]), "sami.inventory", "and where it went")
+	var read := EffectParser.parse(db.by_id("rule", "rule_rasha_reads_letter")["then"],
+		"rule_rasha_reads_letter")
+	var second := RuleApply.apply(read["effects"][0], ctx)
+	h.equal(String(second["problem"]), "", "a second hand can take it")
+	h.equal(world.residents["sami"]["held"], [], "the first hand lets go")
+	h.equal(world.residents["rasha"]["held"], ["obj_letter"], "and the second hand holds it")
+	h.equal(String(world.objects["obj_letter"]["holder"]), "rasha", "the object agrees with the hand")
+	h.equal(String(second["record"]["from"]), "sami.inventory", "the record says it came from Sami")
+	var ghost := RuleApply.apply({"op": "move", "object": "obj_nothing", "to": "sami.inventory",
+		"container": ""}, ctx)
+	h.expect(String(ghost["problem"]).contains("obj_nothing"),
+		"moving an object no world has refuses, naming it")
+	var nowhere := RuleApply.apply({"op": "move", "object": "obj_letter", "to": "nowhere.inventory",
+		"container": ""}, ctx)
+	h.expect(String(nowhere["problem"]).contains("nowhere"),
+		"moving into a hand nobody has refuses, naming the name")
+	var heavy := RuleApply.apply({"op": "move", "object": "obj_cupboard", "to": "hall_main",
+		"container": ""}, ctx)
+	h.expect(String(heavy["problem"]).contains("obj_cupboard"),
+		"moving what cannot be carried refuses, naming it")
+	h.equal(String(world.objects["obj_letter"]["holder"]), "rasha", "and no refusal wrote anything")
+	var no_world := RuleApply.apply({"op": "move", "object": "obj_letter", "to": "hall_main",
+		"container": ""}, {"t": 0, "state": state})
+	h.expect(String(no_world["problem"]).contains("world"),
+		"an applier handed no world refuses rather than moving nothing")

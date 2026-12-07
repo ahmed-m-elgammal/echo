@@ -13,6 +13,7 @@ func run(h: TestHarness) -> void:
 	_a_missing_line(h)
 	_an_unreadable_guard(h)
 	_an_unreadable_op(h)
+	_a_move_to_a_name_nothing_has(h)
 
 
 func _config() -> Dictionary:
@@ -79,3 +80,25 @@ func _an_unreadable_op(h: TestHarness) -> void:
 	h.equal(String(sim.q_episode()["status"]), "refused", "the world does not start")
 	h.expect(JSON.stringify(sim.q_episode()["issues"]).contains("rasha_awake"),
 		"and the refusal names the line")
+
+
+## A move whose names do not exist is a rule that cannot fire, refused before the world
+## starts. Both answers come from the same function, so the case that must pass is tested
+## beside the case that must refuse.
+func _a_move_to_a_name_nothing_has(h: TestHarness) -> void:
+	h.suite("rule load: a move names an object and a place, or it is refused")
+	var names := {"objects": ["obj_letter"], "residents": ["sami"], "spaces": ["hall_store"]}
+	var good := {"op": "move", "object": "obj_letter", "to": "sami.inventory", "container": ""}
+	h.equal(RuleLoad.move_issues("rule_x", good, names), [], "the move the world can do has no issue")
+	var into_space := {"op": "move", "object": "obj_letter", "to": "hall_store", "container": ""}
+	h.equal(RuleLoad.move_issues("rule_x", into_space, names), [], "and so does a move into a space")
+	var ghost := {"op": "move", "object": "obj_nothing", "to": "sami.inventory", "container": ""}
+	h.equal(RuleLoad.move_issues("rule_x", ghost, names).size(), 1, "an object no one has is one issue")
+	h.expect(String(RuleLoad.move_issues("rule_x", ghost, names)[0]).contains("obj_nothing"),
+		"and the issue names the object")
+	var nowhere := {"op": "move", "object": "obj_letter", "to": "nowhere.inventory", "container": ""}
+	h.expect(String(RuleLoad.move_issues("rule_x", nowhere, names)[0]).contains("nowhere"),
+		"a hand nobody has is refused, naming the hand")
+	var unplaced := {"op": "move", "object": "obj_letter", "to": "hall_nowhere", "container": ""}
+	h.expect(String(RuleLoad.move_issues("rule_x", unplaced, names)[0]).contains("hall_nowhere"),
+		"a place that is neither a hand nor a space is refused, naming the place")

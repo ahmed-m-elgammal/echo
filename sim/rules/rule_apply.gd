@@ -9,7 +9,7 @@ extends RefCounted
 ## than passing. That is why the set below is short and honest instead of long and
 ## partly inert.
 
-const OPS := ["state.set"]
+const OPS := ["state.set", "move"]
 
 
 ## {"record": {...}, "problem": String}. A record is what the effect wrote, in the
@@ -24,4 +24,36 @@ static func apply(effect: Dictionary, ctx: Dictionary) -> Dictionary:
 				return {"record": {}, "problem": problem}
 			return {"record": {"op": "set_state", "path": "episode." + path,
 				"to": effect["value"]}, "problem": ""}
+		"move":
+			return _move(effect, ctx)
 	return {"record": {}, "problem": "effect op '%s' has no applier, and an op skipped is a rule that did half of what it says" % op}
+
+
+## A move is applied by the world, because the world is the only owner of where things are
+## and who holds them, and it writes both representations of a hand in one place. The
+## record is docs/02's shape: the object, where it came from, where it went.
+static func _move(effect: Dictionary, ctx: Dictionary) -> Dictionary:
+	var world: Variant = ctx.get("world", null)
+	if world == null:
+		return {"record": {}, "problem": "move: the applier was handed no world, so no object can be found"}
+	var object_id := String(effect["object"])
+	var was := _location(world as WorldState, object_id)
+	var container := String(effect.get("container", ""))
+	var problem := (world as WorldState).move_object(object_id, String(effect["to"]), container)
+	if problem != "":
+		return {"record": {}, "problem": problem}
+	var record := {"op": "move", "path": object_id, "from": was, "to": String(effect["to"])}
+	if container != "":
+		record["container"] = container
+	return {"record": record, "problem": ""}
+
+
+## Where the object is now, in the words the rule language uses: the hand it is in, or the
+## space it sits in. Empty when the world has no such object, which the move refuses.
+static func _location(world: WorldState, object_id: String) -> String:
+	if not world.objects.has(object_id):
+		return ""
+	var holder := String(world.objects[object_id]["holder"])
+	if holder != "":
+		return holder + ".inventory"
+	return String(world.objects[object_id]["space"])

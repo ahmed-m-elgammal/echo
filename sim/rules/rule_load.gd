@@ -20,6 +20,10 @@ static func issues(db: ContentDb) -> Array:
 		var block := EffectParser.parse(row["then"], id)
 		_rules_own(out, id, block["problems"])
 		for effect in block["effects"]:
+			if String(effect["op"]) == "move":
+				var names := {"objects": db.ids("object"), "residents": db.ids("resident"),
+					"spaces": db.ids("space")}
+				_rules_own(out, id, move_issues(id, effect, names))
 			if String(effect["op"]) != "emit":
 				continue
 			var key := "%s:%s" % [effect["type"], effect["subject"]]
@@ -46,3 +50,23 @@ static func _vocabulary(db: ContentDb) -> Dictionary:
 			if not modifiers.has(String(name)):
 				modifiers.append(String(name))
 	return {"traits": traits, "modifiers": modifiers}
+
+
+## The names a move writes have to exist in the world the content declares, or the rule
+## cannot fire for the reason the Hoda flag rule could not: nothing can make it true. The
+## applier refuses an unknown name at fire, which is a dead rule with a good excuse; this
+## refuses it before the world starts. Takes the three name lists rather than the database
+## so both answers can be tested without building a world.
+static func move_issues(rule_id: String, effect: Dictionary, names: Dictionary) -> Array:
+	var out: Array = []
+	var object_id := String(effect.get("object", ""))
+	if not (names.get("objects", []) as Array).has(object_id):
+		out.append("%s moves '%s', and no object has that id" % [rule_id, object_id])
+	var to := String(effect.get("to", ""))
+	if to.ends_with(".inventory"):
+		var who := to.substr(0, to.length() - ".inventory".length())
+		if not (names.get("residents", []) as Array).has(who):
+			out.append("%s moves an object to '%s', and no resident has that id" % [rule_id, to])
+	elif not (names.get("spaces", []) as Array).has(to):
+		out.append("%s moves an object to '%s', which is neither a resident's inventory nor a space" % [rule_id, to])
+	return out
