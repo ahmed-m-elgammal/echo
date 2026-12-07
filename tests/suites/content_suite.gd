@@ -59,6 +59,17 @@ func run(h: TestHarness) -> void:
 	var db3 := ContentDb.new()
 	var missing := db3.load_from(no_tuning, _schema)
 	h.expect(not bool(missing["ok"]), "a missing tuning value is refused, not defaulted")
+	# Every tuning key is required, including the memory block's own numbers: a store
+	# that runs on a missing live_cap runs on zero, and zero is a ceiling, not a default.
+	var no_cap := _variant("world/tuning.json", "\"live_cap\": 120,", "")
+	var db4 := ContentDb.new()
+	var no_ceiling := db4.load_from(no_cap, _schema)
+	h.expect(not bool(no_ceiling["ok"]), "a missing memory number is refused, not defaulted")
+	var cap_issue := _first_issue(no_ceiling["errors"], "world/tuning.json")
+	h.equal(String(cap_issue["file"]), "world/tuning.json", "the refusal names the tuning file")
+	h.expect(String(cap_issue["path"]).contains("live_cap"), "and the path names the missing key")
+	var no_pin := _variant("world/tuning.json", "\"pin_ceiling\": 400,", "")
+	h.expect(not _loads(no_pin), "a missing pin ceiling is refused too")
 	var no_text := _variant("world/event_text.json", "\"key\": \"letter_arrives\"", "\"key\": \"letter_arrives_typo\"")
 	h.expect(not _loads(no_text), "an expectation without an event text is refused")
 
