@@ -116,7 +116,7 @@ or a goal without touching code, because the grammar already covers what they ne
 | Form | Means |
 |---|---|
 | `emit <type> {k: v}` | emit an event of a type from the closed vocabulary |
-| `move <obj> to <space>` | relocate an object, recording the edge |
+| `move <obj> to <space>` | relocate an object. The edge is recorded on the event the rule's firing already writes; `move` does not emit an event of its own, so a rule that wants an `object.moved` line in the log says `emit object.moved {...}` beside it |
 | `move <obj> to <r>.inventory` | put an object into a resident's hands, which is the only way a `holds` term becomes true |
 | `move <obj> to <space> {container: <object id>}` | relocate into a container. The value is an object id like any other referent, not a name: a container the world has no row for is a dangling reference that the loader refuses once the referent check lands, and until then it is stored as written and the day still runs |
 | `belief.gain <r> <f> <confidence>` | give a resident a belief, with a source |
@@ -296,6 +296,16 @@ from the start and `not state.episode.x` is the same test. A rule that needs the
 have a writer, which is what the producer check above enforces; the engine's answer and the
 check's assumption are the same answer, and both are written down here rather than inferred from
 a null.
+
+Every name in a rule resolves, and a name that resolves to nothing is refused rather than stored.
+A move's object, space and container; the resident and the fact in a belief; the resident and the
+need in a `need.delta`; both ends and the axis of a `rel.delta`; and in a guard every resident,
+space, object, fact, need, trait and relationship axis. The failure is not hypothetical: the crates
+were a container name with no row, `asker` and `room` were residents no file defines, and
+`rel.delta ... trust` named a column `relationships.json` does not have. All three ran, because
+nothing read them yet, which is the same shape as a guard term with no producer one layer out.
+`validate_data.py` reads every field the grammar defines and names the field and the value, and
+docs/04 check 17 makes the loader refuse the same names at load.
 
 `p_permille` below 1000 draws once per opportunity, an opportunity being the tick the guard becomes
 true, from a stream named `rule:<id>`. Per rule and not per tick: a rule whose guard persists does

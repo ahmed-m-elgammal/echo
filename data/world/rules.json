@@ -8,6 +8,7 @@
    "summary": "abdo moves the mail tray into the cupboard and forgets it",
    "when": "t == -740 and abdo.space == 'hall_store' and state.episode.weather.floor_wet",
    "then": [
+    "move obj_tray to hall_store {container: obj_cupboard}",
     "emit object.moved {obj: obj_tray, to: obj_cupboard}",
     "belief.gain abdo f_tray_moved 1000",
     "memory.encode abdo salience 120"
@@ -54,7 +55,7 @@
    "then": [
     "belief.gain mariam f_yusra_lied 700",
     "belief.gain yusra f_yusra_lied 1000",
-    "rel.delta yusra mariam trust -100",
+    "rel.delta yusra mariam trust_milli -100",
     "emit conversation.held {topic: the_post}"
    ],
    "p_permille": 700,
@@ -122,7 +123,7 @@
    "when": "nabil.believes f_rasha_saw and need(nabil, security) < 350 and nabil.space == sami.space",
    "then": [
     "emit conversation.asked {topic: the_hall}",
-    "rel.delta nabil sami trust -150",
+    "rel.delta nabil sami trust_milli -150",
     "need.delta sami security -250",
     "state.episode.sami_was_asked_about_the_hall = true"
    ],
@@ -180,9 +181,9 @@
    "summary": "abdo says he moved the tray on Wednesday",
    "when": "abdo.believes f_tray_moved and state.episode.abdo_was_asked and state.episode.abdo_recalled_tray",
    "then": [
-    "belief.gain asker f_tray_moved 900",
+    "belief.gain sami f_tray_moved 900",
     "need.delta abdo esteem -100",
-    "rel.delta abdo asker trust +100"
+    "rel.delta abdo sami trust_milli +100"
    ],
    "p_permille": 1000,
    "priority": 800,
@@ -206,8 +207,13 @@
    "summary": "hoda tells the room what she knows about abdo's sight",
    "when": "hoda.believes f_abdo_eyes and state.episode.abdo_under_blame == true and need(hoda, esteem) > 200",
    "then": [
-    "belief.gain room f_abdo_eyes 850",
-    "rel.delta abdo hoda trust -300",
+    "belief.gain mariam f_abdo_eyes 850",
+    "belief.gain yusra f_abdo_eyes 850",
+    "belief.gain nabil f_abdo_eyes 850",
+    "belief.gain sami f_abdo_eyes 850",
+    "belief.gain abdo f_abdo_eyes 850",
+    "belief.gain rasha f_abdo_eyes 850",
+    "rel.delta abdo hoda trust_milli -300",
     "need.delta abdo esteem -400"
    ],
    "p_permille": 800,
@@ -283,7 +289,7 @@
     "belief.gain nabil f_sami_took 700",
     "belief.gain abdo f_sami_took 700",
     "emit conversation.held {topic: the_hall}",
-    "rel.delta nabil sami trust -100"
+    "rel.delta nabil sami trust_milli -100"
    ],
    "p_permille": 400,
    "priority": 600,
@@ -320,7 +326,7 @@
    "summary": "the roof quote is voted on",
    "when": "t == 780 and state.episode.meeting.open",
    "then": [
-    "state.episode.meeting.roof_vote = 'approved' if obj_roof_quote in hall_main and yusra.esteem > 300 else 'deferred'",
+    "state.episode.meeting.roof_vote = 'approved' if obj_roof_quote in hall_main and need(yusra, esteem) > 300 else 'deferred'",
     "emit meeting.voted {item: roof}"
    ],
    "p_permille": 1000,
@@ -338,7 +344,12 @@
     "emit conversation.accused {target: abdo}",
     "need.delta abdo esteem -200",
     "belief.gain mariam f_letter_missing 900",
-    "belief.gain room f_letter_missing 800",
+    "belief.gain yusra f_letter_missing 800",
+    "belief.gain nabil f_letter_missing 800",
+    "belief.gain sami f_letter_missing 800",
+    "belief.gain abdo f_letter_missing 800",
+    "belief.gain hoda f_letter_missing 800",
+    "belief.gain rasha f_letter_missing 800",
     "need.delta yusra security -200",
     "memory.encode yusra salience 800",
     "emit conversation.asked {topic: the_post}"
@@ -355,7 +366,7 @@
    "then": [
     "state.episode.yusra_confessed = true",
     "belief.gain mariam f_yusra_lied 1000",
-    "rel.delta yusra mariam trust 150",
+    "rel.delta yusra mariam trust_milli 150",
     "need.delta yusra esteem -200",
     "emit conversation.held {topic: the_post}"
    ],
@@ -371,7 +382,12 @@
    "then": [
     "state.episode.blame.yusra = true",
     "need.delta yusra esteem -350",
-    "rel.delta yusra room trust -200",
+    "rel.delta yusra mariam trust_milli -200",
+    "rel.delta yusra nabil trust_milli -200",
+    "rel.delta yusra sami trust_milli -200",
+    "rel.delta yusra abdo trust_milli -200",
+    "rel.delta yusra hoda trust_milli -200",
+    "rel.delta yusra rasha trust_milli -200",
     "emit conversation.accused {target: yusra}"
    ],
    "p_permille": 1000,

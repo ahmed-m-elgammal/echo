@@ -324,6 +324,137 @@ else:
                  f"{len(pre.get('spaces') or {})} resident placed, "
                  f"{len(pre.get('state') or {})} state key(s)")
 
+# --- every name in a rule resolves (docs/01 grammar, docs/04 check 17) -----------------
+# A name that resolves to nothing is a rule that fires with a hole in it: a container stored as
+# written because no row answers to it, a belief granted to a resident called `asker`, a
+# relationship delta on a column no row has. None of those fail at run time, because nothing reads
+# the field yet, which is the same shape as a guard term with no producer one layer out. The
+# patterns below are the grammar in docs/01 read field by field: `room` in a summary is prose,
+# `room` in the resident slot of a rel.delta is a name that has to resolve.
+REL_AXES = {"trust_milli", "affection_milli", "resentment_milli", "respect_milli"}
+ref_errors = []
+
+def ref(where, field, value, known, what):
+    if value not in known:
+        ref_errors.append(f"{where}: {field} '{value}' names no {what}")
+
+def check_guard(text, where):
+    for m in re.finditer(r"(\w+)\.space == (\w+)\.space", text):
+        for g in (1, 2): ref(where, "resident", m.group(g), residents, "resident")
+    for m in re.finditer(r"(\w+)\.space == '(\w+)'", text):
+        ref(where, "resident", m.group(1), residents, "resident")
+        ref(where, "space", m.group(2), spaces, "space")
+    for m in re.finditer(r"(\w+)\.transition (\w+)->(\w+)", text):
+        ref(where, "resident", m.group(1), residents, "resident")
+        ref(where, "space", m.group(2), spaces, "space")
+        ref(where, "space", m.group(3), spaces, "space")
+    for m in re.finditer(r"(\w+)\.believes (\w+)", text):
+        ref(where, "resident", m.group(1), residents, "resident")
+        ref(where, "fact", m.group(2), facts, "fact")
+    for m in re.finditer(r"(\w+)\.belief\((\w+)\)", text):
+        ref(where, "resident", m.group(1), residents, "resident")
+        ref(where, "fact", m.group(2), facts, "fact")
+    for m in re.finditer(r"(\w+)\.holds (\w+)", text):
+        ref(where, "resident", m.group(1), residents, "resident")
+        ref(where, "object", m.group(2), objects, "object")
+    for m in re.finditer(r"object_visible\((\w+), (\w+)\)", text):
+        ref(where, "resident", m.group(1), residents, "resident")
+        ref(where, "object", m.group(2), objects, "object")
+    for m in re.finditer(r"object_in\((\w+), (\w+)\)", text):
+        ref(where, "object", m.group(1), objects, "object")
+        if m.group(2) not in objects and m.group(2) not in spaces:
+            ref_errors.append(f"{where}: object_in container '{m.group(2)}' names no object and no space")
+    for m in re.finditer(r"(\w+) in (\w+)", text):
+        if m.group(1) in objects:
+            ref(where, "object", m.group(1), objects, "object")
+            ref(where, "space", m.group(2), spaces, "space")
+    for m in re.finditer(r"has_trait\((\w+), (\w+)\)|modifier\((\w+), (\w+)\)", text):
+        who, trait = (m.group(1), m.group(2)) if m.group(1) else (m.group(3), m.group(4))
+        ref(where, "resident", who, residents, "resident")
+        ref(where, "trait", trait, traits, "trait")
+    for m in re.finditer(r"need\((\w+), (\w+)\)", text):
+        ref(where, "resident", m.group(1), residents, "resident")
+        ref(where, "need", m.group(2), needs, "need")
+    for m in re.finditer(r"rel\((\w+), (\w+)\)\.(\w+)", text):
+        ref(where, "resident", m.group(1), residents, "resident")
+        ref(where, "resident", m.group(2), residents, "resident")
+        ref(where, "relationship axis", m.group(3), REL_AXES, "column in relationships.json")
+    for m in re.finditer(r"same_space\((\w+), (\w+)\)", text):
+        for g in (1, 2): ref(where, "resident", m.group(g), residents, "resident")
+    for m in re.finditer(r"(\w+)\.locked_by\((\w+)\)", text):
+        ref(where, "space", m.group(1), spaces, "space")
+        ref(where, "object", m.group(2), objects, "object")
+
+def check_effect(eff, where):
+    e = eff.strip()
+    m = re.match(r"move (\w+) to (\S+?)(?: \{container: (\w+)\})?$", e)
+    if m:
+        ref(where, "move object", m.group(1), objects, "object")
+        dest = m.group(2)
+        if dest.endswith(".inventory"):
+            ref(where, "move resident", dest[:-len(".inventory")], residents, "resident")
+        else:
+            ref(where, "move space", dest, spaces, "space")
+        if m.group(3): ref(where, "move container", m.group(3), objects, "object")
+        return
+    m = re.match(r"belief\.(?:gain|revise) (\w+) (\w+)", e)
+    if m:
+        ref(where, "belief resident", m.group(1), residents, "resident")
+        ref(where, "belief fact", m.group(2), facts, "fact")
+        return
+    m = re.match(r"need\.delta (\w+) (\w+)", e)
+    if m:
+        ref(where, "need.delta resident", m.group(1), residents, "resident")
+        ref(where, "need.delta need", m.group(2), needs, "need")
+        return
+    m = re.match(r"rel\.delta (\w+) (\w+) (\w+)", e)
+    if m:
+        ref(where, "rel.delta from", m.group(1), residents, "resident")
+        ref(where, "rel.delta to", m.group(2), residents, "resident")
+        ref(where, "rel.delta axis", m.group(3), REL_AXES, "column in relationships.json")
+        return
+    m = re.match(r"memory\.(?:encode|retrieve) (\w+)", e)
+    if m:
+        ref(where, "memory resident", m.group(1), residents, "resident")
+        return
+    m = re.match(r"schedule\.nudge (\w+)", e)
+    if m:
+        ref(where, "schedule.nudge resident", m.group(1), residents, "resident")
+        return
+    m = re.match(r"queue \d+ (\w+)", e)
+    if m:
+        ref(where, "queued rule", m.group(1), rules, "rule")
+        return
+    m = re.match(r"emit \w+ \{(.*)\}$", e)
+    if m:
+        for key, val in re.findall(r"(\w+): ([\w.]+)", m.group(1)):
+            if key in ("obj", "object"):
+                ref(where, "emit object", val, objects, "object")
+            elif key in ("by", "resident"):
+                ref(where, "emit " + key, val, residents, "resident")
+            elif key == "target" and val not in residents and val not in objects:
+                ref_errors.append(f"{where}: emit target '{val}' names no resident and no object")
+            elif key == "to" and val not in spaces and val not in residents and val not in objects:
+                ref_errors.append(f"{where}: emit to '{val}' names no space, resident or object")
+        return
+    m = re.match(r"state\.episode\.[\w.]+ = (.*)$", e)
+    if m:
+        rest = m.group(1)
+        at = rest.find(" if ")
+        if at > 0 and rest.rfind(" else ") > at:
+            check_guard(rest[at + 4:rest.rfind(" else ")], where + " (state.if guard)")
+        return
+
+for _r in rule_recs:
+    _where = "rule " + _r["id"]
+    check_guard(_r["when"], _where)
+    for _eff in _r["then"]:
+        check_effect(_eff, _where)
+if ref_errors:
+    for _e in ref_errors: err(_e)
+else:
+    notes.append(f"ok  referents: every name in {len(rule_recs)} rules resolves to a row or a vocabulary")
+
 print("\n".join(notes))
 if errors:
     print("\nFAIL")

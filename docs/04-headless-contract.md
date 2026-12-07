@@ -175,7 +175,7 @@ digest after migration matches the recorded digest for that fixture.
 
 ## The contract tests
 
-Sixteen checks any implementation can run headlessly. They are the definition of done
+Seventeen checks any implementation can run headlessly. They are the definition of done
 for the simulation, and they map onto section 29's acceptance criteria.
 
 | # | Test | Passes when |
@@ -196,6 +196,7 @@ for the simulation, and they map onto section 29's acceptance criteria.
 | 14 | save round trip | save, quit, load, and the next tick emits the same event ids as the run without the save |
 | 15 | pre-clock pass | with the episode's `pre_clock` block the `episode_seed` rule fires at that tick and its presence and state are in the world at t=0; with the block removed the day starts clean at 0; and a block whose `at_t` disagrees with the seed rule, a seed rule with no block, a block with no seed rule, and a seed rule with `p_permille` below 1000 are each refused at load |
 | 16 | content dump | `tests/dump_guards.gd` loads the content with no world and prints one row per guard term with the parser's own kind and fields; the dump exits non-zero when any guard fails to parse, and `data/validate_guards.py` refuses a dump that is stale, that names a rule the file does not have, that leaves a rule without a term, or that carries a kind no store can answer |
+| 17 | referents | every name a rule uses resolves at load, and a name with no row is refused with the field and the value rather than the rule alone: a move's object, space and container; the resident and the fact in a belief; the resident and the need in a `need.delta`; both ends and the axis of a `rel.delta`; the rule a `queue` names; and in a guard every resident, space, object, fact, need, trait and relationship axis. `data/validate_data.py` is the content-side twin and reads the same fields |
 
 ## The content dump
 
