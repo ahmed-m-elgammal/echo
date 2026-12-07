@@ -1,0 +1,114 @@
+{
+  "_note": "Fifteen objects. container is the object an item sits inside. readable means a resident can extract facts from it and alter_message may target it. versions are authored variants: an alteration is a version bump, never a rewrite, so the original survives in the record.",
+  "schema_version": "1.0.0",
+  "kind": "manifest",
+  "payload": [
+    {
+      "id": "obj_letter", "name": "The letter", "kind": "document",
+      "space": "hall_store", "container": "obj_cupboard", "portable": true, "readable": true,
+      "owner": "mariam",
+      "reveals_facts": ["f_letter_content", "f_tarek_share", "f_tarek_returning"],
+      "conceals_facts": [],
+      "versions": [
+        { "v": 0, "text": "Tarek's hand. He is coming back on the first of the month, he is signing his share of the shop back to the family, and he asks Mariam to read the letter aloud at the tenants' meeting so the neighborhood sees it done." },
+        { "v": 1, "text": "The same letter with the request to read it aloud removed. He asks her to keep it between them.", "replaces_fact": "f_letter_read_aloud", "with_fact": "f_letter_private_request" },
+        { "v": 2, "text": "The same letter with the date moved a week later, so nobody who reads it can act on it before the meeting.", "replaces_fact": "f_tarek_returning", "with_fact": "f_tarek_returning_later" }
+      ],
+      "notes": "The whole episode turns on this envelope. It is never destroyed at MVP: it can be lost, hidden, damp, or read by the wrong person, all of which are recoverable states."
+    },
+    {
+      "id": "obj_tray", "name": "The mail tray", "kind": "furniture",
+      "space": "hall_store", "container": null, "portable": false, "readable": false, "owner": "hall",
+      "reveals_facts": [], "conceals_facts": [],
+      "notes": "Wire tray on the shelf. Everything that comes to the hall lands here, and it is the first place Yusra looks."
+    },
+    {
+      "id": "obj_tray_label", "name": "The tray label", "kind": "sign",
+      "space": "hall_store", "container": "obj_tray", "portable": true, "readable": true, "owner": "hall",
+      "reveals_facts": ["f_tray_important"], "conceals_facts": [],
+      "versions": [
+        { "v": 0, "text": "Handwritten in blue biro: REGISTERED POST IN THIS TRAY - TO BE HANDED TO THE ADDRESSEE ONLY. DO NOT CLEAR." }
+      ],
+      "notes": "Abdo cannot read it at arm's length, which is why he moved the tray. If he ever reads it, he remembers moving it. This object is the hinge of the reveal_clue intervention."
+    },
+    {
+      "id": "obj_register", "name": "The hall register", "kind": "document",
+      "space": "hall_main", "container": null, "portable": true, "readable": true, "owner": "hall",
+      "reveals_facts": ["f_letter_arrived"], "conceals_facts": [],
+      "notes": "Yusra's book. Wednesday 16:40, one registered letter, signed Y. Kamel. The only hard proof the letter ever reached the Borough."
+    },
+    {
+      "id": "obj_keys", "name": "The hall keys", "kind": "key",
+      "space": "hall_back_room", "container": null, "portable": true, "readable": false, "owner": "abdo",
+      "reveals_facts": [], "conceals_facts": [],
+      "notes": "On Abdo's belt from nine to nine. Opens hall_store and hall_back_room. Cannot be taken by the player while worn."
+    }
+,
+    {
+      "id": "obj_notice", "name": "The meeting notice", "kind": "sign",
+      "space": "hall_main", "container": null, "portable": true, "readable": true, "owner": "hall",
+      "reveals_facts": ["f_meeting_roof"], "conceals_facts": [],
+      "versions": [
+        { "v": 0, "text": "TONIGHT 7PM - TENANTS' MEETING - THE ROOF QUOTE AND THE WINTER FUND - ALL WELCOME." },
+        { "v": 1, "text": "TONIGHT 7PM - TENANTS' MEETING - THE ROOF QUOTE. Nothing about the winter fund, so nobody arrives expecting to speak about anything else.", "replaces_fact": "f_meeting_roof", "with_fact": "f_meeting_roof_only" },
+        { "v": 2, "text": "TONIGHT 8PM - TENANTS' MEETING - THE ROOF QUOTE AND THE WINTER FUND. An hour later, which moves the whole evening.", "replaces_fact": "f_meeting_roof", "with_fact": "f_meeting_late" }
+      ],
+      "notes": "The alter_message showcase. Changing it changes who comes and what they come for, without changing a single resident."
+    },
+    {
+      "id": "obj_roof_quote", "name": "The roof quote", "kind": "document",
+      "space": "hall_store", "container": null, "portable": true, "readable": true, "owner": "hall",
+      "reveals_facts": ["f_roof_quote_amount"], "conceals_facts": [],
+      "notes": "Two pages, stamped. Without it in the room the meeting cannot approve anything, which is the cheapest way for a player to wreck Yusra's evening."
+    },
+    {
+      "id": "obj_sublease", "name": "The sublease paper", "kind": "document",
+      "space": "shop_back", "container": "obj_ledger", "portable": true, "readable": true, "owner": "nabil",
+      "reveals_facts": ["f_sublease"], "conceals_facts": [],
+      "notes": "The thing Nabil is actually afraid of. A player who finds it holds the episode's second secret."
+    },
+    {
+      "id": "obj_ledger", "name": "The shop ledger", "kind": "document",
+      "space": "shop_back", "container": null, "portable": true, "readable": true, "owner": "nabil",
+      "reveals_facts": ["f_supplier_debt"], "conceals_facts": [],
+      "notes": "Where the letter ends up under, and where the sublease is folded. Reading it is how a player learns the shop is three months behind."
+    },
+    {
+      "id": "obj_ladder", "name": "The hall ladder", "kind": "tool",
+      "space": "hall_yard", "container": null, "portable": true, "readable": false, "owner": "hall",
+      "reveals_facts": [], "conceals_facts": [],
+      "notes": "The reason a nineteen-year-old is in the hall yard at twenty to ten. Remove it and the take never happens."
+    },
+    {
+      "id": "obj_backgammon", "name": "The backgammon set", "kind": "tool",
+      "space": "cafe_terrace", "container": null, "portable": true, "readable": false, "owner": "cafe",
+      "reveals_facts": [], "conceals_facts": [],
+      "notes": "On the middle table. Two people at this board talk more honestly than two people at any other table, which makes it the natural anchor for create_meeting."
+    }
+,
+    {
+      "id": "obj_hoda_file", "name": "Hoda's clinic file", "kind": "document",
+      "space": "clinic_room", "container": null, "portable": true, "readable": true, "owner": "hoda",
+      "reveals_facts": ["f_referral_lost"], "conceals_facts": ["f_abdo_eyes"],
+      "notes": "Two things inside: the September referral stub that proves Yusra's earlier mistake, and a diary page about Abdo's sight. The first is easy to find; the second is only found if the player already suspects it."
+    },
+    {
+      "id": "obj_photo", "name": "The photograph", "kind": "keepsake",
+      "space": "mariam_flat", "container": null, "portable": true, "readable": true, "owner": "mariam",
+      "reveals_facts": ["f_mariam_brother"], "conceals_facts": [],
+      "notes": "Mariam and Tarek outside the shop the week it opened, both laughing at something off-frame. Moving it into her line of sight changes her resolve, not her knowledge."
+    },
+    {
+      "id": "obj_slip", "name": "The courier slip", "kind": "document",
+      "space": "hall_main", "container": "obj_register", "portable": true, "readable": true, "owner": "yusra",
+      "reveals_facts": ["f_letter_arrived"], "conceals_facts": [],
+      "notes": "Folded into the register. Yusra has not thrown it away, which is the detail that convicts her of carelessness rather than theft."
+    },
+    {
+      "id": "obj_cupboard", "name": "The store cupboard", "kind": "furniture",
+      "space": "hall_store", "container": null, "portable": false, "readable": false, "owner": "hall",
+      "reveals_facts": [], "conceals_facts": [],
+      "notes": "Where Abdo put the tray on Wednesday evening because the floor was wet. The letter starts the episode here, one metre from where Yusra will look."
+    }
+  ]
+}

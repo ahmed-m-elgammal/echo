@@ -1,0 +1,52 @@
+{
+  "_note": "Five locations for the MVP. Every space must earn a purpose; the roof and the store room earn theirs by being the only places where a private conversation or a hidden object is possible.",
+  "schema_version": "1.0.0",
+  "kind": "manifest",
+  "payload": [
+    {
+      "id": "hall",
+      "name": "The Community Hall",
+      "purpose": "Neighborhood institution: notices, the mail drop, the Saturday meeting, the roof that needs fixing.",
+      "social_meaning": "Being here is public. Anything said in the main room is said to the Borough.",
+      "ambience": "Cold tile, one long table, forty chairs stacked in fours, a noticeboard with eleven layers of paper on it.",
+      "spaces": ["hall_main", "hall_store", "hall_yard", "hall_back_room"],
+      "adjacent": ["building", "cafe"]
+    },
+    {
+      "id": "building",
+      "name": "The Haddad Building",
+      "purpose": "Where Mariam, Rasha, Yusra and Abdo's landlord live; a courtyard that functions as a shared front room.",
+      "social_meaning": "The yard is semi-public: neighbors see who visits whom, and the stairwell hears everything.",
+      "ambience": "Washing lines across a stone yard, a broken postbox, four floors of stairs with no lift.",
+      "spaces": ["building_yard", "building_stair", "mariam_flat", "rasha_flat", "yusra_flat", "building_roof"],
+      "adjacent": ["hall", "shop"]
+    },
+    {
+      "id": "shop",
+      "name": "Shukri's Corner Shop",
+      "purpose": "The only shop; the Borough's information exchange, run by Nabil with Sami on the counter.",
+      "social_meaning": "Buying something is the price of standing still here. Leaving without buying is a statement.",
+      "ambience": "Crates of tomatoes on the step, a fridge that hums, a radio on the news station, a smell of cardboard.",
+      "spaces": ["shop_front", "shop_back", "flat_above_shop"],
+      "adjacent": ["building", "cafe"]
+    },
+    {
+      "id": "cafe",
+      "name": "Qahwa el-Nur",
+      "purpose": "Where the men who have time sit; where backgammon makes two people talk who would not otherwise.",
+      "social_meaning": "Sitting down is an invitation and refusing one is remembered.",
+      "ambience": "Four plastic tables on the pavement, a television nobody watches, backgammon dice on every table.",
+      "spaces": ["cafe_terrace", "cafe_inside"],
+      "adjacent": ["hall", "shop", "clinic"]
+    },
+    {
+      "id": "clinic",
+      "name": "The Clinic",
+      "purpose": "Two rooms and a queue; the only place in the Borough where a conversation is confidential by rule.",
+      "social_meaning": "What is said inside does not leave, and everyone knows it, which makes it the safest and least used room in the Borough.",
+      "ambience": "Fluorescent light, a fan that turns, six chairs, a scale, a poster about blood pressure curling at one corner.",
+      "spaces": ["clinic_waiting", "clinic_room", "clinic_flat"],
+      "adjacent": ["cafe"]
+    }
+  ]
+}

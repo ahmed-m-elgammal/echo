@@ -1,0 +1,17 @@
+{
+  "_note": "The GOAP action library for the MVP. Ten primitives is the whole vocabulary: if a resident does something the player can see, it is one of these plus an object. Preconditions and effects are rule-DSL strings so the planner and the rules engine read the same language.",
+  "schema_version": "1.0.0",
+  "kind": "manifest",
+  "payload": [
+    { "id": "act_move_to", "summary": "walk to a space", "actor_requires": [], "preconditions": ["space.reachable(actor, target)"], "effects": ["actor.space = target"], "duration_minutes": 4, "emits": "resident.moved", "requires_knowledge": [] },
+    { "id": "act_look", "summary": "look at an object or a space closely", "actor_requires": [], "preconditions": ["actor.space == obj.space"], "effects": ["actor.seen(obj)", "belief.maybe(obj.reveals_facts)"], "duration_minutes": 2, "emits": "object.looked_at", "requires_knowledge": [] },
+    { "id": "act_read", "summary": "read a readable object", "actor_requires": [], "preconditions": ["actor.space == obj.space", "obj.readable == true"], "effects": ["belief.gain(obj.reveals_facts, 900)"], "duration_minutes": 3, "emits": "object.read", "requires_knowledge": [] },
+    { "id": "act_take", "summary": "pick an object up", "actor_requires": [], "preconditions": ["actor.space == obj.space", "obj.portable == true", "obj.owner != actor or obj.unattended"], "effects": ["obj.holder = actor"], "duration_minutes": 1, "emits": "object.taken", "requires_knowledge": [] },
+    { "id": "act_put", "summary": "put a held object somewhere", "actor_requires": [], "preconditions": ["obj.holder == actor", "space.reachable(actor, target)"], "effects": ["obj.space = target", "obj.holder = null"], "duration_minutes": 1, "emits": "object.placed", "requires_knowledge": [] },
+    { "id": "act_talk", "summary": "say something to a resident who is present", "actor_requires": [], "preconditions": ["actor.space == other.space", "other.attending == true"], "effects": ["other.belief.maybe(actor.intent)", "rel.delta(actor, other)"], "duration_minutes": 6, "emits": "conversation.held", "requires_knowledge": ["the fact being spoken about"] },
+    { "id": "act_ask", "summary": "ask a resident a question", "actor_requires": [], "preconditions": ["actor.space == other.space", "other.attending == true"], "effects": ["actor.belief.maybe(other.knows)", "other.asked_about(actor.topic)"], "duration_minutes": 4, "emits": "conversation.asked", "requires_knowledge": [] },
+    { "id": "act_confess", "summary": "tell a resident something against your own interest", "actor_requires": [], "preconditions": ["actor.space == other.space", "actor.belief(f).confidence_milli >= 600", "actor.secret_pressure >= 500"], "effects": ["other.belief.gain(f, 950)", "rel.delta(actor, other, trust +200)", "actor.duty +200"], "duration_minutes": 8, "emits": "conversation.confession", "requires_knowledge": [] },
+    { "id": "act_work", "summary": "do the scheduled activity", "actor_requires": [], "preconditions": ["actor.space == block.space"], "effects": ["needs_served(block) += block.gain"], "duration_minutes": 30, "emits": "resident.worked", "requires_knowledge": [] },
+    { "id": "act_wait", "summary": "stay where you are, attending to the room", "actor_requires": [], "preconditions": [], "effects": ["actor.attending = true"], "duration_minutes": 10, "emits": null, "requires_knowledge": [] }
+  ]
+}

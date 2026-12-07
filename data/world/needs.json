@@ -1,0 +1,13 @@
+{
+  "_note": "Two needs run on the clock. Four move only when an event writes them, then drift back to baseline. Nothing else in the MVP is allowed to be a meter (Appendix B).",
+  "schema_version": "1.0.0",
+  "kind": "manifest",
+  "payload": [
+    { "id": "energy", "name": "Rest", "kind": "clock", "decay_per_hour_milli": 60, "baseline_milli": 820, "urgent_below_milli": 300, "satisfied_by": ["rest", "sit_down", "sleep"], "goal_weight": 120 },
+    { "id": "hunger", "name": "Food", "kind": "clock", "decay_per_hour_milli": 100, "baseline_milli": 850, "urgent_below_milli": 350, "satisfied_by": ["eat", "coffee"], "goal_weight": 100 },
+    { "id": "belonging", "name": "Company", "kind": "event", "decay_per_hour_milli": 0, "baseline_milli": 500, "urgent_below_milli": 250, "satisfied_by": ["talk", "sit_together", "play"], "goal_weight": 90 },
+    { "id": "security", "name": "Things as they should be", "kind": "event", "decay_per_hour_milli": 0, "baseline_milli": 500, "urgent_below_milli": 250, "satisfied_by": ["confirm", "fix"], "goal_weight": 150 },
+    { "id": "esteem", "name": "Standing", "kind": "event", "decay_per_hour_milli": 0, "baseline_milli": 500, "urgent_below_milli": 250, "satisfied_by": ["be_thanked", "win_argument", "keep_word"], "goal_weight": 140 },
+    { "id": "duty", "name": "Obligation", "kind": "event", "decay_per_hour_milli": 0, "baseline_milli": 600, "urgent_below_milli": 300, "satisfied_by": ["finish_task", "keep_appointment", "confess"], "goal_weight": 160 }
+  ]
+}

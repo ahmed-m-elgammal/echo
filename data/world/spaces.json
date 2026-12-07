@@ -1,0 +1,200 @@
+{
+  "_note": "Eighteen spaces. locked_by names the object that opens it. visible_from lists spaces from which something happening here can be perceived, which is what makes witnessing derivable instead of authored per event.",
+  "schema_version": "1.0.0",
+  "kind": "manifest",
+  "payload": [
+    {
+      "id": "hall_main",
+      "location": "hall",
+      "name": "Main room",
+      "private": false,
+      "locked_by": null,
+      "visible_from": [
+        "hall_yard"
+      ],
+      "capacity": 40
+    },
+    {
+      "id": "hall_store",
+      "location": "hall",
+      "name": "Store room",
+      "private": false,
+      "locked_by": "obj_keys",
+      "visible_from": [],
+      "capacity": 2
+    },
+    {
+      "id": "hall_yard",
+      "location": "hall",
+      "name": "Yard",
+      "private": false,
+      "locked_by": null,
+      "visible_from": [
+        "building_roof",
+        "building_stair",
+        "rasha_flat",
+        "hall_main"
+      ],
+      "capacity": 15
+    },
+    {
+      "id": "hall_back_room",
+      "location": "hall",
+      "name": "Back room",
+      "private": true,
+      "locked_by": "obj_keys",
+      "visible_from": [],
+      "capacity": 1
+    },
+    {
+      "id": "building_yard",
+      "location": "building",
+      "name": "Courtyard",
+      "private": false,
+      "locked_by": null,
+      "visible_from": [
+        "building_stair",
+        "mariam_flat",
+        "rasha_flat",
+        "hall_yard"
+      ],
+      "capacity": 12
+    },
+    {
+      "id": "building_stair",
+      "location": "building",
+      "name": "Stairwell",
+      "private": false,
+      "locked_by": null,
+      "visible_from": [
+        "building_yard"
+      ],
+      "capacity": 4
+    },
+    {
+      "id": "mariam_flat",
+      "location": "building",
+      "name": "Mariam's flat",
+      "private": true,
+      "locked_by": null,
+      "visible_from": [
+        "building_yard",
+        "hall_yard"
+      ],
+      "capacity": 3
+    },
+    {
+      "id": "rasha_flat",
+      "location": "building",
+      "name": "Rasha's flat",
+      "private": true,
+      "locked_by": null,
+      "visible_from": [
+        "building_yard",
+        "hall_yard"
+      ],
+      "capacity": 3
+    },
+    {
+      "id": "yusra_flat",
+      "location": "building",
+      "name": "Yusra's room",
+      "private": true,
+      "locked_by": null,
+      "visible_from": [],
+      "capacity": 2
+    },
+    {
+      "id": "building_roof",
+      "location": "building",
+      "name": "Roof",
+      "private": false,
+      "locked_by": null,
+      "visible_from": [
+        "hall_yard"
+      ],
+      "capacity": 6
+    },
+    {
+      "id": "shop_front",
+      "location": "shop",
+      "name": "Shop floor",
+      "private": false,
+      "locked_by": null,
+      "visible_from": [
+        "building_yard"
+      ],
+      "capacity": 8
+    },
+    {
+      "id": "shop_back",
+      "location": "shop",
+      "name": "Back room",
+      "private": true,
+      "locked_by": null,
+      "visible_from": [],
+      "capacity": 3
+    },
+    {
+      "id": "flat_above_shop",
+      "location": "shop",
+      "name": "Nabil's flat",
+      "private": true,
+      "locked_by": null,
+      "visible_from": [],
+      "capacity": 4
+    },
+    {
+      "id": "cafe_terrace",
+      "location": "cafe",
+      "name": "Terrace",
+      "private": false,
+      "locked_by": null,
+      "visible_from": [
+        "hall_yard",
+        "clinic_waiting"
+      ],
+      "capacity": 20
+    },
+    {
+      "id": "cafe_inside",
+      "location": "cafe",
+      "name": "Inside",
+      "private": false,
+      "locked_by": null,
+      "visible_from": [
+        "cafe_terrace"
+      ],
+      "capacity": 12
+    },
+    {
+      "id": "clinic_waiting",
+      "location": "clinic",
+      "name": "Waiting room",
+      "private": false,
+      "locked_by": null,
+      "visible_from": [
+        "cafe_terrace"
+      ],
+      "capacity": 8
+    },
+    {
+      "id": "clinic_room",
+      "location": "clinic",
+      "name": "Consulting room",
+      "private": true,
+      "locked_by": null,
+      "visible_from": [],
+      "capacity": 2
+    },
+    {
+      "id": "clinic_flat",
+      "location": "clinic",
+      "name": "Hoda's flat",
+      "private": true,
+      "locked_by": null,
+      "visible_from": [],
+      "capacity": 3
+    }
+  ]
+}

@@ -1,0 +1,456 @@
+# The five algorithms, as interfaces
+
+This is the contract the other four systems are written against. It is deliberately
+narrower than the literature on each algorithm, because Appendix B forbids complexity
+that does not reach the player.
+
+Three rules apply to all five:
+
+1. **One owner per fact.** Each algorithm owns exactly one kind of state. Nobody else
+   writes it. If two systems can write the same field, the field has no owner.
+2. **Writes go through events.** State changes are emitted as events with a cause,
+   applied by the world state manager, and never mutated in place by a system that
+   does not own the field.
+3. **No floats, no wall clock, no global RNG.** Continuous values are integers in
+   thousandths. Randomness comes from a named stream: `hash(seed, "<purpose>:<id>")`.
+   Two runs of the same seed and the same intervention list produce the same log,
+   byte for byte. That is what makes counterfactuals cheap and the investigation
+   screen trustworthy.
+
+| # | Algorithm | Owns | The player-visible thing it buys |
+|---|---|---|---|
+| 1 | Utility AI + GOAP | the choice of what a resident does next | residents who want something |
+| 2 | Bayesian belief updating | what each resident thinks is true | wrong beliefs that are earned, not scripted |
+| 3 | ACT-R memory retrieval | what a resident can bring to mind | a character who suddenly remembers |
+| 4 | SCM + event graph | why anything happened | the investigation screen |
+| 5 | Discrete event simulation | the clock and the order of everything | a world that runs without a frame loop |
+
+---
+
+## 1. Utility AI + GOAP
+
+**Owns.** The decision record for one resident at one moment: which goal was active,
+which plan was chosen, which candidates were scored and rejected. Nothing else.
+
+**Reads.** Needs as deficits (computed lazily from `t`), the resident's derived trait
+modifier vector, relationship scalars toward everyone present, belief confidence for
+facts the plan requires, the current schedule block, and the set of actions whose
+preconditions hold now.
+
+**Writes.** A `DecisionTrace`, emitted as `resident.decided`, and the queued first
+step of the chosen plan. It does not move the resident, change beliefs, or touch needs.
+
+**Must never.**
+- Read a fact the resident does not believe. If the planner needs to know where the
+  letter is, it reads the resident's belief, not the world's answer. This is the most
+  important line in this document: it is what makes section 22.3's "characters only
+  act on information they plausibly know" true rather than aspirational.
+- Score against a need it cannot feel. No global utility terms.
+- Re-plan every tick. A plan survives until invalidated or completed.
+- Let a trait be an unnamed bonus. If a trait moves a decision, the trace says which
+  term and by how much.
+
+**The MVP-honest version.** Utility picks the goal; a forward search picks the plan.
+Two separate steps, and the second one is deliberately dumb.
+
+- **Goal scoring.** Multiplicative, per docs/07 D3: `goal.considerations[]` are the axes,
+  each normalised to `[0, 1000]` integers, run through a curve preset, then raised to an
+  integer per-mille exponent, and the axes are multiplied. The product is evaluated in
+  float and quantized to integer milli-units before any comparison, so nothing that gates
+  a decision is a float. A zero axis is a veto, which is the reason for the change: with
+  additive terms a veto had to be faked with an enormous term and the debug numbers
+  stopped being readable.
+- **Buckets and commitment.** A goal is `must` or `want`; if any `must` goal scores above
+  zero the `want` goals are dropped entirely. The incumbent keeps a 1.15 commitment bonus
+  and a challenger needs 1.10 to take the seat, which stops residents dithering between
+  goals a few points apart. Inside a 2 percent band the tie is broken on the resident's
+  own seeded stream, so a replay reproduces the coin flip.
+- **Planning.** Forward A* over the ten actions in `data/world/actions.json`, depth
+  cap 3, cost 1 per action plus `duration_minutes/10`. Ten actions is small enough
+  that a full search costs microseconds. If no plan exists the goal is marked
+  `unplannable` and demoted for 30 minutes rather than retried every tick.
+
+**Where a simpler approach beats it.** At MVP scale, with ten actions and two goals
+per resident, a flat scored-action table would produce almost the same behaviour for a
+tenth of the debugging surface: score every action directly, take the best, no
+planning. GOAP earns its keep in exactly one place: plans where an intermediate step
+has a precondition a flat table cannot express, such as "needs the keys before the
+store room" or "needs to be in the yard before he can be seen from the window". My
+recommendation is to keep the planner but hand-author the four plans that matter
+(`plan_protect_uncle`, `plan_conceal`, `plan_ask_around`, `plan_prepare_meeting`) as
+templates the planner validates instead of searches for. If Ali wants real planning,
+the action library is already GOAP-shaped and the planner is a drop-in replacement.
+
+**Failure mode to watch.** A resident who is deciding but visibly dithering: walking
+toward the cafe, turning around, walking back. It reads as a bug even when every
+individual decision is correct. Inertia plus a two-step minimum commitment is the fix.
+If dithering survives that, the goal utilities are too close together and the problem
+is content, not code.
+
+**Interface.**
+
+```gdscript
+class_name DecisionSystem
+func score_goals(actor: StringName, t: int) -> Array[GoalScore]     # sorted, stable
+func plan(actor: StringName, goal: StringName, t: int) -> Plan       # may be empty
+func decide(actor: StringName, t: int) -> Decision                   # emits resident.decided
+func invalidate(ev: StringName) -> Array[StringName]                 # plans now void
+func explain(decision_id: String) -> DecisionTrace                   # for the debug tool
+```
+
+**Test.** Same seed, no interventions, two runs: identical `DecisionTrace` sequence.
+Then give Mariam a belief that the letter is in the shop and confirm her plan changes
+and nothing else does.
+
+---
+
+## 2. Bayesian belief updating
+
+**Owns.** The belief store: one row per (resident, fact) with a value, a confidence, a
+source and the evidence behind it. Nothing else in the simulation may write a belief.
+
+**Reads.** Perception output (who could see or hear an event, and at what clarity),
+told facts (a conversation event names speaker, listener and fact), and object reads.
+
+**Writes.** Belief rows, plus a `belief.updated` event whenever confidence moves more
+than 100 milli, so the investigation screen can show when someone changed their mind
+and what changed it.
+
+**Must never.**
+- Set a belief from world state. A resident who has not perceived a fact does not gain
+  it because the fact is true.
+- Hold confidence 1000 unless the resident witnessed it themselves. Secondhand caps at
+  850, inference at 700.
+- Update more than once per fact per event. Double-counting evidence is the classic way
+  a belief system produces absurd certainty.
+- Forget silently. Decay is an event too.
+
+**The MVP-honest version.** Not a Bayes net. Two mechanisms:
+
+- **Binary and small-categorical facts** use log-odds updating with integer per-mille
+  likelihoods, clamped to `[-3000, 3000]` and converted back to confidence. The
+  likelihood table is authored per (evidence type, fact), never learned.
+- **Value facts** (the letter's contents, who took it) use a small categorical
+  posterior over 2-5 authored candidate values, updated by multiply-and-renormalise.
+  Nabil holding "a claim on the shop" at 600 is a real posterior, not a flag.
+
+Decay: every six sim-hours, confidence moves 15% of the way back toward the resident's
+prior for that topic. A belief you have not thought about since breakfast is weaker by
+dinner, which is how a witness becomes unsure without anyone lying to them.
+
+**Where a simpler approach beats it.** For 24 of the 29 facts, a three-valued belief
+(unknown, true, false) with an integer confidence and a fixed per-channel cap is
+indistinguishable to the player from a posterior, and far easier to debug. The
+posterior is only worth its cost for the four hypotheses that are the actual mystery:
+where the letter is, who moved it, what is in it, and what Nabil thinks is in it.
+Recommendation: three-valued everywhere, posterior on those four. Do not build a
+general Bayes net; no query in this game needs one.
+
+**Failure mode to watch.** A resident becoming certain of something absurd because
+three weak pieces of evidence multiplied. Cap independent evidence per fact at four,
+and only count evidence from different source events.
+
+**Interface.**
+
+```gdscript
+class_name BeliefStore
+func get(actor: StringName, fact: StringName) -> Belief
+func believe(actor: StringName, fact: StringName, value: Variant,
+             channel: StringName, clarity_permille: int, source: String) -> BeliefDelta
+func observe_event(actor: StringName, ev: StringName, clarity_permille: int) -> Array[BeliefDelta]
+func tell(speaker: StringName, listener: StringName, fact: StringName) -> Array[BeliefDelta]
+func decay(t: int) -> Array[BeliefDelta]
+func contradict(actor: StringName, fact: StringName, value: Variant) -> BeliefDelta
+func posterior(actor: StringName, fact: StringName) -> Dictionary
+```
+
+**Test.** Nabil hears the same rumour from two people who both had it from Rasha. His
+confidence rises once, not twice, and the trace names the shared source.
+
+---
+
+## 3. ACT-R-inspired memory retrieval
+
+**Owns.** The memory store: which events a resident encoded, with what strength, and
+which of them can be recalled at a given moment. Nothing else decides what a resident
+remembers.
+
+**Reads.** Emitted events (for encoding), the encoding resident's salience for that
+event, the current context tags (where they are, who is with them, what was just
+said), and the time.
+
+**Writes.** Memory rows, retrieval events (`memory.retrieved`) that name the cue and
+the result, and reinforcement when a memory is used.
+
+**Must never.**
+- Retrieve a memory the resident never encoded. Perception gates encoding, not
+  retrieval.
+- Invent a detail at retrieval time. Distortion is authored at encode time, in the
+  data, never generated when the memory comes back.
+- Make retrieval deterministic for everyone. The noise is the feature: two residents
+  with the same memory should sometimes recall it and sometimes not.
+- Store a memory for every event. Selective encoding is the whole point.
+
+**The MVP-honest version.** Base-level activation plus tag overlap, with the ACT-R
+decay term, in integers:
+
+`activation_milli = 1000 * ln( sum over retrievals of (t - t_j)^-0.5 ) + 40 * overlap - 900`
+
+where `overlap` is the number of matching context tags (0-5) and the `-900` is the
+retrieval threshold, expressed as an offset so a positive result means "recalled".
+Noise is `+/- 250` from the stream `memory:<resident>:<t>`. Retrieval returns the top
+three above threshold, ordered by activation.
+
+Encoding is selective and authored: an event is encoded only if its salience for that
+resident clears 400, where salience is the event's base salience adjusted by trait
+(`watchful` and `meticulous` add, `restless` subtracts) and by whether the resident was
+a participant rather than a bystander.
+
+**Where a simpler approach beats it.** For most of the cast, a plain salience-ranked
+list with no activation function would look the same: the player cannot see the
+difference between a memory that scored 3400 and one that scored 3100. The equation
+earns its keep in two places, and only two: **recency weighting** (a thing said ten
+minutes ago beats a thing said this morning, which a ranked list cannot express) and
+**stochastic recall** (the same cue sometimes fails, which is what makes a witness
+genuinely unsure rather than nominally unsure). If Ali wants to cut it, cut the
+spreading-activation term and keep the base-level term and the noise. Cutting the
+noise makes every character an oracle and the mystery collapses.
+
+**The case that matters.** `rule_abdo_remembers_tray` is the episode's hinge. Abdo
+encoded moving the tray on Wednesday at low salience, because to him it was furniture
+maintenance. On Thursday he walks into the store room holding a new belief
+(`f_tray_important`) whose tags overlap the memory's tags. The cue now clears the
+threshold and he remembers. That sequence, belief then recall then disclosure, is the
+clearest demonstration in the MVP that memory is doing work a flag could not.
+
+**Failure mode to watch.** Everyone remembering everything at the moment the plot
+needs it, because the tag overlap is too generous. Keep the tag vocabulary small
+(place, person, object, topic) and require an exact tag match to count toward overlap.
+
+**Interface.**
+
+```gdscript
+class_name MemoryStore
+func encode(actor: StringName, ev: StringName, salience: int,
+            tags: Array[StringName], t: int) -> String
+func activation(actor: StringName, memory: String, tags: Array[StringName], t: int) -> int
+func retrieve(actor: StringName, tags: Array[StringName], t: int) -> Array[MemoryHit]
+func reinforce(actor: StringName, memory: String, t: int) -> void
+func forget(actor: StringName, policy: String) -> int
+```
+
+**Test.** Encode the same event for Abdo and for Rasha. Rasha recalls it hours later
+without a cue; Abdo does not recall it until he is standing in the room holding the
+belief. If both recall it equally, the salience model is wrong.
+
+---
+
+## 4. Structural causal models and the event graph
+
+**Owns.** The event log and the edges between events. It is the only writer of the
+record the investigation screen reads.
+
+**Reads.** Every event every other system emits, with its declared cause. It never
+reads world state to infer a cause afterwards; the cause is written by the emitter at
+the moment of emission, because only the emitter knows which preconditions it actually
+checked.
+
+**Writes.** `EventRecord` rows (see `docs/02-event-and-causality.md`), forward and
+backward edges, and compaction summaries.
+
+**Must never.**
+- Be read by the simulation to decide anything. The log is write-only from the
+  simulation's point of view. The moment a rule reads the log, replay and compaction
+  stop being safe.
+- Record a cause it was not given. No post-hoc reconstruction of edges.
+- Store a character's interpretation as fact. Beliefs are a separate store; the event
+  log holds only what happened.
+- Grow without bound. Section 22.5 is a hard requirement, not an aspiration.
+
+**The MVP-honest version.** The structural causal model is a DAG of events with
+authored rule provenance, not a system of equations. There is no do-calculus and no
+algebraic counterfactual inference, and the game does not need them:
+
+**Counterfactuals are answered by replay.** Because the simulation is deterministic
+from a seed, asking what would have happened without one event is exactly: restore the
+snapshot before it, suppress it, re-run to the same horizon, diff the two logs. That is
+cheap at MVP scale (a fourteen-hour day replays in milliseconds), it is exact rather
+than approximate, and it needs no SCM machinery. The event graph gives the
+*explanation*; replay gives the *counterfactual*. Those are different questions and
+play only asks the first one.
+
+**Where a simpler approach beats it.** A plain flat log with a parent pointer per
+event, and no graph at all, would cover almost all of the investigation screen: the
+player follows one line back and one line forward. The graph earns its keep when a
+cause has two parents (a letter that was both moved and forgotten) or when two chains
+converge on one outcome, which is what the interesting episodes do. Keep the DAG, and
+drop any thought of the weights being real probabilities: the weight on a contributing
+factor is an authored share of that rule's own probability budget, there to be shown as
+a sentence, never multiplied.
+
+**Failure mode to watch.** A chain that is technically complete but unreadable: nine
+links, five of them object bookkeeping. The fix is editorial. Every event carries a
+`text` line written at emission, and the investigation screen shows the three or four
+links with the highest salience plus a count of the rest.
+
+**Interface.**
+
+```gdscript
+class_name CausalGraph
+func record(ev: EventRecord) -> void
+func chain(event: String, direction: StringName, depth: int) -> CausalChain
+func between(from_t: int, to_t: int, filter: Dictionary) -> Array[String]
+func counterfactual(snapshot: Dictionary, suppress: String, horizon_t: int) -> ReplayDiff
+func compact(policy: String) -> CompactResult
+func explain_for_player(event: String) -> Array[ChainLine]
+```
+
+**Test.** Suppress `rule_abdo_moves_tray` and confirm the letter is in the tray when
+Yusra looks, that she never panics, and that the diff names exactly the events that
+vanished.
+
+---
+
+## 5. Discrete event simulation
+
+**Owns.** The clock, the queue of scheduled things, and the order in which everything
+happens. It is the only thing that advances time.
+
+**Reads.** Scheduled activities from schedules, reactions queued by rules, plan steps
+queued by the decision system, and the player's advance commands.
+
+**Writes.** The current `t`, the event queue, and a `TickResult` naming what was
+processed. It emits `clock.advanced` once per tick.
+
+**Must never.**
+- Iterate a frame loop. There is no per-frame update in the simulation, and the
+  headless build has no frames at all.
+- Mutate needs every tick. Needs are a pure function of time and the last write, so
+  decay is computed when a need is read, not when the clock moves. This is what keeps a
+  fourteen-hour day to a few thousand events instead of a million.
+- Tie-break by insertion accident. Ordering is `(t, phase, priority, seq)`, a total
+  order where `seq` is a monotonic counter, so two events at the same second always
+  resolve the same way and a replay reproduces the order exactly.
+- Let a tick do unbounded work. A tick processes at most 500 due items and then yields
+  with `more_pending`, so the renderer never stalls.
+
+**The unit of time is one simulated second, stored as `int`** (docs/07 D1). Day 1
+00:00:00 is tick 0. Content is authored in minutes and the compiler multiplies by 60, so
+a designer never types a large number, and a minute tick cannot express the difference
+between 09:18:10 and 09:18:40 without falling back on insertion order.
+
+**The MVP-honest version.** A binary min-heap keyed on `(t, phase, priority, seq)`.
+`phase` is the coarse stage inside a tick: 0 perceive, 1 decide, 2 act, 3 consequence, so
+everyone perceives a tick's outcomes before anyone decides on them. `priority` is the
+authored band inside the phase: 0 cancellation and invalidation, 1 scheduled activities,
+2 reactions, 3 decay and maintenance. `tick()` pops everything due at the earliest time
+and runs the settle pass, which fires conditional rules until quiescent, capped at 32
+iterations, and forces quiescence with a logged diagnostic if it hits the cap.
+`advance_to(t_max)` loops. `advance_to_next_notable(min_notability)` runs until an event
+whose notability clears the threshold or an episode beat.
+
+**Where a simpler approach beats it.** Nothing beats it here. The clock is the one
+place where the named algorithm is load-bearing and must not be simplified: a
+fixed-step update loop would make the world unrewindable, make counterfactuals
+impossible, and cost a hundred times the work. If anything is cut for time, cut from
+the other four.
+
+**Failure mode to watch.** An event that schedules itself and re-queues in the same
+tick, producing an infinite loop the player experiences as a freeze. Every rule that
+queues a reaction must queue it at least one tick later, and the tick budget is the
+safety net.
+
+**Interface.**
+
+```gdscript
+class_name Clock
+func schedule(at_t: int, phase: int, priority: int, payload: Dictionary) -> String
+func cancel(schedule_id: String) -> bool
+func now() -> int
+func tick() -> TickResult
+func advance_to(t_max: int) -> TickResult
+func advance_to_next_notable(min_notability: int) -> TickResult
+func pending_count() -> int
+```
+
+**Test.** Advance a full day with no interventions and assert the event count stays
+under five thousand, the log ends at the same digest on two runs, and no single tick
+processed more than its budget.
+
+---
+
+## How the five compose in one tick
+
+This is the sequence the world state manager runs, and the only place all five meet.
+
+1. The clock pops the due item. Time is now t.
+2. World state applies the item effects, or asks the owning system to.
+3. If the item was an action completion, the belief store works out who perceived it
+   and updates them. Every confidence delta is an event.
+4. The memory store encodes the event for participants and close bystanders whose
+   salience clears the threshold.
+5. The decision system is asked only about the residents whose plans this event
+   invalidated, plus the actor. Not everyone. This is the whole performance story.
+6. Rules fire from `data/world/rules.json` in priority order. Each queued reaction is
+   scheduled in band 2, with a delay of at least one minute.
+7. The causal graph already recorded every event in step 2, with the cause it was
+   given, so it does no work here beyond indexing.
+8. The episode director checks beats and outcome predicates, and may close the episode.
+
+The order is not arbitrary. Beliefs come before decisions, because a resident who
+learns something this minute should be able to act on it this minute. Memory comes
+after beliefs, because the thing worth remembering is usually the thing that just
+changed a mind. The causal record is written at emission rather than reconstructed
+afterwards, because only the emitter knows which preconditions it actually checked.
+
+## The short version
+
+If everything else in this document is lost, these five lines survive:
+
+- **Decision** must read beliefs, never world state.
+- **Belief** must never be written from world state.
+- **Memory** must never retrieve what was not encoded, and must never invent a detail.
+- **Causal record** must never be read by the simulation.
+- **Clock** must never run a fixed step.
+
+Three of the five can be simplified without the player noticing: the planner, the
+posterior, and the activation equation. Two cannot: the clock and the causal record.
+Those two are the game.
+
+## Settled: retrieval cues, hard and soft
+
+The belief document wants hard slot filtering on retrieval. The utility document accepts
+that for the confidence axis but keeps soft matching for salience. They are not in
+conflict, and averaging them would be wrong, so the interface supports both by role:
+
+```gdscript
+class_name MemoryStore
+func retrieve(actor: StringName, cue: RetrievalCue, t: int) -> Array[MemoryHit]
+class_name RetrievalCue
+var hard: Array[StringName]   # filters candidates outright
+var soft: Array[StringName]   # spreading activation, minus a mismatch penalty
+```
+
+A hard slot is a constraint the player or an authored line asserts as a detail, and it
+must be decisive or the player cannot trust it. A soft slot is context the resident
+supplies, and a near miss should still be able to win, because that is how
+misattribution happens. The distinction is by who asserted the slot, not by weight,
+which is why this is a resolution rather than a compromise. Keep hard slots to one or
+two per cue or the filter becomes a lookup.
+
+---
+
+## Amended by docs/07
+
+`docs/07-interface-divergences.md` compares this document with the three algorithm
+documents on `main` and decides each conflict. Four decisions change what this document
+says, and the body above is not yet rewritten to match:
+
+- the clock is **integer seconds**, not minutes, still event-stepped (D1);
+- goal scoring is the **multiplicative** form with MUST/WANT buckets, not additive terms (D3);
+- the event record gains `mechanism`, `inputs`, `trace`, `provenance`, `visibility`, `cites`
+  and `pin_refs`, and `salience` becomes `notability` (D5);
+- **absences are events**: an expectation that passes its deadline commits
+  `expectation_failed` (D7).
+
+`data/schema/echo.schema.json` already carries all of this. The prose here is the next edit.

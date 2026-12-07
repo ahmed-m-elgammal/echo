@@ -1,0 +1,154 @@
+{
+ "_note": "Fourteen plan templates, one per goal, all data. The planner validates and expands these; it does not search for them. Changing what a resident does next is an edit to this file, not to code.",
+ "schema_version": "1.0.0",
+ "kind": "manifest",
+ "payload": [
+  {
+   "id": "plan_ask_around",
+   "goal": "g_mariam_hear_from_tarek",
+   "steps": [
+    "act_look {obj: obj_register}",
+    "act_ask {other: yusra, topic: the_letter}",
+    "act_wait"
+   ],
+   "summary": "asks the one person who would know, then waits where she can be found",
+   "replan_when": "any step precondition fails or the goal is invalidated"
+  },
+  {
+   "id": "plan_withdraw",
+   "goal": "g_mariam_keep_face",
+   "steps": [
+    "act_work",
+    "act_wait"
+   ],
+   "summary": "works, says nothing, leaves first",
+   "replan_when": "any step precondition fails or the goal is invalidated"
+  },
+  {
+   "id": "plan_prepare_meeting",
+   "goal": "g_yusra_save_meeting",
+   "steps": [
+    "act_look {obj: obj_roof_quote}",
+    "act_work",
+    "act_wait"
+   ],
+   "summary": "finds the quote, sets the room, holds the register",
+   "replan_when": "any step precondition fails or the goal is invalidated"
+  },
+  {
+   "id": "plan_conceal",
+   "goal": "g_yusra_avoid_blame",
+   "steps": [
+    "act_look {obj: obj_tray}",
+    "act_wait",
+    "act_talk {other: mariam, topic: the_post}"
+   ],
+   "summary": "looks again, says nothing, tells Mariam the post has not come",
+   "replan_when": "any step precondition fails or the goal is invalidated"
+  },
+  {
+   "id": "plan_deflect",
+   "goal": "g_nabil_keep_shop",
+   "steps": [
+    "act_look {obj: obj_ledger}",
+    "act_talk {other: rasha, topic: the_hall}",
+    "act_wait"
+   ],
+   "summary": "checks the drawer, gets ahead of the story",
+   "replan_when": "any step precondition fails or the goal is invalidated"
+  },
+  {
+   "id": "plan_dominate_meeting",
+   "goal": "g_nabil_keep_face_committee",
+   "steps": [
+    "act_talk {other: abdo, topic: the_accounts}",
+    "act_work",
+    "act_talk {other: yusra, topic: the_roof}"
+   ],
+   "summary": "takes the meeting before anyone else can",
+   "replan_when": "any step precondition fails or the goal is invalidated"
+  },
+  {
+   "id": "plan_work_shift",
+   "goal": "g_sami_leave_borough",
+   "steps": [
+    "act_work",
+    "act_work"
+   ],
+   "summary": "works the counter and saves",
+   "replan_when": "any step precondition fails or the goal is invalidated"
+  },
+  {
+   "id": "plan_protect_uncle",
+   "goal": "g_sami_stay_loyal",
+   "steps": [
+    "act_take {obj: obj_letter}",
+    "act_put {obj: obj_letter, target: shop_back}",
+    "act_wait"
+   ],
+   "summary": "takes the thing that frightens his uncle and hides it",
+   "replan_when": "any step precondition fails or the goal is invalidated"
+  },
+  {
+   "id": "plan_hall_rounds",
+   "goal": "g_abdo_keep_hall",
+   "steps": [
+    "act_move_to {target: hall_main}",
+    "act_look {obj: obj_tray}",
+    "act_work"
+   ],
+   "summary": "unlocks, checks, straightens",
+   "replan_when": "any step precondition fails or the goal is invalidated"
+  },
+  {
+   "id": "plan_hold_court",
+   "goal": "g_abdo_be_needed",
+   "steps": [
+    "act_move_to {target: cafe_terrace}",
+    "act_talk {other: sami, topic: the_paper}"
+   ],
+   "summary": "reads the paper aloud until someone sits down",
+   "replan_when": "any step precondition fails or the goal is invalidated"
+  },
+  {
+   "id": "plan_hold_tongue",
+   "goal": "g_hoda_protect_patients",
+   "steps": [
+    "act_work",
+    "act_wait"
+   ],
+   "summary": "sees patients, says nothing",
+   "replan_when": "any step precondition fails or the goal is invalidated"
+  },
+  {
+   "id": "plan_pitch_meeting",
+   "goal": "g_hoda_get_blood_drive",
+   "steps": [
+    "act_move_to {target: hall_main}",
+    "act_talk {other: yusra, topic: the_agenda}"
+   ],
+   "summary": "asks for five minutes on the agenda",
+   "replan_when": "any step precondition fails or the goal is invalidated"
+  },
+  {
+   "id": "plan_try_to_sleep",
+   "goal": "g_rasha_sleep",
+   "steps": [
+    "act_wait",
+    "act_work"
+   ],
+   "summary": "lies down, does not sleep, gets up",
+   "replan_when": "any step precondition fails or the goal is invalidated"
+  },
+  {
+   "id": "plan_press_nabil",
+   "goal": "g_rasha_settle_score",
+   "steps": [
+    "act_ask {other: nabil, topic: the_credit_book}",
+    "act_talk {other: abdo, topic: the_credit_book}"
+   ],
+   "summary": "asks him in front of a witness",
+   "replan_when": "any step precondition fails or the goal is invalidated"
+  }
+ ]
+}

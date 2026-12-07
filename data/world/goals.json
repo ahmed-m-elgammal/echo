@@ -1,0 +1,403 @@
+{
+  "_note": "Two goals per resident, fourteen total. A goal is a pressure plus a satisfaction predicate; the highest-scoring unsatisfied goal becomes active. plan_ref points at an authored plan template, not a planner-generated one. Scoring is multiplicative (docs/07 D3): considerations[] are the axes, weight is the exponent in per-mille (1000 = linear). Migrated from additive utility terms on 2026-12-07: need and trait terms became the pressure axis, belief terms the confidence axis, rel terms social, time terms obligation, and the authored term weights were folded into the axis exponent because each goal has exactly one owner, so a static trait is a constant. bucket=must is a first pass on the three deadline goals and needs playtesting.",
+  "schema_version": "1.0.0",
+  "kind": "manifest",
+  "payload": [
+    {
+      "id": "g_mariam_hear_from_tarek",
+      "owner": "mariam",
+      "summary": "Find out whether Tarek wrote, and hold the answer in her hands rather than in a rumor.",
+      "satisfied_when": "belief.mariam.f_letter_content.confidence_milli >= 600",
+      "abandon_when": "t > 800",
+      "plan_ref": "plan_ask_around",
+      "considerations": [
+        {
+          "axis": "pressure",
+          "min": 0,
+          "max": 1000,
+          "curve": {
+            "kind": "quad"
+          },
+          "weight": 1300
+        },
+        {
+          "axis": "confidence",
+          "min": 0,
+          "max": 1000,
+          "curve": {
+            "kind": "linear"
+          },
+          "weight": 1150
+        }
+      ],
+      "bucket": "want",
+      "abandon_confidence": 300,
+      "cooldown_t": 30,
+      "_migrated_from": [
+        "need.security.deficit",
+        "trait.esteem_weight",
+        "belief.f_letter_arrived.confidence_milli"
+      ]
+    },
+    {
+      "id": "g_mariam_keep_face",
+      "owner": "mariam",
+      "summary": "Do not be seen wanting something in front of the neighbors.",
+      "satisfied_when": "state.episode.public_humiliation.mariam == false",
+      "plan_ref": "plan_withdraw",
+      "considerations": [
+        {
+          "axis": "pressure",
+          "min": 0,
+          "max": 1000,
+          "curve": {
+            "kind": "quad"
+          },
+          "weight": 1400
+        }
+      ],
+      "bucket": "want",
+      "cooldown_t": 30,
+      "_migrated_from": [
+        "need.esteem.deficit",
+        "trait.esteem_weight"
+      ]
+    },
+    {
+      "id": "g_yusra_save_meeting",
+      "owner": "yusra",
+      "summary": "Get the roof quote approved tonight so the hall is not closed for the winter.",
+      "satisfied_when": "state.episode.meeting.roof_vote == 'approved'",
+      "plan_ref": "plan_prepare_meeting",
+      "considerations": [
+        {
+          "axis": "pressure",
+          "min": 0,
+          "max": 1000,
+          "curve": {
+            "kind": "quad"
+          },
+          "weight": 1350
+        },
+        {
+          "axis": "obligation",
+          "min": 0,
+          "max": 1000,
+          "curve": {
+            "kind": "quad"
+          },
+          "weight": 1120
+        }
+      ],
+      "bucket": "must",
+      "cooldown_t": 30,
+      "_migrated_from": [
+        "need.duty.deficit",
+        "trait.helping",
+        "time.window.meeting"
+      ]
+    },
+    {
+      "id": "g_yusra_avoid_blame",
+      "owner": "yusra",
+      "summary": "Not be the volunteer who lost a registered letter.",
+      "satisfied_when": "state.episode.blame.yusra == false",
+      "plan_ref": "plan_conceal",
+      "considerations": [
+        {
+          "axis": "pressure",
+          "min": 0,
+          "max": 1000,
+          "curve": {
+            "kind": "quad"
+          },
+          "weight": 1450
+        },
+        {
+          "axis": "confidence",
+          "min": 0,
+          "max": 1000,
+          "curve": {
+            "kind": "linear"
+          },
+          "weight": 1120
+        }
+      ],
+      "bucket": "want",
+      "abandon_confidence": 300,
+      "cooldown_t": 30,
+      "_migrated_from": [
+        "need.security.deficit",
+        "trait.conflict_avoid",
+        "belief.f_referral_lost.confidence_milli"
+      ]
+    },
+    {
+      "id": "g_nabil_keep_shop",
+      "owner": "nabil",
+      "summary": "Keep the back room, keep the lease, keep the supplier quiet.",
+      "satisfied_when": "belief.nabil.f_sublease.confidence_milli <= 200 and state.episode.sublease_public == false",
+      "plan_ref": "plan_deflect",
+      "considerations": [
+        {
+          "axis": "pressure",
+          "min": 0,
+          "max": 1000,
+          "curve": {
+            "kind": "quad"
+          },
+          "weight": 1420
+        }
+      ],
+      "bucket": "want",
+      "cooldown_t": 30,
+      "_migrated_from": [
+        "need.security.deficit",
+        "trait.blame_external"
+      ]
+    },
+    {
+      "id": "g_nabil_keep_face_committee",
+      "owner": "nabil",
+      "summary": "Still be the man who runs things when the meeting ends.",
+      "satisfied_when": "state.episode.meeting.nabil_standing >= 400",
+      "plan_ref": "plan_dominate_meeting",
+      "considerations": [
+        {
+          "axis": "pressure",
+          "min": 0,
+          "max": 1000,
+          "curve": {
+            "kind": "quad"
+          },
+          "weight": 1430
+        }
+      ],
+      "bucket": "must",
+      "cooldown_t": 30,
+      "_migrated_from": [
+        "need.esteem.deficit",
+        "trait.esteem_weight"
+      ]
+    },
+    {
+      "id": "g_sami_leave_borough",
+      "owner": "sami",
+      "summary": "Save enough to be somewhere else by spring.",
+      "satisfied_when": "state.resident.sami.savings_milli >= 4000",
+      "plan_ref": "plan_work_shift",
+      "considerations": [
+        {
+          "axis": "pressure",
+          "min": 0,
+          "max": 1000,
+          "curve": {
+            "kind": "quad"
+          },
+          "weight": 1270
+        }
+      ],
+      "bucket": "want",
+      "cooldown_t": 30,
+      "_migrated_from": [
+        "need.security.deficit",
+        "trait.risk_tolerance"
+      ]
+    },
+    {
+      "id": "g_sami_stay_loyal",
+      "owner": "sami",
+      "summary": "Do not be the reason his uncle loses the shop.",
+      "satisfied_when": "state.episode.nabil_exposed_by == null",
+      "plan_ref": "plan_protect_uncle",
+      "considerations": [
+        {
+          "axis": "pressure",
+          "min": 0,
+          "max": 1000,
+          "curve": {
+            "kind": "quad"
+          },
+          "weight": 1450
+        },
+        {
+          "axis": "social",
+          "min": 0,
+          "max": 1000,
+          "curve": {
+            "kind": "linear"
+          },
+          "weight": 1150
+        }
+      ],
+      "bucket": "want",
+      "cooldown_t": 30,
+      "_migrated_from": [
+        "trait.loyalty",
+        "rel.nabil.affection_milli",
+        "need.duty.deficit"
+      ]
+    },
+    {
+      "id": "g_abdo_keep_hall",
+      "owner": "abdo",
+      "summary": "The hall is in order because he keeps it in order.",
+      "satisfied_when": "state.episode.hall.disorder_events == 0",
+      "plan_ref": "plan_hall_rounds",
+      "considerations": [
+        {
+          "axis": "pressure",
+          "min": 0,
+          "max": 1000,
+          "curve": {
+            "kind": "quad"
+          },
+          "weight": 1400
+        }
+      ],
+      "bucket": "want",
+      "cooldown_t": 30,
+      "_migrated_from": [
+        "need.duty.deficit",
+        "trait.routine_rigidity"
+      ]
+    },
+    {
+      "id": "g_abdo_be_needed",
+      "owner": "abdo",
+      "summary": "Still be the one who knows how the hall works.",
+      "satisfied_when": "state.episode.abdo_consulted >= 2",
+      "plan_ref": "plan_hold_court",
+      "considerations": [
+        {
+          "axis": "pressure",
+          "min": 0,
+          "max": 1000,
+          "curve": {
+            "kind": "quad"
+          },
+          "weight": 1370
+        }
+      ],
+      "bucket": "want",
+      "cooldown_t": 30,
+      "_migrated_from": [
+        "need.esteem.deficit",
+        "need.belonging.deficit"
+      ]
+    },
+    {
+      "id": "g_hoda_protect_patients",
+      "owner": "hoda",
+      "summary": "What a patient tells her does not leave the clinic.",
+      "satisfied_when": "state.episode.hoda_confidences_kept == state.episode.hoda_confidences_held",
+      "plan_ref": "plan_hold_tongue",
+      "considerations": [
+        {
+          "axis": "pressure",
+          "min": 0,
+          "max": 1000,
+          "curve": {
+            "kind": "quad"
+          },
+          "weight": 1370
+        }
+      ],
+      "bucket": "want",
+      "cooldown_t": 30,
+      "_migrated_from": [
+        "need.duty.deficit",
+        "trait.helping"
+      ]
+    },
+    {
+      "id": "g_hoda_get_blood_drive",
+      "owner": "hoda",
+      "summary": "Get the hall for a blood drive before the clinic's funding is reviewed.",
+      "satisfied_when": "state.episode.meeting.blood_drive == true",
+      "plan_ref": "plan_pitch_meeting",
+      "considerations": [
+        {
+          "axis": "pressure",
+          "min": 0,
+          "max": 1000,
+          "curve": {
+            "kind": "quad"
+          },
+          "weight": 1180
+        },
+        {
+          "axis": "obligation",
+          "min": 0,
+          "max": 1000,
+          "curve": {
+            "kind": "quad"
+          },
+          "weight": 1200
+        }
+      ],
+      "bucket": "must",
+      "cooldown_t": 30,
+      "_migrated_from": [
+        "need.esteem.deficit",
+        "time.window.meeting"
+      ]
+    },
+    {
+      "id": "g_rasha_sleep",
+      "owner": "rasha",
+      "summary": "Get four hours before the night shift.",
+      "satisfied_when": "state.resident.rasha.energy_milli >= 500",
+      "plan_ref": "plan_try_to_sleep",
+      "considerations": [
+        {
+          "axis": "pressure",
+          "min": 0,
+          "max": 1000,
+          "curve": {
+            "kind": "quad"
+          },
+          "weight": 1300
+        }
+      ],
+      "bucket": "want",
+      "cooldown_t": 30,
+      "_migrated_from": [
+        "need.energy.deficit"
+      ]
+    },
+    {
+      "id": "g_rasha_settle_score",
+      "owner": "rasha",
+      "summary": "Make Nabil admit what he did to her mother's bill, in front of someone.",
+      "satisfied_when": "state.episode.nabil_admits_debt == true",
+      "plan_ref": "plan_press_nabil",
+      "considerations": [
+        {
+          "axis": "pressure",
+          "min": 0,
+          "max": 1000,
+          "curve": {
+            "kind": "quad"
+          },
+          "weight": 1220
+        },
+        {
+          "axis": "social",
+          "min": 0,
+          "max": 1000,
+          "curve": {
+            "kind": "linear"
+          },
+          "weight": 1250
+        }
+      ],
+      "bucket": "want",
+      "cooldown_t": 30,
+      "_migrated_from": [
+        "need.esteem.deficit",
+        "rel.nabil.resentment_milli"
+      ]
+    }
+  ]
+}

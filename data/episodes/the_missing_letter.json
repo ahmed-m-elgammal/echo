@@ -1,0 +1,893 @@
+{
+  "schema_version": "1.0.0",
+  "kind": "episode",
+  "payload": {
+    "id": "the_missing_letter",
+    "title": "The Missing Letter",
+    "premise": "A registered letter from Mariam's brother reached the community hall on Wednesday and is not there on Thursday. Three people moved it, one of them cannot see, and one of them lied about it before breakfast.",
+    "clock_start": "Thursday 07:00",
+    "clock_end_t": 840,
+    "cast": [
+      "mariam",
+      "yusra",
+      "nabil",
+      "sami",
+      "abdo",
+      "hoda",
+      "rasha"
+    ],
+    "locations": [
+      "hall",
+      "building",
+      "shop",
+      "cafe",
+      "clinic"
+    ],
+    "objects": [
+      "obj_letter",
+      "obj_tray",
+      "obj_tray_label",
+      "obj_register",
+      "obj_keys",
+      "obj_notice",
+      "obj_roof_quote",
+      "obj_sublease",
+      "obj_ledger",
+      "obj_ladder",
+      "obj_backgammon",
+      "obj_hoda_file",
+      "obj_photo",
+      "obj_slip",
+      "obj_cupboard"
+    ],
+    "beats": [
+      {
+        "id": "b_open",
+        "at_t": 0,
+        "kind": "opening",
+        "text": "Mariam is in the yard with the washing, waiting for the hall to open. The player is told one thing: a letter was expected."
+      },
+      {
+        "id": "b_tray_empty",
+        "at_t": 70,
+        "kind": "incident",
+        "text": "Yusra checks the mail tray and the letter she signed for is not in it."
+      },
+      {
+        "id": "b_take",
+        "at_t": 161,
+        "kind": "incident",
+        "text": "Sami comes to the hall yard for the ladder. If the letter is still reachable, he takes it.",
+        "guard": "object_reachable(obj_letter)"
+      },
+      {
+        "id": "b_witness",
+        "at_t": 161,
+        "kind": "window",
+        "text": "Rasha is awake at her window, which is the only place the hall yard can be seen from.",
+        "opens_window": "w_rasha_window"
+      },
+      {
+        "id": "b_rumor",
+        "at_t": 270,
+        "kind": "escalation",
+        "text": "Rasha buys bread and mentions the boy from the shop coming out of the hall.",
+        "guard": "rasha.believes f_rasha_saw"
+      },
+      {
+        "id": "b_backgammon",
+        "at_t": 330,
+        "kind": "window",
+        "text": "Abdo and Sami play backgammon on the terrace. This is the only hour when the two people who know different halves of the truth are alone together.",
+        "opens_window": "w_backgammon"
+      },
+      {
+        "id": "b_coffee",
+        "at_t": 420,
+        "kind": "window",
+        "text": "Hoda drinks one coffee alone on the terrace, facing the street.",
+        "opens_window": "w_hoda_coffee"
+      },
+      {
+        "id": "b_setup",
+        "at_t": 600,
+        "kind": "escalation",
+        "text": "Nabil moves crates in the back room. If Sami has hidden the letter, this is where it is."
+      },
+      {
+        "id": "b_meeting",
+        "at_t": 720,
+        "kind": "deadline",
+        "text": "The tenants' meeting opens on the roof quote. Whoever holds what speaks, or does not."
+      },
+      {
+        "id": "b_aftermath",
+        "at_t": 810,
+        "kind": "close",
+        "text": "The hall empties. The episode scores at 21:00."
+      }
+    ],
+    "clues": [
+      {
+        "id": "cl_register",
+        "fact": "f_letter_arrived",
+        "where": [
+          "obj_register"
+        ],
+        "how_found": "read",
+        "text": "Wednesday 16:40, one registered letter, signed Y. Kamel. It reached the Borough.",
+        "points_to": [
+          "f_tray_moved",
+          "f_yusra_lied"
+        ]
+      },
+      {
+        "id": "cl_slip",
+        "fact": "f_letter_arrived",
+        "where": [
+          "obj_slip"
+        ],
+        "how_found": "read",
+        "text": "A courier's slip folded into the register, not thrown away.",
+        "points_to": [
+          "f_yusra_lied"
+        ]
+      },
+      {
+        "id": "cl_label",
+        "fact": "f_tray_important",
+        "where": [
+          "obj_tray_label"
+        ],
+        "how_found": "read",
+        "text": "REGISTERED POST IN THIS TRAY. DO NOT CLEAR. Somebody wrote that for a reason.",
+        "points_to": [
+          "f_tray_moved"
+        ]
+      },
+      {
+        "id": "cl_cupboard",
+        "fact": "f_tray_moved",
+        "where": [
+          "obj_cupboard",
+          "obj_tray"
+        ],
+        "how_found": "compare",
+        "text": "The tray is in the cupboard, not on the shelf, and the floor was mopped on Wednesday.",
+        "points_to": [
+          "f_tray_moved"
+        ]
+      },
+      {
+        "id": "cl_eyes",
+        "fact": "f_abdo_eyes",
+        "where": [
+          "obj_hoda_file"
+        ],
+        "how_found": "read",
+        "text": "A line in Hoda's diary: he cannot read at arm's length, and he has asked me to leave it.",
+        "points_to": [
+          "f_tray_moved"
+        ]
+      },
+      {
+        "id": "cl_ledger",
+        "fact": "f_supplier_debt",
+        "where": [
+          "obj_ledger"
+        ],
+        "how_found": "read",
+        "text": "Three months of unpaid invoices folded into the back of the ledger.",
+        "points_to": [
+          "f_sublease"
+        ]
+      },
+      {
+        "id": "cl_sublease",
+        "fact": "f_sublease",
+        "where": [
+          "obj_sublease"
+        ],
+        "how_found": "read",
+        "text": "A sublease for the back room, signed in March, for a man who repairs phones.",
+        "points_to": [
+          "f_supplier_debt"
+        ]
+      },
+      {
+        "id": "cl_window",
+        "fact": "f_rasha_saw",
+        "where": [
+          "rasha_flat"
+        ],
+        "how_found": "ask",
+        "text": "Rasha saw a young man leave the yard with something flat under his jacket. She is not sure of the hour, and she has already said it once.",
+        "points_to": [
+          "f_sami_took"
+        ]
+      },
+      {
+        "id": "cl_photo",
+        "fact": "f_mariam_brother",
+        "where": [
+          "obj_photo"
+        ],
+        "how_found": "look",
+        "text": "Mariam and Tarek outside the shop the week it opened, both laughing at something off-frame.",
+        "points_to": [
+          "f_tarek_share"
+        ]
+      }
+    ],
+    "interventions": [
+      {
+        "id": "iv_move",
+        "type": "move_object",
+        "label": "Move it somewhere else",
+        "target_kinds": [
+          "object"
+        ],
+        "legality": [
+          "target.portable == true",
+          "target.holder == null",
+          "player.observed(target.space)",
+          "player.observed(destination)",
+          "not space.locked_to_player(target.space)"
+        ],
+        "failure_reasons": {
+          "not_portable": "That will not move.",
+          "held": "Someone is holding it.",
+          "unseen_source": "You have not seen where it is.",
+          "unseen_dest": "You have not seen that place.",
+          "locked": "That door is locked and you cannot open it."
+        },
+        "cost_tokens": 1,
+        "effects": [
+          "obj.space = destination",
+          "obj.container = null",
+          "emit object.moved {by: listener}"
+        ],
+        "trace": {
+          "leaves": "a position discontinuity: the object is somewhere no resident put it",
+          "discoverable_by": [
+            "rasha",
+            "abdo",
+            "yusra"
+          ],
+          "discovery_rule": "a resident who knows the object's routine placement notices within one visit to that space"
+        }
+      },
+      {
+        "id": "iv_alter",
+        "type": "alter_message",
+        "label": "Change what it says, or when it is found",
+        "target_kinds": [
+          "object"
+        ],
+        "legality": [
+          "target.readable == true",
+          "len(target.versions) >= 2",
+          "player.observed(target)",
+          "mode in ['variant','delay']"
+        ],
+        "failure_reasons": {
+          "not_readable": "There is nothing written on it to change.",
+          "no_variants": "You would have to write it yourself, and you cannot.",
+          "unseen": "You have not read it yet."
+        },
+        "cost_tokens": 1,
+        "effects": [
+          "obj.version = chosen_version",
+          "belief.revise holders of the previous version",
+          "emit object.altered {by: listener}"
+        ],
+        "trace": {
+          "leaves": "a version counter above zero, and a contradiction for anyone who read the earlier version",
+          "discoverable_by": [
+            "yusra",
+            "abdo",
+            "nabil"
+          ],
+          "discovery_rule": "a resident holding a belief from the earlier version contradicts the object when they next read it"
+        }
+      },
+      {
+        "id": "iv_meet",
+        "type": "create_meeting",
+        "label": "Put two people in the same place",
+        "target_kinds": [
+          "resident",
+          "resident",
+          "space"
+        ],
+        "legality": [
+          "blocks_overlap(a, b, window)",
+          "flex(a, window) >= shift",
+          "flex(b, window) >= shift",
+          "space.accessible_to(a) and space.accessible_to(b)",
+          "window.start - t <= 240"
+        ],
+        "failure_reasons": {
+          "no_overlap": "They are both committed elsewhere in that window.",
+          "inflexible": "One of them will not move; the routine holds.",
+          "private_space": "Neither of them would be there with the other.",
+          "too_far": "You can only move the next few hours."
+        },
+        "cost_tokens": 2,
+        "effects": [
+          "schedule.nudge a -> window",
+          "schedule.nudge b -> window",
+          "emit meeting.arranged {by: listener}"
+        ],
+        "trace": {
+          "leaves": "a nudged flag on both schedules, and a small break in a routine someone else knows by heart",
+          "discoverable_by": [
+            "abdo",
+            "yusra",
+            "nabil"
+          ],
+          "discovery_rule": "a resident who knows the other's routine notices the hour is wrong and asks why"
+        }
+      },
+      {
+        "id": "iv_reveal",
+        "type": "reveal_clue",
+        "label": "Make it readable",
+        "target_kinds": [
+          "object"
+        ],
+        "legality": [
+          "player.observed(target)",
+          "target.reveals_facts or target.conceals_facts",
+          "reveal_plausible(target)"
+        ],
+        "failure_reasons": {
+          "unseen": "You have not seen it.",
+          "nothing_hidden": "There is nothing in it you could bring to the surface.",
+          "implausible": "Nothing you could do here would make that legible."
+        },
+        "cost_tokens": 1,
+        "effects": [
+          "obj.concealed -> revealed",
+          "belief route opened for the resident most likely to read it"
+        ],
+        "trace": {
+          "leaves": "nothing physical. This is the only intervention that leaves no trace, which is why it costs the same as one that does.",
+          "discoverable_by": [],
+          "discovery_rule": "never"
+        }
+      },
+      {
+        "id": "iv_plant",
+        "type": "plant_clue",
+        "label": "Leave something where it will be found",
+        "target_kinds": [
+          "space",
+          "catalogue_item"
+        ],
+        "legality": [
+          "player.observed(destination)",
+          "no_resident_present(destination)",
+          "catalogue.has(item)"
+        ],
+        "failure_reasons": {
+          "unseen_dest": "You have not seen that place.",
+          "witnessed": "Someone is standing there.",
+          "no_item": "You have nothing that would mean anything here."
+        },
+        "cost_tokens": 2,
+        "effects": [
+          "create object from catalogue at destination",
+          "emit object.appeared {by: listener}"
+        ],
+        "trace": {
+          "leaves": "a physical object with no provenance, in a building whose keyholder knows every object in it",
+          "discoverable_by": [
+            "abdo"
+          ],
+          "discovery_rule": "abdo notices anything in the hall he did not put there, within one of his rounds"
+        }
+      }
+    ],
+    "budget": {
+      "tokens_start": 3,
+      "token_on_confirmed_clue": 1,
+      "max_tokens": 6
+    },
+    "objectives": [
+      {
+        "id": "ob_private",
+        "text": "Get Mariam her letter without the neighborhood learning what is in it.",
+        "scores": [
+          "+op_letter_delivered",
+          "-op_truth_public",
+          "+op_mariam_tarek_axis:repaired",
+          "-op_blame_yusra"
+        ]
+      },
+      {
+        "id": "ob_find_out",
+        "text": "Find out what happened to the letter.",
+        "scores": [
+          "+op_truth_public",
+          "+op_sublease_known",
+          "+op_abdo_eyes_known"
+        ]
+      },
+      {
+        "id": "ob_quiet_meeting",
+        "text": "Keep tonight's meeting from turning into a fight.",
+        "scores": [
+          "+op_meeting_roof:approved",
+          "-op_blame_yusra",
+          "-op_sublease_known"
+        ]
+      },
+      {
+        "id": "ob_watch",
+        "text": "No objective. Watch and see.",
+        "scores": []
+      }
+    ],
+    "outcome_predicates": [
+      {
+        "id": "op_letter_delivered",
+        "expr": "mariam.held(obj_letter) or mariam.believes f_letter_content",
+        "scale": "bool",
+        "label": "Mariam got the letter"
+      },
+      {
+        "id": "op_letter_read_by",
+        "expr": "state.episode.letter_read_by",
+        "scale": "enum",
+        "values": [
+          "nobody",
+          "mariam",
+          "sami",
+          "rasha",
+          "yusra",
+          "nabil"
+        ],
+        "label": "Who read it"
+      },
+      {
+        "id": "op_truth_public",
+        "expr": "count(r in cast where belief(r, f_sami_took).confidence_milli >= 600)",
+        "scale": "count",
+        "label": "How many know who took it"
+      },
+      {
+        "id": "op_yusra_confessed",
+        "expr": "state.episode.yusra_confessed",
+        "scale": "bool",
+        "label": "Yusra admitted the letter was missing"
+      },
+      {
+        "id": "op_blame_yusra",
+        "expr": "state.episode.blame.yusra",
+        "scale": "bool",
+        "label": "The room blamed Yusra"
+      },
+      {
+        "id": "op_sublease_known",
+        "expr": "count(r in cast where belief(r, f_sublease).confidence_milli >= 600)",
+        "scale": "count",
+        "label": "How many know about the back room"
+      },
+      {
+        "id": "op_abdo_eyes_known",
+        "expr": "count(r in cast where belief(r, f_abdo_eyes).confidence_milli >= 600)",
+        "scale": "count",
+        "label": "How many know about Abdo's sight"
+      },
+      {
+        "id": "op_meeting_roof",
+        "expr": "state.episode.meeting.roof_vote",
+        "scale": "enum",
+        "values": [
+          "approved",
+          "deferred",
+          "collapsed"
+        ],
+        "label": "What happened to the roof"
+      },
+      {
+        "id": "op_mariam_tarek_axis",
+        "expr": "axis(mariam, tarek)",
+        "scale": "enum",
+        "values": [
+          "repaired",
+          "unchanged",
+          "worsened"
+        ],
+        "label": "Mariam and her brother"
+      },
+      {
+        "id": "op_rasha_nabil_axis",
+        "expr": "axis(rasha, nabil)",
+        "scale": "enum",
+        "values": [
+          "repaired",
+          "unchanged",
+          "worsened"
+        ],
+        "label": "Rasha and Nabil"
+      },
+      {
+        "id": "op_sami_nabil_axis",
+        "expr": "axis(sami, nabil)",
+        "scale": "enum",
+        "values": [
+          "repaired",
+          "unchanged",
+          "worsened"
+        ],
+        "label": "Sami and his uncle"
+      },
+      {
+        "id": "op_mariam_withdrew",
+        "expr": "state.episode.mariam_withdrew",
+        "scale": "bool",
+        "label": "Mariam stopped asking"
+      }
+    ],
+    "outcome_families": [
+      {
+        "id": "fam_someone_else_reads",
+        "name": "Someone else reads it",
+        "signature": "op_letter_delivered == false and op_letter_read_by != 'nobody'"
+      },
+      {
+        "id": "fam_nothing_happens",
+        "name": "Nothing happens",
+        "signature": "op_letter_delivered == false and op_letter_read_by == 'nobody' and op_mariam_withdrew == true",
+        "is_null_attractor": true
+      },
+      {
+        "id": "fam_late_arrival",
+        "name": "The letter arrives late",
+        "signature": "op_letter_delivered == true and op_truth_public <= 1"
+      },
+      {
+        "id": "fam_public_sorting",
+        "name": "The hall sorts itself out in public",
+        "signature": "op_truth_public >= 3"
+      }
+    ],
+    "initial_beliefs": [
+      {
+        "resident": "mariam",
+        "fact": "f_mariam_brother",
+        "value": true,
+        "confidence_milli": 1000,
+        "acquired_t": -4204800,
+        "source": "authored"
+      },
+      {
+        "resident": "mariam",
+        "fact": "f_hall_bill_paid",
+        "value": true,
+        "confidence_milli": 1000,
+        "acquired_t": -2628000,
+        "source": "authored"
+      },
+      {
+        "resident": "mariam",
+        "fact": "f_mariam_wrote_twice",
+        "value": true,
+        "confidence_milli": 1000,
+        "acquired_t": -1310400,
+        "source": "authored"
+      },
+      {
+        "resident": "mariam",
+        "fact": "f_letter_posted",
+        "value": true,
+        "confidence_milli": 500,
+        "acquired_t": -1440,
+        "source": "told:tarek:t-1440",
+        "evidence": [
+          "he said he would write"
+        ]
+      },
+      {
+        "resident": "mariam",
+        "fact": "f_yusra_lied",
+        "value": false,
+        "confidence_milli": 700,
+        "acquired_t": 0,
+        "source": "authored",
+        "distorted": true,
+        "evidence": [
+          "yusra has never once let her down"
+        ]
+      },
+      {
+        "resident": "yusra",
+        "fact": "f_letter_arrived",
+        "value": true,
+        "confidence_milli": 950,
+        "acquired_t": -880,
+        "source": "authored"
+      },
+      {
+        "resident": "yusra",
+        "fact": "f_letter_missing",
+        "value": false,
+        "confidence_milli": 900,
+        "acquired_t": 0,
+        "source": "authored",
+        "distorted": true,
+        "evidence": [
+          "she has not looked yet"
+        ]
+      },
+      {
+        "resident": "yusra",
+        "fact": "f_referral_lost",
+        "value": true,
+        "confidence_milli": 700,
+        "acquired_t": -129600,
+        "source": "inferred:wrong_slot"
+      },
+      {
+        "resident": "nabil",
+        "fact": "f_sublease",
+        "value": true,
+        "confidence_milli": 1000,
+        "acquired_t": -220000,
+        "source": "authored"
+      },
+      {
+        "resident": "nabil",
+        "fact": "f_supplier_debt",
+        "value": true,
+        "confidence_milli": 1000,
+        "acquired_t": -90000,
+        "source": "authored"
+      },
+      {
+        "resident": "nabil",
+        "fact": "f_nabil_debt",
+        "value": true,
+        "confidence_milli": 900,
+        "acquired_t": -1051200,
+        "source": "authored"
+      },
+      {
+        "resident": "nabil",
+        "fact": "f_tarek_share",
+        "value": false,
+        "confidence_milli": 800,
+        "acquired_t": -4204800,
+        "source": "authored",
+        "distorted": true,
+        "evidence": [
+          "he bought it on a handshake in 2019",
+          "there was a page, and he cannot find it"
+        ]
+      },
+      {
+        "resident": "nabil",
+        "fact": "f_letter_content",
+        "value": "a claim on the shop, from Tarek, timed for the meeting",
+        "confidence_milli": 600,
+        "acquired_t": 0,
+        "source": "inferred:why_now",
+        "distorted": true,
+        "evidence": [
+          "the name on the envelope",
+          "the meeting tonight"
+        ]
+      },
+      {
+        "resident": "sami",
+        "fact": "f_sublease",
+        "value": true,
+        "confidence_milli": 900,
+        "acquired_t": -200000,
+        "source": "witnessed:takes_the_rent"
+      },
+      {
+        "resident": "sami",
+        "fact": "f_mariam_brother",
+        "value": true,
+        "confidence_milli": 800,
+        "acquired_t": -4204800,
+        "source": "told:nabil"
+      },
+      {
+        "resident": "sami",
+        "fact": "f_sami_took",
+        "value": false,
+        "confidence_milli": 1000,
+        "acquired_t": 0,
+        "source": "authored",
+        "distorted": true,
+        "evidence": [
+          "he has not been to the hall yet"
+        ]
+      },
+      {
+        "resident": "abdo",
+        "fact": "f_abdo_eyes",
+        "value": true,
+        "confidence_milli": 1000,
+        "acquired_t": -63072000,
+        "source": "authored"
+      },
+      {
+        "resident": "abdo",
+        "fact": "f_mariam_brother",
+        "value": true,
+        "confidence_milli": 900,
+        "acquired_t": -4204800,
+        "source": "authored",
+        "evidence": [
+          "he taught both of them"
+        ]
+      },
+      {
+        "resident": "abdo",
+        "fact": "f_tray_important",
+        "value": false,
+        "confidence_milli": 700,
+        "acquired_t": -880,
+        "source": "authored",
+        "distorted": true,
+        "evidence": [
+          "he has seen the label a hundred times and never read it"
+        ]
+      },
+      {
+        "resident": "abdo",
+        "fact": "f_tray_moved",
+        "value": false,
+        "confidence_milli": 1000,
+        "acquired_t": 0,
+        "source": "authored",
+        "distorted": true,
+        "evidence": [
+          "he has not been back in the store room since"
+        ]
+      },
+      {
+        "resident": "hoda",
+        "fact": "f_abdo_eyes",
+        "value": true,
+        "confidence_milli": 950,
+        "acquired_t": -95040,
+        "source": "told:abdo:october"
+      },
+      {
+        "resident": "hoda",
+        "fact": "f_clinic_funding",
+        "value": true,
+        "confidence_milli": 1000,
+        "acquired_t": -200000,
+        "source": "authored"
+      },
+      {
+        "resident": "rasha",
+        "fact": "f_nabil_debt",
+        "value": true,
+        "confidence_milli": 950,
+        "acquired_t": -1051200,
+        "source": "witnessed:her_mothers_book"
+      },
+      {
+        "resident": "rasha",
+        "fact": "f_sublease",
+        "value": true,
+        "confidence_milli": 500,
+        "acquired_t": -30000,
+        "source": "inferred:same_man_twice_a_week"
+      },
+      {
+        "resident": "rasha",
+        "fact": "f_sami_took",
+        "value": false,
+        "confidence_milli": 400,
+        "acquired_t": 0,
+        "source": "authored",
+        "distorted": true,
+        "evidence": [
+          "she has no reason to think about the boy at all"
+        ]
+      },
+      {
+        "resident": "hoda",
+        "fact": "f_referral_cause",
+        "value": "Yusra lost it through carelessness",
+        "confidence_milli": 800,
+        "acquired_t": -129600,
+        "source": "inferred:the_referral_never_arrived",
+        "distorted": true,
+        "evidence": [
+          "it never reached the consulting room",
+          "the girl is twenty-three and runs four jobs at once"
+        ]
+      }
+    ],
+    "expectations": [
+      {
+        "id": "e_mariam_letter_by_nine",
+        "who": "mariam",
+        "what": "letter_arrives",
+        "subject": "obj_letter",
+        "by_t": 120,
+        "on_met": "object.taken",
+        "confidence": 700,
+        "source_event": null,
+        "_note": "She has been told the letter reached the hall and expects it in her hands by nine."
+      },
+      {
+        "id": "e_yusra_mariam_collects",
+        "who": "yusra",
+        "what": "mariam_collects",
+        "subject": null,
+        "by_t": 180,
+        "on_met": "resident.arrived",
+        "confidence": 600,
+        "source_event": null,
+        "_note": "Yusra signed for it and expects Mariam to come and collect, as she did last time."
+      },
+      {
+        "id": "e_abdo_tray_intact",
+        "who": "abdo",
+        "what": "tray_holds_letter",
+        "subject": "obj_letter",
+        "by_t": 150,
+        "on_met": "object.looked_at",
+        "confidence": 900,
+        "source_event": null,
+        "_note": "Abdo checks the tray on his round and expects to find it as he left it."
+      },
+      {
+        "id": "e_hoda_abdo_reports",
+        "who": "hoda",
+        "what": "abdo_reports_at_meeting",
+        "subject": null,
+        "by_t": 200,
+        "on_met": "conversation.held",
+        "confidence": 500,
+        "source_event": null,
+        "_note": "Hoda expects Abdo to bring the hall's business to the meeting, as he always does."
+      },
+      {
+        "id": "e_nabil_meeting_ontime",
+        "who": "nabil",
+        "what": "meeting_opens_on_time",
+        "subject": null,
+        "by_t": 210,
+        "on_met": "meeting.opened",
+        "confidence": 800,
+        "source_event": null,
+        "_note": "Nabil chairs the committee and expects the room to be open and full by half past ten."
+      },
+      {
+        "id": "e_sami_nobody_asks",
+        "who": "sami",
+        "what": "nobody_asks_about_tray",
+        "subject": null,
+        "by_t": 240,
+        "on_met": "conversation.asked",
+        "confidence": 400,
+        "source_event": null,
+        "_note": "Sami expects that if nobody mentions the tray he can get through the morning."
+      },
+      {
+        "id": "e_rasha_nabil_explains",
+        "who": "rasha",
+        "what": "nabil_explains_debt",
+        "subject": null,
+        "by_t": 300,
+        "on_met": "conversation.held",
+        "confidence": 300,
+        "source_event": null,
+        "_note": "Rasha expects Nabil to account for the money before the meeting closes."
+      }
+    ],
+    "_expectations_note": "Authored at episode start, so source_event is null and the failure edge points at the authored state, not at an event. by_t is minutes from the 07:00 clock_start, the same basis as clock_end_t; the content compiler multiplies by 60 for the integer-second clock. docs/07 D7."
+  }
+}

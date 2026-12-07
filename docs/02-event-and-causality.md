@@ -1,0 +1,323 @@
+# The event and causality record
+
+This is the object the investigation screen reads. It has to satisfy two readers at
+once: a player who wants to know why Mariam went to bed angry, and a system that needs
+to answer that question without guessing.
+
+The schema is `eventRecord` in `data/schema/echo.schema.json`. This document explains
+what each field is for, what is deliberately not in it, and how it stays small.
+
+## The one rule
+
+**The log is write-only from the simulation's point of view.**
+
+No rule, no decision, no memory retrieval may read the event log to decide anything. If
+something in the simulation reads the log, then compaction changes behaviour, replay
+stops being reproducible, and the counterfactual trick in `docs/03` breaks. The log is a
+record of the simulation, not part of it. This single rule is what makes everything
+else in this document safe.
+
+## What an event is
+
+An event is something that happened, at a time, to someone, in a place, because of
+something. Not a state, not a belief, not a feeling.
+
+The closed vocabulary for `type` at MVP, and nothing else:
+
+| Family | Types |
+|---|---|
+| movement | `resident.moved`, `resident.arrived`, `resident.left` |
+| objects | `object.moved`, `object.taken`, `object.placed`, `object.read`, `object.looked_at`, `object.missing`, `object.appeared`, `object.altered` |
+| speech | `conversation.held`, `conversation.asked`, `conversation.confession`, `conversation.accused` |
+| minds | `resident.decided`, `resident.recalled`, `belief.updated` |
+| spaces | `space.locked`, `space.unlocked`, `space.blocked` |
+| episodes | `meeting.opened`, `meeting.arranged`, `meeting.voted`, `episode.closed` |
+| player | `intervention.applied`, `intervention.rejected` |
+| housekeeping | `clock.advanced`, `log.compacted`, `log.span` |
+| added by docs/07 | `expectation.failed`, `interpretation.formed`, `relationship.changed` |
+
+Thirty-one types. If a designer needs a twenty-ninth, the honest question is whether
+it is a new kind of thing or a new *text* on an existing kind. Almost always it is the
+latter, and Appendix B says the latter does not get a type.
+
+The last row is the exception, and it earns its three types (docs/07 D7, D8). An absence
+is a kind of thing that happened and the episode's headline is one, so `expectation.failed`
+is a type. `interpretation.formed` is what a resident concluded, and it has to be its own
+node because the authored event network in `data/episodes/the_missing_letter.event_network.json`
+forbids any path from an event to `relationship.changed` that skips it. That rule is
+checked in CI by `data/validate_network.py`.
+
+## A real event, field by field
+
+The moment Sami takes the envelope, at 09:41, is the best example in the MVP because it
+has two parents, one belief-driven motive, and one witness.
+
+```
+{
+  "id": "ev:000412",
+  "t": 161, "seq": 7,
+  "type": "object.taken",
+  "actor": "sami", "target": null,
+  "objects": ["obj_letter"],
+  "spaces": ["hall_store"],
+  "mechanism": "rule_sami_takes_letter@v1",
+  "cause": {
+    "direct": [
+      {"event": "ev:000409", "kind": "enables"},
+      {"event": "ev:000411", "kind": "trigger"}
+    ],
+    "contributing": [
+      {"ref": "belief:sami:f_mariam_brother", "weight": 400, "note": "he knows the name on the envelope"},
+      {"ref": "rel:sami:nabil.affection_milli", "weight": 300},
+      {"ref": "state:space.hall_store.unlocked", "weight": 200},
+      {"ref": "rng:rule_sami_takes_letter", "weight": 100}
+    ],
+    "decision": "dec:0088",
+    "intervention": null
+  },
+  "inputs": {
+    "obj_letter.space": {"value": "hall_store", "from_event": "ev:000409"},
+    "space.hall_store.unlocked": {"value": true, "from_event": null},
+    "belief:sami:f_mariam_brother": {"value": true, "from_event": "ev:000177"}
+  },
+  "trace": "tr:000031",
+  "provenance": "observed",
+  "visibility": "public",
+  "knowledge_used": [
+    {"resident": "sami", "fact": "f_mariam_brother", "value": true,
+     "confidence_milli": 800, "source": "told:nabil", "stale": false}
+  ],
+  "effects": [
+    {"op": "move", "path": "obj_letter", "from": "hall_store", "to": "sami.inventory"},
+    {"op": "gain_belief", "path": "sami:f_sami_took", "to": true, "delta": 1000},
+    {"op": "encode_memory", "path": "sami", "delta": 900}
+  ],
+  "perceivers": [
+    {"resident": "rasha", "channel": "sight", "clarity_milli": 450,
+     "note": "from her window, across the yard, half asleep"}
+  ],
+  "notability": 820,
+  "text": "Sami took the envelope from the store-room shelf.",
+  "cites": [],
+  "pin_refs": 1,
+  "pinned_reason": "memory:sami:chunk_0044 cites this moment"
+}
+```
+
+Six things to notice in the record itself, because each is a design decision:
+
+- **`seq`** exists so two events in the same second have a stable order. Replay depends
+  on it; so does the tie-break in the clock, which is `(t, phase, priority, seq)` and
+  nothing else (docs/07 D1).
+- **`cause.direct`** holds only events without which this could not have happened at
+  that moment. `enables` means a standing condition was satisfied by that event;
+  `trigger` means it fired the rule. Two parents is normal and is the point.
+- **`cause.contributing`** is the probability budget, not a mechanism, and it is not a
+  causal edge either: a weight of 400 says the belief raised the chance, and only the
+  but-for replay can say whether removing it changes the outcome (docs/07 D8). The four weights
+  sum to 1000 because they are an authored share of the rule's own `p_permille`. The
+  screen shows them as sentences: "he knew the name", "he is fond of his uncle", "the
+  store room was open", "he happened to look".
+- **`knowledge_used`** is the snapshot of what the actor believed when it decided. It
+  is the field that lets the game answer the question players actually ask: how could
+  he possibly have known that. Note it records a *belief*, with its confidence and its
+  source, not a fact.
+- **`perceivers`** is written by the emitter from the space's `visible_from` list and
+  the witness's perception. It is what makes knowledge propagation derivable instead of
+  authored per event, and it is why Rasha's certainty about the hour is 450 and not
+  1000.
+- **`text`** is written at emission, in the past tense, with no interpretation. "Sami
+  took the envelope from the store-room shelf." Not "Sami stole the letter." The
+  interpretation lives in beliefs, where it can be wrong.
+
+Three more fields arrived with docs/07 D5, and each one closes a gap the six above leave:
+
+- **`mechanism`** is the rule that fired, with its content version. It used to live inside
+  `cause` as `rule`; it is promoted to the top level because two subsystems index it (the
+  debug view and the content lint that checks every mechanism has a render template) and
+  neither should have to walk into `cause` to find it. The version is load-bearing: a
+  rule's behaviour can change between content versions, and a chain from last week's build
+  should say which rule it meant.
+- **`inputs`** is every value the mechanism read, with the id of the event that supplied
+  it, or null for an authored constant. It overlaps `knowledge_used` deliberately, and the
+  two answer different questions: `knowledge_used` is what the *actor believed*, which is
+  what the dialogue lint reads to stop a resident mentioning something they never learned;
+  `inputs` is what the *mechanism read*, which is what a causal edge is built from. The two
+  sets are the same for a decision event and different for a rule that fires on world state
+  with no actor, such as a door locking.
+- **`trace`, `provenance`, `visibility`** decide who may know this happened. `provenance`
+  separates a world fact from a resident's interpretation from the player's act, so the
+  investigation screen hides and labels by filter instead of by convention. `visibility` is
+  `public`, `private` or `hidden`, and a player intervention is always `hidden` from
+  residents until a trace is found. `trace` names the perceivable evidence the event left,
+  or null. It is a reference and not a boolean, because the same trace can be found by
+  different residents at different times and each finding is its own event.
+
+Two retention fields sit on the record rather than in the log, because the thing that
+decides whether an event survives is a memory that cites it: **`cites`** lists the event
+ids a digest summarises, and **`pin_refs`** is a reference count. Non-zero means the event
+is never evicted; forgetting drops the count, and zero means evictable, not deleted.
+
+## How a cause is recorded, and why not afterwards
+
+The cause is written by the emitter, in the same call that emits the event, from
+values it already had in hand: the rule it was executing, the decision that produced
+it, the events it checked as preconditions, and the beliefs the actor used.
+
+It is never reconstructed afterwards by looking at the world. Reconstruction looks
+tempting and is always wrong: by the time you look, the world has moved, and you end
+up asserting that a thing happened because of a condition that only became true later.
+Every mystery game that has shipped with an incoherent explanation has shipped that
+bug.
+
+There are five kinds of edge, and the distinction is what makes a chain readable:
+
+| Kind | Meaning | Where it lives |
+|---|---|---|
+| `trigger` | this event fired the rule that produced that one | `cause.direct` |
+| `enables` | this event satisfied a standing precondition | `cause.direct` |
+| `precondition` | a condition that had to hold, not an event | `cause.direct` |
+| contributing factor | raised the probability, did not cause it | `cause.contributing` |
+| interpretation | what a resident *believes* happened | not here, see below |
+
+## What is deliberately not in the event
+
+Section 11 of the GDD asks the event record to contain character interpretation and
+player inference alongside the facts. That is the one place where following the
+document would break the thing the document is trying to protect, because it mixes
+three different epistemic statuses into one object and then asks the UI not to present
+uncertainty as truth.
+
+So there are three records, not one:
+
+- **`EventRecord`**: what happened. Objective, append-only, written by the emitter.
+- **`Belief`**: what one resident thinks happened, with a confidence and a source. It
+  may contradict an event, and often does.
+- **`PlayerHypothesis`**: what the player thinks, stored on the player's side only,
+  never read by the simulation.
+
+The investigation screen joins them at render time. That is what lets it show a
+confirmed fact and a character's assumption in the same timeline without lying about
+which is which, which is acceptance criterion 29's "distinguish confirmed facts from
+character assumptions" made structural rather than stylistic.
+
+## Bounding the log
+
+Section 22.5 forbids unbounded growth in event history. Section 11 wants every
+meaningful action recorded, and section 29 wants the chain inspectable. Those three are
+only compatible if compaction never breaks a chain and never changes behaviour.
+
+Four mechanisms, in order of how much they save.
+
+**Selective emission.** Most simulation work emits nothing. A resident working a shift
+emits one `resident.worked` per block, not per minute. Needs decay without emitting,
+because they are computed from time rather than mutated. A full fourteen-hour day in
+this episode produces roughly 1,400 events, not one per resident per minute.
+
+**Tiering by age.**
+
+| Tier | Age | What is kept |
+|---|---|---|
+| hot | under 24 sim-hours | the whole record |
+| warm | 1 to 7 sim-days | record minus `knowledge_used` and `contributing` |
+| cold | over 7 sim-days | id, t, type, actor, text, salience, edges only |
+
+**Pinning.** An event is pinned, and never compacted below tier hot, if any of these
+hold: it is referenced by an open clue, it sits on a chain the player has opened in the
+investigation screen, it supports a belief some resident still holds, it is an episode
+beat, or it was caused by an intervention. Pinning is recomputed on every compaction
+pass, so an event stops being pinned when the clue closes and the belief decays.
+
+**Span summarisation.** Cold events with salience below 500 are replaced by one
+`log.span` event covering a contiguous window in one space: time range, participants,
+count, the three highest-salience events by reference, and one written line. The span
+keeps its `cause.direct` pointing at whatever preceded it, and is itself a valid
+parent, so a chain running through a compacted stretch still resolves.
+
+**Tombstones.** Any event a surviving edge points at keeps a stub forever: id, time,
+type, actor, one-line text. About 120 bytes. Chains never dangle. A player following a
+thread four weeks back sees the shape of it and a line of text even where the detail is
+gone, which is also how memory works.
+
+**Budget and eviction.** Hard cap 20,000 retained records. Eviction order is unpinned
+first, then lowest salience, then oldest. This episode never approaches the cap in a
+single session; across a long sandbox session it evicts about 60 records per sim-day.
+
+**Determinism of compaction.** Compaction is a pure function of the log and the pin
+set, and it runs only at a tick boundary. Two runs of the same seed compact
+identically. That is only safe because of the write-only rule at the top.
+
+## What the investigation screen reads
+
+One query and one renderer. The query is `chain(event, back, depth)` plus the beliefs
+that point at any event in it. The renderer has three jobs: order, label, and separate
+what is known from what is believed.
+
+The chain below is what a player sees after tapping the moment the letter is found
+missing. Confirmed events are plain; a resident's belief is marked as theirs.
+
+```
+09:41  Sami took the envelope from the store-room shelf.          confirmed
+       because  he was in the store room for the ladder          ev:000411
+       because  he knew the name on it was Tarek Haddad           belief, Sami, 800
+       and      the store room was unlocked                       ev:000409
+       and      he is fond of his uncle                           42 of 100
+
+08:10  Yusra found the tray empty.                                confirmed
+       because  Abdo moved the tray into the cupboard             ev:000002
+       and      the floor was wet on Wednesday                    state
+
+Wednesday 18:40  Abdo moved the tray into the cupboard.           confirmed
+       because  the floor had been mopped                         state
+       and      he could not read the label on it                 belief, Abdo, 700
+
+09:41  Rasha saw a young man leave the yard, carrying something.  confirmed, unclear
+       her account of the hour                                    60 of 100
+```
+
+Two things make that legible rather than merely complete. Every line names the event,
+not the rule that produced it, and the confidence on a belief is shown as a fraction
+of 100 rather than a percentage, because a number a player can argue with reads as
+evidence and a percentage reads as a stat.
+
+## What the player never sees
+
+The rule id, the RNG stream, the decision trace, the contributing weights as numbers.
+Those exist for the debug tool in section 23 and for the tests. The investigation screen
+shows the four or five links with the highest salience and collapses the rest into a
+count, because a chain of nineteen links is a log and a chain of five is a story.
+
+## Settled with the three algorithm documents
+
+Three points the causality design raised, decided here because they change the record
+rather than the mechanism.
+
+**Digests cite what they summarise.** A span or digest record carries `cites`: the ids
+of the events it stands in for. Without it, provenance breaks exactly where the log
+becomes interesting, four links deep. A chain that walks into a span continues into the
+events it cites, so `q_chain` never terminates on a summary.
+
+**Pinned nodes have a ceiling.** A pin is a promise the record will survive, and
+promises multiply. The ceiling is 400 pinned nodes, roughly two per cent of the hot ring.
+When it is exceeded, the lowest-salience pinned node is released and a `log.evicted`
+event records it, so an over-pinned episode fails a test instead of quietly growing.
+
+**Pins are reference counts.** `pin_refs` is an integer. Two residents holding the same
+event, or one resident and one open clue, means two refs. One forgetting decrements.
+Only zero releases. A pin with a single owner is a bug waiting for a second reader.
+
+---
+
+## Amended by docs/07
+
+`docs/07-interface-divergences.md` compares this document with the three algorithm
+documents on `main` and decides each conflict. Four decisions change what this document
+says, and the body above is not yet rewritten to match:
+
+- the clock is **integer seconds**, not minutes, still event-stepped (D1);
+- goal scoring is the **multiplicative** form with MUST/WANT buckets, not additive terms (D3);
+- the event record's new fields are in the field-by-field section above (D5);
+- **absences are events**: an expectation that passes its deadline commits
+  `expectation_failed` (D7).
+
+`data/schema/echo.schema.json` already carries all of this. The prose here is the next edit.

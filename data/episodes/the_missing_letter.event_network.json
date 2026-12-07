@@ -1,0 +1,583 @@
+{
+  "_note": "The authored, static event network for this episode. Nodes are event TYPES; edges are which type may schedule or cause which, with the edge kinds the causal record may use. This is the upper bound on every explanation the episode can produce, and validate_network.py checks it in CI: the vocabulary, the endpoints, and the design rules that no path may skip. docs/07 D6.",
+  "_vocabulary": "docs/02 lists 28 event types at MVP. This network adds three, and the reason is the design rule it enforces: expectation.failed (an absence is a cause), interpretation.formed (what a resident concluded, which must sit between an event and a feeling), and relationship.changed. Thirty-one types.",
+  "schema_version": "1.0.0",
+  "kind": "event_network",
+  "episode": "the_missing_letter",
+  "nodes": [
+    {
+      "type": "belief.updated",
+      "phase": 0,
+      "priority": 50,
+      "notability_base": 40
+    },
+    {
+      "type": "clock.advanced",
+      "phase": 3,
+      "priority": 0,
+      "notability_base": 0
+    },
+    {
+      "type": "conversation.accused",
+      "phase": 2,
+      "priority": 70,
+      "notability_base": 140
+    },
+    {
+      "type": "conversation.asked",
+      "phase": 2,
+      "priority": 70,
+      "notability_base": 70
+    },
+    {
+      "type": "conversation.confession",
+      "phase": 2,
+      "priority": 70,
+      "notability_base": 150
+    },
+    {
+      "type": "conversation.held",
+      "phase": 2,
+      "priority": 70,
+      "notability_base": 90
+    },
+    {
+      "type": "episode.closed",
+      "phase": 3,
+      "priority": 90,
+      "notability_base": 255
+    },
+    {
+      "type": "expectation.failed",
+      "phase": 3,
+      "priority": 20,
+      "notability_base": 130
+    },
+    {
+      "type": "interpretation.formed",
+      "phase": 0,
+      "priority": 50,
+      "notability_base": 110
+    },
+    {
+      "type": "intervention.applied",
+      "phase": 2,
+      "priority": 10,
+      "notability_base": 200
+    },
+    {
+      "type": "intervention.rejected",
+      "phase": 2,
+      "priority": 10,
+      "notability_base": 120
+    },
+    {
+      "type": "log.compacted",
+      "phase": 3,
+      "priority": 0,
+      "notability_base": 0
+    },
+    {
+      "type": "log.span",
+      "phase": 3,
+      "priority": 0,
+      "notability_base": 0
+    },
+    {
+      "type": "meeting.arranged",
+      "phase": 2,
+      "priority": 80,
+      "notability_base": 90
+    },
+    {
+      "type": "meeting.opened",
+      "phase": 2,
+      "priority": 80,
+      "notability_base": 160
+    },
+    {
+      "type": "meeting.voted",
+      "phase": 2,
+      "priority": 80,
+      "notability_base": 130
+    },
+    {
+      "type": "object.altered",
+      "phase": 2,
+      "priority": 20,
+      "notability_base": 70
+    },
+    {
+      "type": "object.appeared",
+      "phase": 2,
+      "priority": 20,
+      "notability_base": 80
+    },
+    {
+      "type": "object.looked_at",
+      "phase": 2,
+      "priority": 20,
+      "notability_base": 25
+    },
+    {
+      "type": "object.missing",
+      "phase": 2,
+      "priority": 30,
+      "notability_base": 120
+    },
+    {
+      "type": "object.moved",
+      "phase": 2,
+      "priority": 20,
+      "notability_base": 60
+    },
+    {
+      "type": "object.placed",
+      "phase": 2,
+      "priority": 20,
+      "notability_base": 50
+    },
+    {
+      "type": "object.read",
+      "phase": 2,
+      "priority": 20,
+      "notability_base": 110
+    },
+    {
+      "type": "object.taken",
+      "phase": 2,
+      "priority": 20,
+      "notability_base": 90
+    },
+    {
+      "type": "relationship.changed",
+      "phase": 3,
+      "priority": 60,
+      "notability_base": 100
+    },
+    {
+      "type": "resident.arrived",
+      "phase": 2,
+      "priority": 20,
+      "notability_base": 30
+    },
+    {
+      "type": "resident.decided",
+      "phase": 1,
+      "priority": 10,
+      "notability_base": 20
+    },
+    {
+      "type": "resident.left",
+      "phase": 2,
+      "priority": 20,
+      "notability_base": 20
+    },
+    {
+      "type": "resident.moved",
+      "phase": 2,
+      "priority": 20,
+      "notability_base": 15
+    },
+    {
+      "type": "resident.recalled",
+      "phase": 0,
+      "priority": 50,
+      "notability_base": 30
+    },
+    {
+      "type": "space.blocked",
+      "phase": 2,
+      "priority": 40,
+      "notability_base": 50
+    },
+    {
+      "type": "space.locked",
+      "phase": 2,
+      "priority": 40,
+      "notability_base": 60
+    },
+    {
+      "type": "space.unlocked",
+      "phase": 2,
+      "priority": 40,
+      "notability_base": 50
+    }
+  ],
+  "edges": [
+    {
+      "from": "intervention.applied",
+      "to": "object.moved",
+      "kinds": [
+        "ENABLING"
+      ]
+    },
+    {
+      "from": "intervention.applied",
+      "to": "object.appeared",
+      "kinds": [
+        "ENABLING"
+      ]
+    },
+    {
+      "from": "intervention.applied",
+      "to": "object.altered",
+      "kinds": [
+        "ENABLING"
+      ]
+    },
+    {
+      "from": "intervention.applied",
+      "to": "resident.arrived",
+      "kinds": [
+        "ENABLING"
+      ]
+    },
+    {
+      "from": "intervention.applied",
+      "to": "meeting.arranged",
+      "kinds": [
+        "ENABLING"
+      ]
+    },
+    {
+      "from": "intervention.applied",
+      "to": "expectation.failed",
+      "kinds": [
+        "ENABLING"
+      ]
+    },
+    {
+      "from": "intervention.applied",
+      "to": "belief.updated",
+      "kinds": [
+        "ENABLING"
+      ]
+    },
+    {
+      "from": "resident.decided",
+      "to": "resident.moved",
+      "kinds": [
+        "DIRECT"
+      ]
+    },
+    {
+      "from": "resident.decided",
+      "to": "object.taken",
+      "kinds": [
+        "DIRECT"
+      ]
+    },
+    {
+      "from": "resident.decided",
+      "to": "object.placed",
+      "kinds": [
+        "DIRECT"
+      ]
+    },
+    {
+      "from": "resident.decided",
+      "to": "object.looked_at",
+      "kinds": [
+        "DIRECT"
+      ]
+    },
+    {
+      "from": "resident.decided",
+      "to": "object.read",
+      "kinds": [
+        "DIRECT"
+      ]
+    },
+    {
+      "from": "resident.decided",
+      "to": "conversation.held",
+      "kinds": [
+        "DIRECT"
+      ]
+    },
+    {
+      "from": "resident.decided",
+      "to": "conversation.asked",
+      "kinds": [
+        "DIRECT"
+      ]
+    },
+    {
+      "from": "resident.decided",
+      "to": "conversation.accused",
+      "kinds": [
+        "DIRECT"
+      ]
+    },
+    {
+      "from": "belief.updated",
+      "to": "resident.decided",
+      "kinds": [
+        "ENABLING"
+      ]
+    },
+    {
+      "from": "belief.updated",
+      "to": "interpretation.formed",
+      "kinds": [
+        "DIRECT"
+      ]
+    },
+    {
+      "from": "object.looked_at",
+      "to": "belief.updated",
+      "kinds": [
+        "DIRECT"
+      ]
+    },
+    {
+      "from": "object.read",
+      "to": "interpretation.formed",
+      "kinds": [
+        "DIRECT"
+      ]
+    },
+    {
+      "from": "object.taken",
+      "to": "belief.updated",
+      "kinds": [
+        "ENABLING"
+      ]
+    },
+    {
+      "from": "object.taken",
+      "to": "object.missing",
+      "kinds": [
+        "DIRECT",
+        "ENABLING"
+      ]
+    },
+    {
+      "from": "object.moved",
+      "to": "object.missing",
+      "kinds": [
+        "DIRECT",
+        "ENABLING"
+      ]
+    },
+    {
+      "from": "object.moved",
+      "to": "belief.updated",
+      "kinds": [
+        "ENABLING"
+      ]
+    },
+    {
+      "from": "object.appeared",
+      "to": "belief.updated",
+      "kinds": [
+        "ENABLING"
+      ]
+    },
+    {
+      "from": "object.altered",
+      "to": "belief.updated",
+      "kinds": [
+        "ENABLING"
+      ]
+    },
+    {
+      "from": "object.missing",
+      "to": "expectation.failed",
+      "kinds": [
+        "DIRECT",
+        "ENABLING"
+      ]
+    },
+    {
+      "from": "space.locked",
+      "to": "expectation.failed",
+      "kinds": [
+        "ENABLING"
+      ]
+    },
+    {
+      "from": "expectation.failed",
+      "to": "interpretation.formed",
+      "kinds": [
+        "DIRECT"
+      ]
+    },
+    {
+      "from": "expectation.failed",
+      "to": "episode.closed",
+      "kinds": [
+        "ENABLING"
+      ]
+    },
+    {
+      "from": "conversation.held",
+      "to": "interpretation.formed",
+      "kinds": [
+        "DIRECT"
+      ]
+    },
+    {
+      "from": "conversation.asked",
+      "to": "conversation.held",
+      "kinds": [
+        "ENABLING"
+      ]
+    },
+    {
+      "from": "conversation.held",
+      "to": "conversation.accused",
+      "kinds": [
+        "ENABLING"
+      ]
+    },
+    {
+      "from": "resident.arrived",
+      "to": "conversation.held",
+      "kinds": [
+        "ENABLING"
+      ]
+    },
+    {
+      "from": "interpretation.formed",
+      "to": "relationship.changed",
+      "kinds": [
+        "DIRECT"
+      ]
+    },
+    {
+      "from": "interpretation.formed",
+      "to": "conversation.accused",
+      "kinds": [
+        "ENABLING"
+      ]
+    },
+    {
+      "from": "interpretation.formed",
+      "to": "resident.decided",
+      "kinds": [
+        "ENABLING"
+      ]
+    },
+    {
+      "from": "meeting.arranged",
+      "to": "meeting.opened",
+      "kinds": [
+        "ENABLING"
+      ]
+    },
+    {
+      "from": "meeting.opened",
+      "to": "conversation.held",
+      "kinds": [
+        "ENABLING"
+      ]
+    },
+    {
+      "from": "meeting.opened",
+      "to": "conversation.accused",
+      "kinds": [
+        "ENABLING"
+      ]
+    },
+    {
+      "from": "meeting.opened",
+      "to": "episode.closed",
+      "kinds": [
+        "ENABLING"
+      ]
+    },
+    {
+      "from": "relationship.changed",
+      "to": "resident.decided",
+      "kinds": [
+        "ENABLING"
+      ]
+    },
+    {
+      "from": "resident.decided",
+      "to": "resident.left",
+      "kinds": [
+        "DIRECT"
+      ]
+    },
+    {
+      "from": "resident.recalled",
+      "to": "belief.updated",
+      "kinds": [
+        "ENABLING"
+      ]
+    },
+    {
+      "from": "conversation.held",
+      "to": "conversation.confession",
+      "kinds": [
+        "ENABLING"
+      ]
+    },
+    {
+      "from": "meeting.opened",
+      "to": "meeting.voted",
+      "kinds": [
+        "ENABLING"
+      ]
+    },
+    {
+      "from": "intervention.applied",
+      "to": "space.unlocked",
+      "kinds": [
+        "ENABLING"
+      ]
+    },
+    {
+      "from": "intervention.applied",
+      "to": "space.blocked",
+      "kinds": [
+        "ENABLING"
+      ]
+    }
+  ],
+  "rules": [
+    {
+      "id": "no_feeling_without_a_conclusion",
+      "statement": "A relationship changes because of what a resident concluded, never because of what happened.",
+      "from": "intervention.applied",
+      "to": "relationship.changed",
+      "via": "interpretation.formed"
+    },
+    {
+      "id": "no_feeling_without_a_conclusion_object",
+      "from": "object.moved",
+      "to": "relationship.changed",
+      "via": "interpretation.formed"
+    },
+    {
+      "id": "no_feeling_without_a_conclusion_taken",
+      "from": "object.taken",
+      "to": "relationship.changed",
+      "via": "interpretation.formed"
+    },
+    {
+      "id": "no_feeling_without_a_conclusion_talk",
+      "from": "conversation.held",
+      "to": "relationship.changed",
+      "via": "interpretation.formed"
+    },
+    {
+      "id": "no_feeling_without_a_conclusion_absence",
+      "from": "expectation.failed",
+      "to": "relationship.changed",
+      "via": "interpretation.formed"
+    },
+    {
+      "id": "an_episode_ends_in_a_room_or_in_a_giving_up",
+      "statement": "Nothing closes the episode except a meeting that happened or an expectation that failed.",
+      "to": "episode.closed",
+      "via_any": [
+        "meeting.opened",
+        "expectation.failed"
+      ]
+    }
+  ]
+}

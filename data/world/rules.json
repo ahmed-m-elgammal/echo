@@ -1,0 +1,256 @@
+{
+ "_note": "Nineteen authored rules carry the episode's causal spine. Every rule names the beat it exists for; a rule without authored_for is dead weight and should be deleted. p_permille below 1000 draws from the stream 'rule:<id>:<tick>' so replay is exact.",
+ "schema_version": "1.0.0",
+ "kind": "manifest",
+ "payload": [
+  {
+   "id": "rule_abdo_moves_tray",
+   "summary": "abdo moves the mail tray into the cupboard and forgets it",
+   "when": "t == -720 and abdo.space == 'hall_store' and state.weather.floor_wet",
+   "then": [
+    "emit object.moved {obj: obj_tray, to: obj_cupboard}",
+    "belief.gain abdo f_tray_moved 1000",
+    "memory.encode abdo salience 120"
+   ],
+   "p_permille": 1000,
+   "priority": 900,
+   "authored_for": "episode seed: the first link in the chain, before the player exists"
+  },
+  {
+   "id": "rule_yusra_tray_empty",
+   "summary": "yusra cannot find the letter she signed for",
+   "when": "yusra.space == 'hall_store' and not object_in(obj_letter, obj_tray)",
+   "then": [
+    "belief.gain yusra f_letter_missing 1000",
+    "need.delta yusra security -250",
+    "emit object.missing {obj: obj_letter}",
+    "queue 40 rule_yusra_phones_courier"
+   ],
+   "p_permille": 1000,
+   "priority": 800,
+   "authored_for": "opening incident, t=70"
+  },
+  {
+   "id": "rule_yusra_phones_courier",
+   "summary": "yusra phones the courier and is told it was signed for",
+   "when": "yusra.believes f_letter_missing and yusra.space == 'hall_main'",
+   "then": [
+    "belief.gain yusra f_letter_arrived 1000",
+    "need.delta yusra security -150",
+    "memory.encode yusra salience 700"
+   ],
+   "p_permille": 1000,
+   "priority": 700,
+   "authored_for": "the moment concealment becomes a choice"
+  },
+  {
+   "id": "rule_yusra_lies_to_mariam",
+   "summary": "yusra tells Mariam the post has not come",
+   "when": "yusra.space == mariam.space and yusra.believes f_letter_missing and yusra.conflict_avoid > 0",
+   "then": [
+    "belief.gain mariam f_yusra_lied 700",
+    "belief.gain yusra f_yusra_lied 1000",
+    "rel.delta yusra mariam trust -100",
+    "emit conversation.held {topic: the_post}"
+   ],
+   "p_permille": 700,
+   "priority": 750,
+   "authored_for": "the lie of omission that becomes the wound"
+  },
+  {
+   "id": "rule_sami_takes_letter",
+   "summary": "sami takes the envelope because of the name on it",
+   "when": "sami.space == 'hall_store' and object_visible(obj_letter) and sami.believes f_mariam_brother",
+   "then": [
+    "move obj_letter to sami.inventory",
+    "belief.gain sami f_sami_took 1000",
+    "emit object.taken {obj: obj_letter}",
+    "memory.encode sami salience 900"
+   ],
+   "p_permille": 1000,
+   "priority": 850,
+   "authored_for": "the ten-second bad decision"
+  },
+  {
+   "id": "rule_rasha_sees_sami",
+   "summary": "rasha sees a young man leave the hall yard with something flat",
+   "when": "sami.transition hall_yard->shop_front and rasha.space == 'rasha_flat' and rasha.awake",
+   "then": [
+    "belief.gain rasha f_rasha_saw 700",
+    "memory.encode rasha salience 600"
+   ],
+   "p_permille": 1000,
+   "priority": 600,
+   "authored_for": "the witness who is not sure of the hour"
+  },
+  {
+   "id": "rule_rasha_mentions_it",
+   "summary": "rasha mentions the boy from the shop coming out of the hall",
+   "when": "rasha.space == 'shop_front' and nabil.space == 'shop_front' and rasha.believes f_rasha_saw",
+   "then": [
+    "belief.gain nabil f_rasha_saw 600",
+    "need.delta nabil security -200",
+    "emit conversation.held {topic: the_hall}"
+   ],
+   "p_permille": 900,
+   "priority": 700,
+   "authored_for": "the rumor that points at the wrong thing"
+  },
+  {
+   "id": "rule_nabil_confronts_sami",
+   "summary": "nabil asks sami what he was doing in the hall",
+   "when": "nabil.believes f_rasha_saw and nabil.security < 350 and nabil.space == sami.space",
+   "then": [
+    "emit conversation.asked {topic: the_hall}",
+    "rel.delta nabil sami trust -150",
+    "need.delta sami security -250"
+   ],
+   "p_permille": 900,
+   "priority": 800,
+   "authored_for": "the confrontation that makes the boy lie"
+  },
+  {
+   "id": "rule_sami_hides_letter",
+   "summary": "sami moves the envelope from the ledger to the crates",
+   "when": "sami.was_asked_about_the_hall and sami.believes f_sami_took",
+   "then": [
+    "move obj_letter to shop_back {container: crates}",
+    "memory.encode sami salience 800",
+    "need.delta sami security -100"
+   ],
+   "p_permille": 1000,
+   "priority": 750,
+   "authored_for": "the second displacement, worse than the first"
+  },
+  {
+   "id": "rule_abdo_remembers_tray",
+   "summary": "abdo remembers moving the tray",
+   "when": "abdo.space == 'hall_store' and abdo.believes f_tray_important",
+   "then": [
+    "belief.gain abdo f_tray_moved 900",
+    "emit resident.recalled {resident: abdo, what: the_tray}",
+    "memory.retrieve abdo tags [tray, store_room]"
+   ],
+   "p_permille": 1000,
+   "priority": 850,
+   "authored_for": "ACT-R earning its keep: a belief unlocks a memory"
+  },
+  {
+   "id": "rule_abdo_says_he_moved_it",
+   "summary": "abdo says he moved the tray on Wednesday",
+   "when": "abdo.believes f_tray_moved and abdo.was_asked",
+   "then": [
+    "belief.gain asker f_tray_moved 900",
+    "need.delta abdo esteem -100",
+    "rel.delta abdo asker trust +100"
+   ],
+   "p_permille": 1000,
+   "priority": 800,
+   "authored_for": "the one honest answer in the episode"
+  },
+  {
+   "id": "rule_hoda_keeps_confidence",
+   "summary": "hoda says nothing about abdo's eyes",
+   "when": "hoda.believes f_abdo_eyes and abdo.under_blame == false",
+   "then": [
+    "memory.encode hoda salience 400"
+   ],
+   "p_permille": 1000,
+   "priority": 500,
+   "authored_for": "privacy as an active choice, not an absence"
+  },
+  {
+   "id": "rule_hoda_breaks_confidence",
+   "summary": "hoda tells the room what she knows about abdo's sight",
+   "when": "hoda.believes f_abdo_eyes and abdo.under_blame == true and hoda.esteem > 200",
+   "then": [
+    "belief.gain room f_abdo_eyes 850",
+    "rel.delta abdo hoda trust -300",
+    "need.delta abdo esteem -400"
+   ],
+   "p_permille": 800,
+   "priority": 900,
+   "authored_for": "the second secret, spent to save an old man"
+  },
+  {
+   "id": "rule_mariam_reads_letter",
+   "summary": "mariam reads the letter",
+   "when": "mariam.holds obj_letter and mariam.space.private",
+   "then": [
+    "belief.gain mariam f_letter_content 950",
+    "belief.gain mariam f_tarek_share 900",
+    "need.delta mariam security +400",
+    "need.delta mariam esteem +100",
+    "emit object.read {obj: obj_letter, by: mariam}"
+   ],
+   "p_permille": 1000,
+   "priority": 950,
+   "authored_for": "the outcome the player is probably aiming at"
+  },
+  {
+   "id": "rule_mariam_withdraws",
+   "summary": "mariam decides the letter is not coming and stops asking",
+   "when": "t >= 690 and not mariam.believes f_letter_content",
+   "then": [
+    "need.delta mariam security -300",
+    "need.delta mariam belonging -200",
+    "state.episode.mariam_withdrew = true"
+   ],
+   "p_permille": 1000,
+   "priority": 700,
+   "authored_for": "the null attractor's second half"
+  },
+  {
+   "id": "rule_rasha_reads_letter",
+   "summary": "rasha opens the envelope she finds behind the crates",
+   "when": "rasha.space == 'shop_back' and object_visible(obj_letter) and rasha.believes f_sami_took == false",
+   "then": [
+    "belief.gain rasha f_letter_content 900",
+    "belief.gain rasha f_tarek_share 850",
+    "emit object.read {obj: obj_letter, by: rasha}",
+    "state.episode.letter_read_by = 'rasha'"
+   ],
+   "p_permille": 800,
+   "priority": 900,
+   "authored_for": "the third outcome family's door"
+  },
+  {
+   "id": "rule_meeting_opens",
+   "summary": "the meeting opens",
+   "when": "t == 720",
+   "then": [
+    "state.episode.meeting.open = true",
+    "emit meeting.opened {space: hall_main}"
+   ],
+   "p_permille": 1000,
+   "priority": 1000,
+   "authored_for": "the deadline the whole day runs toward"
+  },
+  {
+   "id": "rule_roof_vote",
+   "summary": "the roof quote is voted on",
+   "when": "t == 780 and state.episode.meeting.open",
+   "then": [
+    "state.episode.meeting.roof_vote = 'approved' if obj_roof_quote in hall_main and yusra.esteem > 300 else 'deferred'",
+    "emit meeting.voted {item: roof}"
+   ],
+   "p_permille": 1000,
+   "priority": 950,
+   "authored_for": "the thing Yusra has been afraid of losing all day"
+  },
+  {
+   "id": "rule_blame_lands_on_yusra",
+   "summary": "the room works out who signed for the letter",
+   "when": "state.episode.meeting.open and state.episode.letter_missing_public and not yusra.confessed",
+   "then": [
+    "state.episode.blame.yusra = true",
+    "need.delta yusra esteem -350",
+    "rel.delta yusra room trust -200",
+    "emit conversation.accused {target: yusra}"
+   ],
+   "p_permille": 1000,
+   "priority": 900,
+   "authored_for": "blame without proof, which is how it actually happens"
+  }
+ ]
+}

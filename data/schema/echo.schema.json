@@ -1,0 +1,1904 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://echo.game/schema/echo.schema.json",
+  "title": "Echo Worlds world data",
+  "description": "Single source of truth for authored world data and for the runtime records the headless simulation emits. Keys beginning with an underscore are notes for humans and are ignored by loaders.",
+  "version": "1.0.0",
+  "conventions": {
+    "time": "t = integer minutes since episode clock start. No wall clock, no floats, no timezones inside the simulation.",
+    "scaled": "Every continuous quantity is an integer in thousandths. 1000 == 1.0. Fields end in _milli.",
+    "probability": "Probabilities are integer per-mille, 0..1000. Fields end in _permille.",
+    "salience": "Integer 0..1000. Drives memory encoding and log retention.",
+    "ids": "snake_case, stable across saves, never reused. Referenced by id, never embedded.",
+    "randomness": "Never a global RNG. Named streams: hash(seed, stream_key) where stream_key is '<purpose>:<entity_id>'."
+  },
+  "type": "object",
+  "required": [
+    "schema_version",
+    "kind",
+    "payload"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "kind": {
+      "enum": [
+        "trait",
+        "need",
+        "goal",
+        "resident",
+        "relationship",
+        "location",
+        "object",
+        "schedule",
+        "fact",
+        "action",
+        "rule",
+        "intervention",
+        "episode",
+        "manifest"
+      ]
+    },
+    "payload": {}
+  },
+  "patternProperties": {
+    "^_": {}
+  },
+  "$defs": {
+    "Id": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]*$"
+    },
+    "trait": {
+      "type": "object",
+      "required": [
+        "id",
+        "name",
+        "modifiers",
+        "readable_in_play"
+      ],
+      "additionalProperties": false,
+      "patternProperties": {
+        "^_": {}
+      },
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/Id"
+        },
+        "name": {
+          "type": "string"
+        },
+        "modifiers": {
+          "description": "Every trait must move at least one decision modifier or it is decoration and Appendix B forbids it. Values are integer offsets applied to the derived modifier vector; range -300..300 each.",
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "deliberation": {
+              "type": "integer"
+            },
+            "credulity": {
+              "type": "integer"
+            },
+            "conflict_avoid": {
+              "type": "integer"
+            },
+            "detail_attention": {
+              "type": "integer"
+            },
+            "loyalty": {
+              "type": "integer"
+            },
+            "risk_tolerance": {
+              "type": "integer"
+            },
+            "disclosure": {
+              "type": "integer"
+            },
+            "blame_external": {
+              "type": "integer"
+            },
+            "helping": {
+              "type": "integer"
+            },
+            "perception": {
+              "type": "integer"
+            },
+            "routine_rigidity": {
+              "type": "integer"
+            },
+            "esteem_weight": {
+              "type": "integer"
+            }
+          }
+        },
+        "readable_in_play": {
+          "type": "string",
+          "description": "One clause a player could actually observe, used by the profile screen instead of the trait name."
+        },
+        "evidence": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Authored behaviours that show the trait."
+        }
+      }
+    },
+    "need": {
+      "type": "object",
+      "required": [
+        "id",
+        "name",
+        "kind",
+        "baseline_milli",
+        "urgent_below_milli"
+      ],
+      "additionalProperties": false,
+      "patternProperties": {
+        "^_": {}
+      },
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/Id"
+        },
+        "name": {
+          "type": "string"
+        },
+        "kind": {
+          "enum": [
+            "clock",
+            "event"
+          ],
+          "description": "clock = decays continuously and is computed lazily from last_update_t; event = moves only when an event writes it, drifting toward baseline otherwise."
+        },
+        "decay_per_hour_milli": {
+          "type": "integer",
+          "description": "clock needs only. 0 for event needs."
+        },
+        "baseline_milli": {
+          "type": "integer"
+        },
+        "urgent_below_milli": {
+          "type": "integer"
+        },
+        "satisfied_by": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "activity ids that raise it"
+        },
+        "goal_weight": {
+          "type": "integer",
+          "description": "how strongly an urgent value pushes goal utility"
+        }
+      }
+    },
+    "goal": {
+      "type": "object",
+      "required": [
+        "id",
+        "owner",
+        "summary",
+        "satisfied_when"
+      ],
+      "additionalProperties": false,
+      "patternProperties": {
+        "^_": {}
+      },
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/Id"
+        },
+        "owner": {
+          "$ref": "#/$defs/Id"
+        },
+        "summary": {
+          "type": "string"
+        },
+        "satisfied_when": {
+          "type": "string",
+          "description": "Predicate in the rule DSL, e.g. state.resident.mariam.has_fact.f_letter_content == true"
+        },
+        "abandon_when": {
+          "type": "string"
+        },
+        "utility": {
+          "description": "DEPRECATED by docs/07 D3. Additive integer terms, kept only so older content loads. New content uses considerations[].",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "term",
+              "weight"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "term": {
+                "type": "string",
+                "description": "need.<id>.deficit | trait.<modifier> | rel.<other>.<field> | belief.<fact_id>.confidence | time.<window>"
+              },
+              "weight": {
+                "type": "integer"
+              }
+            }
+          }
+        },
+        "plan_ref": {
+          "type": "string",
+          "description": "Named plan template the GOAP layer expands. Absent = goal is a passive pressure only."
+        },
+        "bucket": {
+          "enum": [
+            "must",
+            "want"
+          ],
+          "description": "MUST goals displace WANT goals entirely. docs/07 D3"
+        },
+        "considerations": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/consideration"
+          },
+          "description": "multiplicative scoring axes. Supersedes utility; docs/07 D3"
+        },
+        "abandon_confidence": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000,
+          "description": "give up when the confidence axis falls below this"
+        },
+        "cooldown_t": {
+          "type": "integer",
+          "description": "minutes before a failed goal may be retried"
+        }
+      },
+      "anyOf": [
+        {
+          "required": [
+            "considerations"
+          ]
+        },
+        {
+          "required": [
+            "utility"
+          ]
+        }
+      ]
+    },
+    "resident": {
+      "type": "object",
+      "required": [
+        "id",
+        "name",
+        "age",
+        "role",
+        "home_space",
+        "history",
+        "traits",
+        "needs",
+        "goals",
+        "perception",
+        "speech",
+        "if_untouched"
+      ],
+      "additionalProperties": false,
+      "patternProperties": {
+        "^_": {}
+      },
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/Id"
+        },
+        "name": {
+          "type": "string"
+        },
+        "age": {
+          "type": "integer"
+        },
+        "pronouns": {
+          "type": "string"
+        },
+        "role": {
+          "type": "string"
+        },
+        "home_space": {
+          "$ref": "#/$defs/Id"
+        },
+        "portrait_id": {
+          "type": "string"
+        },
+        "history": {
+          "type": "string",
+          "description": "Authored past the simulation never generates. This is what stops traits from producing permuted clones."
+        },
+        "traits": {
+          "type": "array",
+          "minItems": 3,
+          "maxItems": 4,
+          "items": {
+            "$ref": "#/$defs/Id"
+          }
+        },
+        "needs": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "integer"
+          },
+          "description": "need_id -> starting value_milli"
+        },
+        "goals": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 3,
+          "items": {
+            "$ref": "#/$defs/Id"
+          }
+        },
+        "perception": {
+          "type": "object",
+          "required": [
+            "acuity_permille",
+            "notices",
+            "misses"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "acuity_permille": {
+              "type": "integer"
+            },
+            "notices": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "misses": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "speech": {
+          "type": "object",
+          "required": [
+            "register"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "register": {
+              "type": "string"
+            },
+            "tells": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "secrets": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "id",
+              "text",
+              "known_by"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "$ref": "#/$defs/Id"
+              },
+              "text": {
+                "type": "string"
+              },
+              "reveals_fact": {
+                "$ref": "#/$defs/Id"
+              },
+              "known_by": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/Id"
+                }
+              },
+              "pressure_to_tell": {
+                "type": "integer",
+                "description": "0..1000; how close the resident is to volunteering it when a goal is blocked"
+              }
+            }
+          }
+        },
+        "boundaries": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "if_untouched": {
+          "type": "string",
+          "description": "The no-intervention trajectory in one sentence. Used as the episode's null attractor."
+        }
+      }
+    },
+    "relationship": {
+      "type": "object",
+      "required": [
+        "from",
+        "to",
+        "trust_milli",
+        "affection_milli",
+        "resentment_milli",
+        "respect_milli"
+      ],
+      "additionalProperties": false,
+      "patternProperties": {
+        "^_": {}
+      },
+      "properties": {
+        "from": {
+          "$ref": "#/$defs/Id"
+        },
+        "to": {
+          "$ref": "#/$defs/Id"
+        },
+        "trust_milli": {
+          "type": "integer",
+          "minimum": -1000,
+          "maximum": 1000
+        },
+        "affection_milli": {
+          "type": "integer",
+          "minimum": -1000,
+          "maximum": 1000
+        },
+        "resentment_milli": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000
+        },
+        "respect_milli": {
+          "type": "integer",
+          "minimum": -1000,
+          "maximum": 1000
+        },
+        "history": {
+          "type": "array",
+          "maxItems": 6,
+          "items": {
+            "type": "object",
+            "required": [
+              "t",
+              "what",
+              "delta_trust"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "t": {
+                "type": "integer"
+              },
+              "what": {
+                "type": "string"
+              },
+              "delta_trust": {
+                "type": "integer"
+              },
+              "event": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      }
+    },
+    "location": {
+      "type": "object",
+      "required": [
+        "id",
+        "name",
+        "purpose",
+        "spaces",
+        "social_meaning"
+      ],
+      "additionalProperties": false,
+      "patternProperties": {
+        "^_": {}
+      },
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/Id"
+        },
+        "name": {
+          "type": "string"
+        },
+        "purpose": {
+          "type": "string"
+        },
+        "social_meaning": {
+          "type": "string",
+          "description": "What being seen here means. Drives intervention traces and reputation."
+        },
+        "ambience": {
+          "type": "string"
+        },
+        "spaces": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/Id"
+          }
+        },
+        "adjacent": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Id"
+          },
+          "description": "location ids reachable without crossing the street"
+        }
+      }
+    },
+    "space": {
+      "type": "object",
+      "required": [
+        "id",
+        "location",
+        "name",
+        "private",
+        "locked_by"
+      ],
+      "additionalProperties": false,
+      "patternProperties": {
+        "^_": {}
+      },
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/Id"
+        },
+        "location": {
+          "$ref": "#/$defs/Id"
+        },
+        "name": {
+          "type": "string"
+        },
+        "private": {
+          "type": "boolean",
+          "description": "true = entry needs a reason; being found here is itself an event."
+        },
+        "locked_by": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "object id of the key, or null if open"
+        },
+        "visible_from": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Id"
+          },
+          "description": "spaces from which activity here is perceivable"
+        },
+        "capacity": {
+          "type": "integer"
+        }
+      }
+    },
+    "object": {
+      "type": "object",
+      "required": [
+        "id",
+        "name",
+        "kind",
+        "space",
+        "portable"
+      ],
+      "additionalProperties": false,
+      "patternProperties": {
+        "^_": {}
+      },
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/Id"
+        },
+        "name": {
+          "type": "string"
+        },
+        "kind": {
+          "enum": [
+            "document",
+            "tool",
+            "furniture",
+            "key",
+            "sign",
+            "container",
+            "keepsake"
+          ]
+        },
+        "space": {
+          "$ref": "#/$defs/Id"
+        },
+        "container": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "object id this object sits inside"
+        },
+        "portable": {
+          "type": "boolean"
+        },
+        "readable": {
+          "type": "boolean",
+          "description": "true = a resident can extract facts from it, and alter_message can target it"
+        },
+        "owner": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "reveals_facts": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Id"
+          },
+          "description": "facts a resident gains by reading it"
+        },
+        "conceals_facts": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Id"
+          },
+          "description": "facts readable only once the object is examined, not merely seen"
+        },
+        "versions": {
+          "type": "array",
+          "description": "Authored variants for alter_message. Version 0 is canonical. Each later version records what it changes, so an intervention is a version bump, never a rewrite.",
+          "items": {
+            "type": "object",
+            "required": [
+              "v",
+              "text"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "v": {
+                "type": "integer"
+              },
+              "text": {
+                "type": "string"
+              },
+              "replaces_fact": {
+                "$ref": "#/$defs/Id"
+              },
+              "with_fact": {
+                "$ref": "#/$defs/Id"
+              }
+            }
+          }
+        },
+        "notes": {
+          "type": "string"
+        }
+      }
+    },
+    "scheduleBlock": {
+      "type": "object",
+      "required": [
+        "from",
+        "to",
+        "space",
+        "activity",
+        "flex_minutes",
+        "interruptible"
+      ],
+      "additionalProperties": false,
+      "patternProperties": {
+        "^_": {}
+      },
+      "properties": {
+        "from": {
+          "type": "integer",
+          "description": "minutes since clock start"
+        },
+        "to": {
+          "type": "integer"
+        },
+        "space": {
+          "$ref": "#/$defs/Id"
+        },
+        "activity": {
+          "type": "string"
+        },
+        "with": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "resident id, if the block is a standing appointment"
+        },
+        "flex_minutes": {
+          "type": "integer",
+          "description": "how far the block can slide when create_meeting nudges it"
+        },
+        "interruptible": {
+          "type": "boolean"
+        },
+        "needs_served": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Id"
+          }
+        }
+      }
+    },
+    "schedule": {
+      "type": "object",
+      "required": [
+        "resident",
+        "day",
+        "blocks"
+      ],
+      "additionalProperties": false,
+      "patternProperties": {
+        "^_": {}
+      },
+      "properties": {
+        "resident": {
+          "$ref": "#/$defs/Id"
+        },
+        "day": {
+          "type": "string"
+        },
+        "blocks": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/scheduleBlock"
+          }
+        }
+      }
+    },
+    "fact": {
+      "type": "object",
+      "required": [
+        "id",
+        "about",
+        "claim",
+        "value",
+        "is_true"
+      ],
+      "additionalProperties": false,
+      "patternProperties": {
+        "^_": {}
+      },
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/Id"
+        },
+        "about": {
+          "type": "string",
+          "description": "what the fact is about: a resident, object, space, or the episode"
+        },
+        "claim": {
+          "type": "string",
+          "description": "human sentence, the ground truth in words"
+        },
+        "value": {
+          "type": [
+            "boolean",
+            "string",
+            "integer",
+            "number"
+          ],
+          "description": "canonical value. Beliefs may hold a different value for the same fact id; that is what a wrong belief is."
+        },
+        "is_true": {
+          "type": "boolean",
+          "description": "always true for authored facts; kept so the log can distinguish fact from claim"
+        },
+        "learnable_by": {
+          "type": "array",
+          "description": "How each resident could come to know it. Absence = nobody can.",
+          "items": {
+            "type": "object",
+            "required": [
+              "resident",
+              "channel"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "resident": {
+                "$ref": "#/$defs/Id"
+              },
+              "channel": {
+                "enum": [
+                  "witnessed",
+                  "read",
+                  "told",
+                  "inferred",
+                  "authored"
+                ]
+              },
+              "via": {
+                "type": "string"
+              },
+              "from": {
+                "$ref": "#/$defs/Id"
+              },
+              "confidence_milli": {
+                "type": "integer"
+              }
+            }
+          }
+        },
+        "importance": {
+          "type": "integer",
+          "description": "0..1000. High importance facts stay in memory longer and pin their source events."
+        }
+      }
+    },
+    "belief": {
+      "type": "object",
+      "required": [
+        "resident",
+        "fact",
+        "value",
+        "confidence_milli",
+        "acquired_t"
+      ],
+      "additionalProperties": false,
+      "patternProperties": {
+        "^_": {}
+      },
+      "properties": {
+        "resident": {
+          "$ref": "#/$defs/Id"
+        },
+        "fact": {
+          "$ref": "#/$defs/Id"
+        },
+        "value": {},
+        "confidence_milli": {
+          "type": "integer"
+        },
+        "acquired_t": {
+          "type": "integer"
+        },
+        "source": {
+          "type": "string",
+          "description": "event:<id> | told:<resident>:<event> | inferred:<rule> | authored"
+        },
+        "evidence": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "distorted": {
+          "type": "boolean"
+        }
+      }
+    },
+    "memory": {
+      "type": "object",
+      "required": [
+        "resident",
+        "event",
+        "encoded_t",
+        "salience"
+      ],
+      "additionalProperties": false,
+      "patternProperties": {
+        "^_": {}
+      },
+      "properties": {
+        "resident": {
+          "$ref": "#/$defs/Id"
+        },
+        "event": {
+          "type": "string"
+        },
+        "encoded_t": {
+          "type": "integer"
+        },
+        "salience": {
+          "type": "integer"
+        },
+        "tags": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "retrievals": {
+          "type": "integer"
+        },
+        "last_retrieved_t": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "distortion": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "authored misremembering, applied at encode time, never invented at retrieval"
+        }
+      }
+    },
+    "action": {
+      "type": "object",
+      "required": [
+        "id",
+        "actor_requires",
+        "preconditions",
+        "effects",
+        "duration_minutes"
+      ],
+      "additionalProperties": false,
+      "patternProperties": {
+        "^_": {}
+      },
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/Id"
+        },
+        "summary": {
+          "type": "string"
+        },
+        "actor_requires": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "preconditions": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "rule DSL predicates over world state"
+        },
+        "effects": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "duration_minutes": {
+          "type": "integer"
+        },
+        "emits": {
+          "type": "string",
+          "description": "event type emitted on completion"
+        },
+        "requires_knowledge": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Id"
+          },
+          "description": "facts the actor must believe for this action to be considered at all"
+        }
+      }
+    },
+    "rule": {
+      "type": "object",
+      "required": [
+        "id",
+        "when",
+        "then",
+        "p_permille"
+      ],
+      "additionalProperties": false,
+      "patternProperties": {
+        "^_": {}
+      },
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/Id"
+        },
+        "summary": {
+          "type": "string"
+        },
+        "when": {
+          "type": "string",
+          "description": "predicate over world state and the triggering event"
+        },
+        "then": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "effect ops: emit, belief.gain, belief.revise, rel.delta, need.delta, memory.encode, schedule.nudge"
+        },
+        "p_permille": {
+          "type": "integer",
+          "description": "1000 = deterministic. Below 1000 the rule draws from a named stream so replay is exact."
+        },
+        "priority": {
+          "type": "integer",
+          "description": "higher wins when two rules write the same field in the same tick"
+        },
+        "authored_for": {
+          "type": "string",
+          "description": "which episode beat or system this rule exists for. Rules with no owner are dead weight."
+        }
+      }
+    },
+    "intervention": {
+      "type": "object",
+      "required": [
+        "id",
+        "type",
+        "label",
+        "target_kinds",
+        "legality",
+        "cost_tokens",
+        "effects",
+        "trace"
+      ],
+      "additionalProperties": false,
+      "patternProperties": {
+        "^_": {}
+      },
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/Id"
+        },
+        "type": {
+          "enum": [
+            "move_object",
+            "alter_message",
+            "create_meeting",
+            "reveal_clue",
+            "plant_clue"
+          ]
+        },
+        "label": {
+          "type": "string",
+          "description": "the words the player reads"
+        },
+        "target_kinds": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "legality": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "predicates that must all hold. Each has a player-facing failure reason code."
+        },
+        "failure_reasons": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "reason_code -> sentence shown when that predicate fails"
+        },
+        "cost_tokens": {
+          "type": "integer"
+        },
+        "effects": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "trace": {
+          "type": "object",
+          "required": [
+            "leaves",
+            "discoverable_by"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "leaves": {
+              "type": "string",
+              "description": "what physical or informational residue the intervention creates"
+            },
+            "discoverable_by": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/Id"
+              }
+            },
+            "discovery_rule": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+    "episodeBeat": {
+      "type": "object",
+      "required": [
+        "id",
+        "at_t",
+        "kind",
+        "text"
+      ],
+      "additionalProperties": false,
+      "patternProperties": {
+        "^_": {}
+      },
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/Id"
+        },
+        "at_t": {
+          "type": "integer"
+        },
+        "kind": {
+          "enum": [
+            "opening",
+            "incident",
+            "window",
+            "escalation",
+            "deadline",
+            "close"
+          ]
+        },
+        "text": {
+          "type": "string"
+        },
+        "guard": {
+          "type": "string",
+          "description": "optional predicate; beat only fires if true"
+        },
+        "opens_window": {
+          "type": "string"
+        }
+      }
+    },
+    "clue": {
+      "type": "object",
+      "required": [
+        "id",
+        "fact",
+        "where",
+        "how_found",
+        "text"
+      ],
+      "additionalProperties": false,
+      "patternProperties": {
+        "^_": {}
+      },
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/Id"
+        },
+        "fact": {
+          "$ref": "#/$defs/Id"
+        },
+        "where": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Id"
+          }
+        },
+        "how_found": {
+          "enum": [
+            "look",
+            "read",
+            "ask",
+            "notice",
+            "compare"
+          ]
+        },
+        "text": {
+          "type": "string",
+          "description": "what the investigation screen shows once found"
+        },
+        "points_to": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Id"
+          }
+        }
+      }
+    },
+    "outcomePredicate": {
+      "type": "object",
+      "required": [
+        "id",
+        "expr",
+        "scale"
+      ],
+      "additionalProperties": false,
+      "patternProperties": {
+        "^_": {}
+      },
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/Id"
+        },
+        "expr": {
+          "type": "string"
+        },
+        "scale": {
+          "enum": [
+            "bool",
+            "count",
+            "enum"
+          ]
+        },
+        "values": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "for enum scale"
+        },
+        "label": {
+          "type": "string"
+        }
+      }
+    },
+    "episode": {
+      "type": "object",
+      "required": [
+        "id",
+        "title",
+        "clock_start",
+        "clock_end_t",
+        "cast",
+        "locations",
+        "objects",
+        "beats",
+        "objectives",
+        "outcome_predicates",
+        "outcome_families",
+        "budget",
+        "interventions"
+      ],
+      "additionalProperties": false,
+      "patternProperties": {
+        "^_": {}
+      },
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/Id"
+        },
+        "title": {
+          "type": "string"
+        },
+        "premise": {
+          "type": "string"
+        },
+        "clock_start": {
+          "type": "string",
+          "description": "wall-clock label only. The simulation sees t=0."
+        },
+        "clock_end_t": {
+          "type": "integer"
+        },
+        "cast": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Id"
+          }
+        },
+        "locations": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Id"
+          }
+        },
+        "objects": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Id"
+          }
+        },
+        "beats": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/episodeBeat"
+          }
+        },
+        "clues": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/clue"
+          }
+        },
+        "objectives": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "id",
+              "text"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "$ref": "#/$defs/Id"
+              },
+              "text": {
+                "type": "string"
+              },
+              "scores": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "outcome predicate ids that count for this objective, with signs"
+              }
+            }
+          }
+        },
+        "outcome_predicates": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/outcomePredicate"
+          }
+        },
+        "outcome_families": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "id",
+              "name",
+              "signature"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "$ref": "#/$defs/Id"
+              },
+              "name": {
+                "type": "string"
+              },
+              "signature": {
+                "type": "string",
+                "description": "predicate over outcome ids. Families may overlap; the evaluator picks the highest-specificity match and reports the rest as secondary."
+              },
+              "is_null_attractor": {
+                "type": "boolean"
+              }
+            }
+          }
+        },
+        "budget": {
+          "type": "object",
+          "required": [
+            "tokens_start",
+            "token_on_confirmed_clue"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "tokens_start": {
+              "type": "integer"
+            },
+            "token_on_confirmed_clue": {
+              "type": "integer"
+            },
+            "max_tokens": {
+              "type": "integer"
+            }
+          }
+        },
+        "initial_beliefs": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/belief"
+          }
+        },
+        "initial_relationships": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/relationship"
+          }
+        },
+        "interventions": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/intervention"
+          }
+        }
+      }
+    },
+    "eventRecord": {
+      "type": "object",
+      "required": [
+        "id",
+        "t",
+        "type",
+        "cause",
+        "effects",
+        "salience",
+        "text"
+      ],
+      "additionalProperties": false,
+      "patternProperties": {
+        "^_": {}
+      },
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^ev:[0-9]{6}$"
+        },
+        "t": {
+          "type": "integer"
+        },
+        "seq": {
+          "type": "integer",
+          "description": "tie-break inside a tick; also the total order for replay"
+        },
+        "type": {
+          "type": "string",
+          "description": "closed vocabulary, see docs/02"
+        },
+        "actor": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "target": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "objects": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Id"
+          }
+        },
+        "spaces": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Id"
+          }
+        },
+        "cause": {
+          "type": "object",
+          "required": [
+            "direct"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "direct": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": [
+                  "event",
+                  "kind"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "event": {
+                    "type": "string"
+                  },
+                  "kind": {
+                    "enum": [
+                      "trigger",
+                      "precondition",
+                      "enables"
+                    ]
+                  }
+                }
+              }
+            },
+            "contributing": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": [
+                  "ref",
+                  "weight"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "ref": {
+                    "type": "string",
+                    "description": "belief:<res>:<fact> | rel:<from>:<to> | need:<res>:<need> | state:<path> | rng:<stream>"
+                  },
+                  "weight": {
+                    "type": "integer",
+                    "description": "0..1000, this factor's share of the probability"
+                  },
+                  "note": {
+                    "type": "string"
+                  }
+                }
+              }
+            },
+            "rule": {
+              "type": "string"
+            },
+            "decision": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "intervention": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          }
+        },
+        "knowledge_used": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "resident",
+              "fact",
+              "value",
+              "confidence_milli"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "resident": {
+                "$ref": "#/$defs/Id"
+              },
+              "fact": {
+                "$ref": "#/$defs/Id"
+              },
+              "value": {},
+              "confidence_milli": {
+                "type": "integer"
+              },
+              "source": {
+                "type": "string"
+              },
+              "stale": {
+                "type": "boolean"
+              }
+            }
+          }
+        },
+        "effects": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "op",
+              "path"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "op": {
+                "enum": [
+                  "set",
+                  "add",
+                  "gain_belief",
+                  "revise_belief",
+                  "encode_memory",
+                  "queue",
+                  "cancel",
+                  "emit",
+                  "move"
+                ]
+              },
+              "path": {
+                "type": "string"
+              },
+              "from": {},
+              "to": {},
+              "delta": {
+                "type": "integer"
+              }
+            }
+          }
+        },
+        "perceivers": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "resident",
+              "channel",
+              "clarity_milli"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "resident": {
+                "$ref": "#/$defs/Id"
+              },
+              "channel": {
+                "enum": [
+                  "sight",
+                  "hearing",
+                  "secondhand"
+                ]
+              },
+              "clarity_milli": {
+                "type": "integer"
+              },
+              "note": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "text": {
+          "type": "string",
+          "description": "one legible line for the investigation timeline. No interpretation, only what happened."
+        },
+        "pinned": {
+          "type": "boolean"
+        },
+        "pinned_reason": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "cites": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Event ids this record stands in for. Required on log.span and log.digest, so provenance survives summarisation: a chain that walks into a span continues into the events it cites."
+        },
+        "pin_refs": {
+          "type": "integer",
+          "description": "Reference count of live pins. One resident forgetting decrements; only a count of zero releases the pin. A pin is never held by a single owner."
+        },
+        "notability": {
+          "type": "integer",
+          "description": "0-255 importance score, computed at commit. Named notability in docs/02; see docs/07 D5."
+        },
+        "mechanism": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "the rule that fired, versioned: rule id at a given content version. docs/07 D5"
+        },
+        "inputs": {
+          "type": "object",
+          "description": "what the mechanism read, name -> {value, from_event}. The read rule's storage. docs/02, docs/07 D5",
+          "additionalProperties": true
+        },
+        "trace": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "trace id created or consumed, if any. docs/07 D5"
+        },
+        "provenance": {
+          "enum": [
+            "observed",
+            "inferred",
+            "interpreted",
+            "intervened"
+          ],
+          "description": "world fact vs resident interpretation vs player act. docs/07 D5"
+        },
+        "visibility": {
+          "enum": [
+            "public",
+            "private",
+            "hidden"
+          ],
+          "description": "who may know this happened. docs/07 D5"
+        }
+      }
+    },
+    "decisionTrace": {
+      "type": "object",
+      "required": [
+        "id",
+        "t",
+        "resident",
+        "chosen",
+        "candidates"
+      ],
+      "additionalProperties": false,
+      "patternProperties": {
+        "^_": {}
+      },
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "t": {
+          "type": "integer"
+        },
+        "resident": {
+          "$ref": "#/$defs/Id"
+        },
+        "goal": {
+          "type": "string"
+        },
+        "chosen": {
+          "type": "string"
+        },
+        "candidates": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "action",
+              "score"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "action": {
+                "type": "string"
+              },
+              "score": {
+                "type": "integer"
+              },
+              "terms": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "rejected_because": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            }
+          }
+        },
+        "rng_stream": {
+          "type": "string"
+        }
+      }
+    },
+    "expectation": {
+      "type": "object",
+      "description": "A resident's expectation with a deadline. When the deadline passes unsatisfied the engine commits expectation_failed, which is how an absence becomes a cause. docs/07 D7",
+      "required": [
+        "id",
+        "who",
+        "what",
+        "by_t",
+        "confidence"
+      ],
+      "additionalProperties": false,
+      "patternProperties": {
+        "^_": {}
+      },
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/Id"
+        },
+        "who": {
+          "$ref": "#/$defs/Id"
+        },
+        "what": {
+          "type": "string",
+          "description": "closed vocabulary: letter_arrives, hala_round, shop_opens, meeting_starts"
+        },
+        "subject": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "object, fact or resident the expectation is about"
+        },
+        "by_t": {
+          "type": "integer",
+          "description": "deadline, absolute minutes from episode start"
+        },
+        "on_met": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "event type that cancels it if it fires first"
+        },
+        "confidence": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000,
+          "description": "how sure the resident was"
+        },
+        "source_event": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "the event that created the expectation; the DIRECT cause edge on failure"
+        }
+      }
+    },
+    "curve": {
+      "type": "object",
+      "description": "A response curve preset. Palette only, no arbitrary functions. docs/07 D3",
+      "required": [
+        "kind"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "enum": [
+            "linear",
+            "quad",
+            "logistic",
+            "logit",
+            "step",
+            "piecewise"
+          ]
+        },
+        "k": {
+          "type": "integer",
+          "description": "shape parameter, per-mille"
+        },
+        "threshold": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000
+        },
+        "points": {
+          "type": "array",
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "integer"
+            },
+            "minItems": 2,
+            "maxItems": 2
+          },
+          "description": "[x,y] per-mille pairs, sorted by x"
+        }
+      }
+    },
+    "consideration": {
+      "type": "object",
+      "description": "One axis of one goal: normalise, curve, weight as exponent. docs/07 D3",
+      "required": [
+        "axis"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "axis": {
+          "enum": [
+            "pressure",
+            "obligation",
+            "opportunity",
+            "confidence",
+            "risk",
+            "social",
+            "salience",
+            "suspicion"
+          ]
+        },
+        "min": {
+          "type": "integer",
+          "description": "bookend min, per-mille"
+        },
+        "max": {
+          "type": "integer",
+          "description": "bookend max, per-mille"
+        },
+        "curve": {
+          "$ref": "#/$defs/curve"
+        },
+        "weight": {
+          "type": "integer",
+          "description": "exponent x1000; 1000 is linear"
+        },
+        "invert": {
+          "type": "boolean"
+        }
+      }
+    }
+  }
+}
