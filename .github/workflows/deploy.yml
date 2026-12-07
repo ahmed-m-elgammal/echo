@@ -54,6 +54,16 @@ jobs:
       - name: Run the headless simulation tests
         run: godot --headless --path . --script res://tests/run_tests.gd
 
+      # One reading of a guard string: the engine's parser, dumped for the validators.
+      # A validator that re-derives kinds from the text is a second reading, and two
+      # readings of one guard is how a term meaning a need passed as a trait nobody has.
+      - name: Dump the parsed guards
+        run: |
+          set -o pipefail
+          mkdir -p build
+          godot --headless --path . --script res://tests/dump_guards.gd | tail -1 > build/guards.json
+          python3 -c "import json; d=json.load(open('build/guards.json')); print('guards:', d['rules'], 'rules,', len(d['terms']), 'terms,', len(d['kinds']), 'kinds')"
+
       - name: Check the data schema contract
         run: python3 tests/schema_contract_check.py
 

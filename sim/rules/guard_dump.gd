@@ -1,0 +1,58 @@
+class_name GuardDump
+extends RefCounted
+## Every guard in the content, parsed by the engine's own parser, as data.
+##
+## The point is that there is one reading of a guard string. A validator that reads
+## the text itself is a second reading, and two readings of one string is how
+## `yusra.security < 400` stayed green while meaning a trait nobody has: the parser
+## said one thing, the validator believed another, and both passed.
+##
+## So this dump is not a re-implementation and must never become one. It calls
+## GuardParser and prints what came back, with the term's kind and its own fields, and
+## a validator asks its questions of that instead of of the sentence.
+
+
+## One row per term: the rule, the term's index in its guard, its kind, and every
+## field the parser gave it. `text` is the words the author wrote, kept so a report can
+## quote the guard rather than reconstruct it.
+static func of(rows: Array) -> Dictionary:
+	var terms: Array = []
+	var problems: Array = []
+	for row in rows:
+		var id := String(row["id"])
+		var parsed := GuardParser.parse(String(row["when"]), id)
+		problems.append_array(parsed["problems"])
+		var index := 0
+		for term in parsed["terms"]:
+			terms.append(_flatten(id, index, term))
+			index += 1
+	return {"rules": rows.size(), "terms": terms, "problems": problems}
+
+
+## A negated term carries its inner term, so the dump carries it too rather than
+## losing the kind behind a `not`.
+static func _flatten(rule_id: String, index: int, term: Dictionary) -> Dictionary:
+	var out := {"rule": rule_id, "index": index, "kind": String(term["kind"])}
+	for key in term.keys():
+		if String(key) == "term":
+			out["term"] = _flatten(rule_id, index, term["term"])
+			continue
+		out[String(key)] = term[key]
+	return out
+
+
+## Every kind the dump contains, so a validator can name a kind no store can satisfy
+## without walking the terms itself.
+static func kinds(dump: Dictionary) -> Array:
+	var seen := {}
+	for term in dump["terms"]:
+		_collect_kinds(term, seen)
+	var out: Array = seen.keys()
+	out.sort()
+	return out
+
+
+static func _collect_kinds(term: Dictionary, seen: Dictionary) -> void:
+	seen[String(term["kind"])] = true
+	if term.has("term"):
+		_collect_kinds(term["term"], seen)

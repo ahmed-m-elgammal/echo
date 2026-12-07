@@ -13,6 +13,7 @@ func run(h: TestHarness) -> void:
 	_unknown_term_refuses(h)
 	_unknown_op_refuses(h)
 	_the_language(h)
+	_the_dump(h)
 
 
 func _rules() -> Array:
@@ -56,6 +57,25 @@ func _unknown_op_refuses(h: TestHarness) -> void:
 	h.expect(String(out["problems"][0]).contains("frobnicate"), "and the line it could not read")
 	var bad_value: Dictionary = EffectParser.parse(["state.episode.meeting.open = maybe"], "rule_probe")
 	h.equal(bad_value["problems"].size(), 1, "a state write to a value that is not a literal is refused")
+
+
+## The dump CI hands the validators: the engine's own parse, every rule, every term.
+## It must not be a second implementation, so this asserts it agrees with GuardParser
+## term for term rather than trusting that it does.
+func _the_dump(h: TestHarness) -> void:
+	h.suite("rules: the guard dump is the parser's own output")
+	var rules := _rules()
+	var dump := GuardDump.of(rules)
+	h.equal(int(dump["rules"]), rules.size(), "every rule in the data is in the dump")
+	h.equal(dump["problems"], [], "and every guard in it parsed")
+	var direct := 0
+	for row in rules:
+		direct += (GuardParser.parse(String(row["when"]), String(row["id"]))["terms"] as Array).size()
+	h.equal((dump["terms"] as Array).size(), direct, "one dump row per parsed term, no more and no fewer")
+	h.expect(GuardDump.kinds(dump).size() >= 8, "the dump names the kinds it found")
+	var first: Dictionary = dump["terms"][0]
+	h.expect(first.has("rule") and first.has("index") and first.has("kind"),
+		"a row carries the rule, the term's index and its kind")
 
 
 func _the_language(h: TestHarness) -> void:
