@@ -208,27 +208,16 @@ func count() -> int:
 	return _cells.size()
 
 
+## The row shape is BeliefRows' business; the store keeps the key format, so the pairs come
+## back and the keys are built here.
 func to_rows() -> Array:
-	var out: Array = []
-	for cell in _sorted_cells():
-		out.append(cell.to_row())
-	return out
+	return BeliefRows.of(_cells)
 
 
-## A row whose resident is not in this cast is dropped: the cast is content, and a
-## save outlives one edit of it.
 func from_rows(rows: Array, resident_ids: Array) -> void:
 	_cells = {}
-	for row in rows:
-		if not (row is Dictionary):
-			continue
-		var who := String(row.get("resident", ""))
-		if not resident_ids.has(who):
-			continue
-		var cell := BeliefCell.from_row(row)
-		if cell.fact == "":
-			continue
-		_cells[_key(who, cell.fact)] = cell
+	for pair in BeliefRows.pairs(rows, resident_ids):
+		_cells[_key(String(pair[0]), String(pair[1]))] = pair[2]
 
 
 func _sorted_cells() -> Array:

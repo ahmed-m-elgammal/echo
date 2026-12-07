@@ -63,33 +63,44 @@ func _check_2(h: TestHarness) -> void:
 	h.expect(original.digest() == restored.digest() and ids_a == ids_b, "2 restore: identical digest and event ids")
 
 
-## The roots are authored content, not a list kept here: the network names the types
-## whose authority is content rather than another event, so an empty cause is honest
-## for them and a fake cause is not (docs/02, the network's `_roots`).
-func _roots() -> Array:
-	var network: Variant = JSON.parse_string(String(_config["content"]["episodes/the_missing_letter.event_network.json"]))
-	if not (network is Dictionary):
-		return []
-	var block: Variant = (network as Dictionary).get("_roots", {})
-	if not (block is Dictionary):
-		return []
-	return ((block as Dictionary).get("types", []) as Array).duplicate()
+## The rules the content marks as seeds, read from the content rather than from the record:
+## the record names the rule that emitted an event, and the flag lives on the rule.
+func _seeded_rules() -> Array:
+	var out: Array = []
+	var rules: Variant = JSON.parse_string(String(_config["content"]["world/rules.json"]))
+	if not (rules is Dictionary):
+		return out
+	for rule in (rules as Dictionary).get("payload", []):
+		if rule is Dictionary and bool((rule as Dictionary).get("episode_seed", false)):
+			out.append(String((rule as Dictionary).get("id", "")))
+	return out
 
 
 func _check_8(h: TestHarness) -> void:
 	var sim := EchoSim.create(&"the_missing_letter", 5, _config)
 	sim.advance_to(50400)
-	var roots := _roots()
-	h.expect(roots.has("beat.fired"), "the network names a beat a root, so check 8 reads it from there")
+	# docs/04 check 8 in its own words: every event with a non-null cause.rule has a cause.direct
+	# entry or comes from a rule marked episode_seed. The population is events a rule caused, not
+	# every event with a mechanism, and the exemption is the flag on the rule rather than the
+	# beat path's authored_source marker. The marker was a proxy, and a proxy is how seven
+	# expectation events passed a check about rules for as long as nobody asked the record which
+	# rule emitted an event.
+	var seeded := _seeded_rules()
+	h.expect(seeded.size() == 1, "the content marks exactly one rule episode_seed: %s" % str(seeded))
 	var orphans: Array = []
+	var exempt: Array = []
 	for event in sim.q_events({}):
-		var mechanism := String(event.get("mechanism", ""))
-		var direct: Array = event["cause"]["direct"]
-		var inputs: Dictionary = event.get("inputs", {})
-		var authored := inputs.has("authored_source") and bool(inputs["authored_source"]["value"])
-		if mechanism != "" and direct.is_empty() and not authored and not roots.has(String(event["type"])):
-			orphans.append(String(event["id"]))
-	h.expect(orphans.is_empty(), "8 chain completeness: every mechanism event has a parent or is an episode seed %s" % str(orphans))
+		var cause: Dictionary = event.get("cause", {})
+		var direct: Array = cause.get("direct", [])
+		var rule := String(cause.get("rule", ""))
+		if rule == "" or not direct.is_empty():
+			continue
+		if seeded.has(rule):
+			exempt.append("%s:%s" % [String(event["id"]), rule])
+		else:
+			orphans.append("%s:%s" % [String(event["id"]), rule])
+	h.expect(orphans.is_empty(), "8 chain completeness: every event a rule caused has a cause.direct or comes from an episode_seed rule %s" % str(orphans))
+	h.expect(exempt.size() == 1, "the exemption is claimed by one event, the seed rule's own: %s" % str(exempt))
 
 
 ## docs/04 invariant 10: the run reaches its declared horizon, and the day it reached

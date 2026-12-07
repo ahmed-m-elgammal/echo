@@ -80,14 +80,25 @@ func _apply(rule: Dictionary, ctx: Dictionary) -> Dictionary:
 	var state: EpisodeState = ctx["state"]
 	var world_before: Dictionary = world.to_dict()
 	var state_before: Dictionary = state.to_dict()
-	# The belief store is a third writer a rule's effects reach, so it is put back with the
-	# other two: a seed that gains a belief and then refuses at memory.encode must not leave
-	# the belief behind, or the world has evidence for a morning that did not happen.
+	# A snapshot is a copy of a store the rule is about to write, so it is taken only for the
+	# stores the rule's effects can reach: six of a day's eight rule applications touch
+	# neither, and copying a router nobody is going to change costs more than the rule does.
+	# The belief store and the memory store are writers a rule's effects reach, and a seed that
+	# gains a belief and then refuses at memory.encode must not leave the belief behind, or the
+	# world has evidence for a morning that did not happen.
+	var touches_belief := false
+	var touches_memory := false
+	for effect in rule["effects"]:
+		var touched := String(effect["op"])
+		if touched.begins_with("belief."):
+			touches_belief = true
+		elif touched.begins_with("memory."):
+			touches_memory = true
 	var belief_before: Array = []
-	if ctx.get("belief", null) is BeliefRouter:
+	if touches_belief and ctx.get("belief", null) is BeliefRouter:
 		belief_before = (ctx["belief"] as BeliefRouter).to_rows()
 	var memory_before: Array = []
-	if ctx.get("memory", null) is MemoryRouter:
+	if touches_memory and ctx.get("memory", null) is MemoryRouter:
 		memory_before = (ctx["memory"] as MemoryRouter).to_rows()
 	var records: Array = []
 	# Ids are reserved before the effects run and committed after they all succeed, so a rule
