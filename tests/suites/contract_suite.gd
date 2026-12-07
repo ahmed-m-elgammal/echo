@@ -15,7 +15,7 @@ func run(h: TestHarness) -> void:
 	_check_1(h)
 	_check_2(h)
 	h.skip("3 intervention determinism", "M2-21 builds the intervention ledger")
-	h.skip("4 order independence", "M2-21 builds the intervention ledger")
+	h.skip("4 order independence", "M2-21 builds the intervention ledger: this is the two-interventions-one-digest check, not the rule-order check, which has its own test")
 	h.skip("5 schedules run", "M2-09 runs the authored day")
 	h.skip("6 knowledge gating", "M2-11 perception and M2-12 belief")
 	h.skip("7 belief gating", "the store answers, but acting only on what a resident believes is the decision layer")
