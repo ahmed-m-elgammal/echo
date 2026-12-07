@@ -42,12 +42,12 @@
       "obj_roof_quote",
       "obj_sublease",
       "obj_ledger",
-      "obj_ladder",
       "obj_backgammon",
       "obj_hoda_file",
       "obj_photo",
       "obj_slip",
-      "obj_cupboard"
+      "obj_cupboard",
+      "obj_crates"
     ],
     "beats": [
       {

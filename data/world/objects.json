@@ -1,5 +1,5 @@
 {
-  "_note": "Fifteen objects. container is the object an item sits inside. readable means a resident can extract facts from it and alter_message may target it. versions are authored variants: an alteration is a version bump, never a rewrite, so the original survives in the record.",
+  "_note": "Every object is a row, and a container is always another row's id: here, in a move's {container: ...}, and in a guard's object_in all take the same id, so a container is never prose. container is the object an item sits inside. readable means a resident can extract facts from it and alter_message may target it. versions are authored variants: an alteration is a version bump, never a rewrite, so the original survives in the record.",
   "schema_version": "1.0.0",
   "kind": "manifest",
   "payload": [
@@ -74,10 +74,11 @@
       "notes": "Where the letter ends up under, and where the sublease is folded. Reading it is how a player learns the shop is three months behind."
     },
     {
-      "id": "obj_ladder", "name": "The hall ladder", "kind": "tool",
-      "space": "hall_yard", "container": null, "portable": true, "readable": false, "owner": "hall",
+      "id": "obj_crates", "name": "The produce crates", "kind": "container",
+      "space": "shop_back", "container": null, "portable": false, "readable": false,
+      "owner": "nabil",
       "reveals_facts": [], "conceals_facts": [],
-      "notes": "The reason a nineteen-year-old is in the hall yard at twenty to ten. Remove it and the take never happens."
+      "notes": "Stacked against the back wall, taller than a boy and too heavy to shift alone. The letter goes behind them when Sami hides it, and the setup beat has Nabil moving them at ten past ten, which is what makes the hiding place findable. Non-portable: the crates are furniture the shop owns, not something anyone carries."
     },
     {
       "id": "obj_backgammon", "name": "The backgammon set", "kind": "tool",

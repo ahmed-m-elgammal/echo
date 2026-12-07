@@ -125,10 +125,12 @@ cost has been paid. Whether Yusra confesses is a second axis the player does not
 she does not confess in the plain day: by the time Mariam knows what the letter says, the two
 of them are no longer in the same room.
 
-Reachable at least four ways: move the ladder out of the yard so the take never happens;
-move the letter from the cupboard to Mariam's yard before 09:41; put Yusra and Abdo in
-the store room together before eleven; or make the tray label legible so Abdo remembers
-in time. Each produces a different sub-state, and the same family.
+Reachable three ways: move the letter from the cupboard to Mariam's yard before 09:41; put
+Yusra and Abdo in the store room together before eleven; or make the tray label legible so
+Abdo remembers in time. Each produces a different sub-state, and the same family. Moving the
+ladder out of the yard is not one of them: Sami comes to the yard for the ladder, and nothing
+in the day reads whether it is still there, so the errand happens and the take with it. The
+ladder is prose in the schedule, not an object.
 
 ### B. The hall sorts itself out in public
 
@@ -160,7 +162,7 @@ family, and the day the player leaves alone has to be able to go more than one w
 
 ## Why these are families and not endings
 
-No family is reachable by one sequence. A is the plain day as well as four ways in; B by at
+No family is reachable by one sequence. A is the plain day as well as three ways in; B by at
 least three. Within each family the sub-state varies: Yusra confesses or does not, the roof
 is approved or deferred, Nabil admits the credit book or does not. Two runs in the same
 family can end with different relationship axes and a different meeting outcome.

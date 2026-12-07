@@ -215,10 +215,11 @@ Until that edit lands: the names in `docs/algorithms/utility-ai-goap.md` and
 people, they do not appear in `data/`, and no episode, test or save may reference them.
 The cast is `data/world/residents.json` and nothing else.
 
-## D11. Fifteen objects
+## D11. The object count
 
-`causality-and-time.md` §8.4 says 12. GDD §24 says 10 to 15. `data/world/objects.json` has
-15. 15 stands; it is inside the binding range and the episode uses all of them.
+`causality-and-time.md` §8.4 says 12. GDD §24 says 10 to 15. The tally is written in one place,
+the file map in `docs/README.md`, and `data/validate_data.py` checks it against the GDD range, so
+no other prose restates it. It stands inside the binding range and the episode uses every object.
 
 ## D12. The ledger
 

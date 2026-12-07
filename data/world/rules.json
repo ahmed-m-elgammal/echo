@@ -136,7 +136,7 @@
    "summary": "sami moves the envelope from the ledger to the crates",
    "when": "state.episode.sami_was_asked_about_the_hall and sami.holds obj_letter and sami.believes f_sami_took",
    "then": [
-    "move obj_letter to shop_back {container: crates}",
+    "move obj_letter to shop_back {container: obj_crates}",
     "memory.encode sami salience 800",
     "need.delta sami security -100"
    ],

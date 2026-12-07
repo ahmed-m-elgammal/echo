@@ -184,7 +184,8 @@ honest result, not a failure of the shader.
 
 ## 5. Asset list
 
-Counts are the MVP scope (GDD §24): 7 residents, 5 locations, 15 objects.
+Counts are the MVP scope (GDD §24). The tally is written in one place, the file map in
+`docs/README.md`; this section sizes its work from it and does not restate it.
 
 **Residents — 7, all painted.** Cast is fixed by `docs/05`; this doc does not name them.
 Per resident: 10 cut pieces (head, hair, torso, upper arm L/R, forearm L/R, thigh L/R,

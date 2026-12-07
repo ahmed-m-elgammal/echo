@@ -118,6 +118,7 @@ or a goal without touching code, because the grammar already covers what they ne
 | `emit <type> {k: v}` | emit an event of a type from the closed vocabulary |
 | `move <obj> to <space>` | relocate an object, recording the edge |
 | `move <obj> to <r>.inventory` | put an object into a resident's hands, which is the only way a `holds` term becomes true |
+| `move <obj> to <space> {container: <object id>}` | relocate into a container. The value is an object id like any other referent, not a name: a container the world has no row for is a dangling reference that the loader refuses once the referent check lands, and until then it is stored as written and the day still runs |
 | `belief.gain <r> <f> <confidence>` | give a resident a belief, with a source |
 | `belief.revise <r> <f> <value>` | contradict an existing belief |
 | `rel.delta <a> <b> <field> <n>` | adjust one relationship scalar, clamped |
@@ -474,8 +475,11 @@ fact about the day rather than a default.
 
 ## object
 
-Fifteen objects. The fields that matter are the ones that make an object a mechanism
-rather than scenery: `readable`, `reveals_facts`, `conceals_facts`, `container` and
+Every object is a row, and a container is always another row's id: the object file's
+`container`, a move's `{container: ...}` and a guard's `object_in` all take the same id, so a
+container is never a word in prose. A thing that holds other things and nobody carries is
+therefore an object like any other, with `kind: container`. The fields that make an object a
+mechanism rather than scenery are `readable`, `reveals_facts`, `conceals_facts`, `container` and
 `versions`.
 
 ```
