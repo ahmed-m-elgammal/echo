@@ -105,6 +105,64 @@ jobs:
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
+    permissions:
+      # The first step below writes a deployment status, which is its own scope. Without
+      # it the write comes back 403 and the wedge it exists to clear stays.
+      contents: read
+      pages: write
+      id-token: write
+      deployments: write
     steps:
+      # A Pages deployment that never finished wedges the environment for every later
+      # run: deploy-pages is refused with "Deployment request failed ... due to in
+      # progress deployment. Please cancel <sha> first", while that deployment's own
+      # status reads failure, so nothing in the run history looks wrong and the next
+      # green build still cannot publish. 38484a8 at 19:08Z was cancelled mid-deploy and
+      # the five commits after it were refused for the same reason.
+      #
+      # The test is therefore not "in progress", because the wedged deployment does not
+      # read that way here: it reads failure, and Pages keeps its own record. The test is
+      # "not success and not already inactive", which converges, since a deployment this
+      # step touches reads inactive on the next run and is skipped.
+      #
+      # The guard is the age. This step only touches a deployment created before this run
+      # existed, and this run's own deployment does not exist yet when the step runs, so
+      # it cannot cancel the deploy it is about to make.
+      #
+      # The write is a classic deployment status, which is the documented way to cancel
+      # one. Whether the Pages service drops its own in-progress record on that write is
+      # not something this step can read back, so it says what it did and the deploy step
+      # below is what decides whether the wedge is gone.
+      - name: Cancel a stale in-progress Pages deployment
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          RUN_ID: ${{ github.run_id }}
+        run: |
+          set -o pipefail
+          api() { curl -fsSL -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" "$@"; }
+          run_created=$(api "https://api.github.com/repos/$REPO/actions/runs/$RUN_ID" | jq -r .created_at)
+          echo "this run was created at $run_created"
+          cancelled=0
+          api "https://api.github.com/repos/$REPO/deployments?environment=github-pages&per_page=10" \
+            | jq -r '.[] | [.id, .sha, .created_at] | @tsv' > /tmp/deployments.tsv
+          while IFS=$'\t' read -r id sha created; do
+            state=$(api "https://api.github.com/repos/$REPO/deployments/$id/statuses?per_page=1" | jq -r '.[0].state // "unknown"')
+            if [ "$state" = "success" ] || [ "$state" = "inactive" ]; then
+              continue
+            fi
+            if [[ "$created" < "$run_created" ]]; then
+              echo "deployment $id (${sha:0:7}) reads $state and was created at $created, before this run existed: marking it inactive"
+              if api -X POST "https://api.github.com/repos/$REPO/deployments/$id/statuses" -d '{"state":"inactive"}' > /dev/null; then
+                cancelled=$((cancelled + 1))
+              else
+                echo "::warning::deployment $id could not be marked inactive, so this run may be refused for the same reason"
+              fi
+            else
+              echo "deployment $id (${sha:0:7}) reads $state but is not older than this run, leaving it alone"
+            fi
+          done < /tmp/deployments.tsv
+          echo "stale deployments marked inactive: $cancelled"
+
       - id: deployment
         uses: actions/deploy-pages@v4
