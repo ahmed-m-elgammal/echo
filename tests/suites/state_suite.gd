@@ -72,7 +72,7 @@ func _the_snapshot(h: TestHarness) -> void:
 func _the_reference_episode(h: TestHarness) -> void:
 	h.suite("state: the reference episode declares the paths it writes before the clock")
 	var files := ContentFilesScript.read_all()
-	var episode: Dictionary = JSON.parse_string(String(files["data/episodes/the_missing_letter.json"]))
+	var episode: Dictionary = JSON.parse_string(String(files["episodes/the_missing_letter.json"]))
 	if episode.has("payload"):
 		episode = episode["payload"]
 	var declared := EpisodeState.declared_from(episode)
