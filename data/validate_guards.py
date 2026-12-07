@@ -270,19 +270,71 @@ for t in need_terms:
             % (t.get("rule"), who, need, op, value, lo, hi))
 errors.extend(unreachable_needs)
 
-# A need the day never moves cannot discriminate: the term reads as a feeling and answers the same
-# way at 07:00 and at 22:00. Not an error, because an authored value is a legitimate reading, but
-# it is a count worth printing, since a guard that looks conditional and is not is how a rule ends
-# up firing for a reason nobody authored.
-static_needs = []
-for t in need_terms:
-    who, need = t.get("who"), t.get("need")
-    if who not in residents or need not in (residents[who].get("needs") or {}):
+# --- a term that cannot change reads as conditional and is not -------------
+# A guard whose term tests a value nothing in the day moves answers the same at 07:00 and at
+# 22:00: it makes the rule look more conditional than it is, and a sweep then measures a day where
+# that clause is a constant. Reported as a count and a list, not an error, because an authored
+# constant is a legitimate reading until someone decides it should be a cause. This is also why
+# there is no separate "a need nothing moves" line: a need the day never moves is a constant term
+# like any other, and one fact gets one reading.
+pre_placed = {}
+for path in sorted(glob.glob(EPISODES)):
+    doc = json.load(open(path))
+    if "payload" not in doc:
         continue
-    if need_deltas.get((who, need)) or need_clock.get(need, 0) > 0:
-        continue
-    static_needs.append("%s reads %s.%s, which nothing in the day moves"
-                        % (t.get("rule"), who, need))
+    block_ = (doc["payload"].get("pre_clock") or {}).get("spaces") or {}
+    pre_placed.update(block_)
+sched_spaces = {}
+for row in json.load(open("data/world/schedules.json"))["payload"]:
+    spaces = {b["space"] for b in row.get("blocks") or []}
+    if row["resident"] in pre_placed:
+        spaces.add(pre_placed[row["resident"]])
+    sched_spaces[row["resident"]] = spaces
+
+moved_objects, granted_beliefs, rel_moves = set(), set(), set()
+for rule in payload:
+    for op in rule.get("then", []):
+        text = str(op)
+        m = re.match(r"\s*move\s+(\w+)\s+to\s+", text)
+        if m:
+            moved_objects.add(m.group(1))
+        m = re.match(r"\s*belief\.(?:gain|revise)\s+(\w+)\s+(\w+)", text)
+        if m:
+            granted_beliefs.add((m.group(1), m.group(2)))
+        m = re.match(r"\s*rel\.delta\s+(\w+)\s+(\w+)\s+(\w+)", text)
+        if m:
+            rel_moves.add((m.group(1), m.group(2), m.group(3)))
+
+def term_can_change(term):
+    """True when the day can move the value this term tests."""
+    kind = term.get("kind")
+    if kind == "not":
+        return term_can_change(term.get("term") or {})
+    if kind in ("time", "transition"):
+        return True
+    if kind == "flag":
+        return ("episode." + str(term.get("path"))) in written
+    if kind in ("believes", "belief_confidence"):
+        return (term.get("who"), term.get("fact")) in granted_beliefs
+    if kind == "need":
+        return bool(need_deltas.get((term.get("who"), term.get("need")))) \
+            or need_clock.get(term.get("need"), 0) > 0
+    if kind == "rel":
+        return (term.get("a"), term.get("b"), term.get("field")) in rel_moves
+    if kind == "space":
+        return len(sched_spaces.get(term.get("who"), set())) > 1
+    if kind == "same_space":
+        return len(sched_spaces.get(term.get("who"), set())) > 1 \
+            or len(sched_spaces.get(term.get("other"), set())) > 1
+    if kind in ("holds", "object_in", "object_in_space"):
+        return str(term.get("object")) in moved_objects
+    if kind == "object_visible":
+        return str(term.get("object")) in moved_objects \
+            or (term.get("who") is not None and len(sched_spaces.get(term.get("who"), set())) > 1)
+    return True     # a kind this walk does not model is assumed able to change
+
+constant_terms = ["%s: %s %r" % (t.get("rule"), t.get("kind"), t.get("text", ""))
+                  for t in dump_terms if not term_can_change(t)]
 
 # --- every effect verb is one the parser knows ----------------------------
 # The vocabulary is read out of the parser's own source rather than copied here, so the two
@@ -635,9 +687,9 @@ print("vocabulary: %d guards read a resident attribute, the form the grammar del
       % len(vocabulary))
 print("need terms: %d read by a rule, %d of them reachable from the authored value and the "
       "deltas the day applies" % (len(need_terms), len(need_terms) - len(unreachable_needs)))
-if static_needs:
-    print("need terms that cannot change: %d (%s)"
-          % (len(static_needs), "; ".join(static_needs)))
+print("constant terms: %d of %d test a value nothing in the day moves%s"
+      % (len(constant_terms), len(dump_terms),
+         "" if not constant_terms else " (" + "; ".join(constant_terms) + ")"))
 print("presence: %d of %d guards name a space or a move nobody makes when the rule could fire"
       % (len(no_presence), len(payload)))
 print("reach: %d of %d rules have a tick at which every term it evaluates can be true at once"

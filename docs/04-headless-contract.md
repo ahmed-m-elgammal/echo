@@ -255,13 +255,14 @@ this was two of them disagreeing while both passed.
 | Reader | Reads | Decides |
 |---|---|---|
 | `sim/rules/guard_parser.gd` | the whole guard | the term the evaluator sees. The authority, and the dump is its output |
-| `data/validate_guards.py` | guard and effect text: twenty-five regular expressions, twelve of them over guards | a lint: producers, vocabulary, presence, possession, reach, need reachability |
+| `data/validate_guards.py` | guard and effect text, with regular expressions of its own |
 | `data/validate_data.py` | `t == -N`, in two places | whether a rule is a pre-clock seed rule |
 | `sim/content/reference_check.gd` | the same `t == -N` pattern, as a constant | whether the engine treats the rule as firing before the clock |
 
 The direction is one reader: anything that needs to know what a term means asks the dump, and
 anything that reads the text is a lint that cannot be the authority. The two `t == -N` readers and
-the twelve guard patterns in the validator are the queue.
+the patterns in the validator are the queue. The validator carries no count of its own patterns:
+that number changes with every edit and would be stale by the next one.
 
 The sharp edge is the unit. The parser's time term is in ticks, so `t == -740` comes back as
 `value: -44400` with `authored_minutes: -740` beside it. The other three readers see `-740`, the
