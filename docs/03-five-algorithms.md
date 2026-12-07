@@ -201,6 +201,15 @@ retrieval threshold, expressed as an offset so a positive result means "recalled
 Noise is `+/- 250` from the stream `memory:<resident>:<t>`. Retrieval returns the top
 three above threshold, ordered by activation.
 
+> **Amended: the shipped threshold is `tau = -2.0`, 2000 milli, not `-900`.** The
+> spreading term this store also computes (`S = 2.0` minus `ln fan`, from
+> `belief-and-memory.md` §4.5) is on that document's activation scale, and `-900`
+> beside it is a scale error rather than a tuning choice: it makes a single sighting
+> unretrievable at any age while letting one rare tag swamp the base level. Restoring
+> `-900` means rescaling the spreading term with it, not moving the threshold alone.
+> The number lives in `data/world/tuning.json` as `memory.retrieval_threshold_milli`,
+> and `sim/cognition/memory_store.gd` is the code that reads it.
+
 Encoding is selective and authored: an event is encoded only if its salience for that
 resident clears 400, where salience is the event's base salience adjusted by trait
 (`watchful` and `meticulous` add, `restless` subtracts) and by whether the resident was
