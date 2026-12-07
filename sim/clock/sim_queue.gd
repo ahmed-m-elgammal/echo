@@ -38,6 +38,20 @@ func pop() -> Dictionary:
 	return top
 
 
+## Drops one item by id and rebuilds the heap. A cancel is rare and the queue is
+## small, so O(n) here buys the property that what is pending is exactly what is
+## in the queue, and therefore exactly what the snapshot carries.
+func remove(id: String) -> bool:
+	var kept: Array = []
+	for item in _items:
+		if String(item["id"]) != id:
+			kept.append(item)
+	if kept.size() == _items.size():
+		return false
+	from_array(kept)
+	return true
+
+
 ## Everything queued, in pop order. Used by the snapshot, never by the tick.
 func to_array() -> Array:
 	var copy: Array = _items.duplicate()

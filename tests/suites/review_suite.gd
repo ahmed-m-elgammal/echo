@@ -1,0 +1,106 @@
+extends RefCounted
+## Independent review findings, each one a check that failed before the fix in the
+## same commit. The four properties here are the ones a builder cannot see by
+## reading his own code: state that only breaks when a save goes through text,
+## a clock read from inside a handler, a cancel that outlives the queue, and a
+## cause walk that costs more than the graph it walks.
+
+const ContentFilesScript := preload("res://scripts/content_files.gd")
+const LogScript := preload("res://sim/causal/causal_log.gd")
+
+var _config: Dictionary = {}
+
+
+func run(h: TestHarness) -> void:
+	_config = {"content": ContentFilesScript.read_all()}
+	_config["schema"] = String(_config["content"]["schema/echo.schema.json"])
+	_save_through_text(h)
+	_now_inside_a_handler(h)
+	_cancel_survives_a_restore(h)
+	_chain_visits_a_node_once(h)
+
+
+## A save is a file. Every real save goes through JSON text, which hands numbers
+## back as doubles, so the restore path is where a float re-enters state and the
+## digest stops matching the run it came from (docs/04 invariants 1 and 7).
+func _save_through_text(h: TestHarness) -> void:
+	h.suite("review: a save that is written as text restores to the same world")
+	var sim := EchoSim.create(&"the_missing_letter", 5, _config)
+	sim.advance_to(9000)
+	var as_text := JSON.stringify(sim.snapshot())
+	var reloaded: Variant = JSON.parse_string(as_text)
+	var loaded := EchoSim.create(&"the_missing_letter", 5, _config)
+	loaded.restore(reloaded)
+	h.expect(not Snapshot.contains_float(loaded.snapshot()), "no float reaches state through a save file")
+	h.equal(loaded.digest(), sim.digest(), "a snapshot written as text and read back hashes the same")
+	sim.advance_to(50400)
+	loaded.advance_to(50400)
+	h.equal(loaded.digest(), sim.digest(), "and both continue to the same end state")
+	h.equal(loaded.q_events({}).size(), sim.q_events({}).size(), "with the same events behind them")
+
+
+## now() is what every handler stamps an event with and schedules a reaction off.
+## If it reports the second before the one being processed, an event is dated
+## early and a reaction queued "one second later" lands in the past.
+func _now_inside_a_handler(h: TestHarness) -> void:
+	h.suite("review: the clock reads the second it is processing")
+	var clock: RefCounted = Clock.new(500)
+	var seen: Array = []
+	clock.set_dispatcher(func(item):
+		seen.append([int(item["t"]), clock.now()])
+		return {"events": [], "notability": 0})
+	clock.schedule(100, 1, 1, {"kind": "a"})
+	clock.schedule(200, 1, 1, {"kind": "b"})
+	clock.advance_to(300)
+	h.equal(seen, [[100, 100], [200, 200]], "a handler sees now() equal to the item's own second")
+
+
+## A cancelled item must not be resurrected by a save taken between the cancel
+## and the second it would have fired.
+func _cancel_survives_a_restore(h: TestHarness) -> void:
+	h.suite("review: a cancelled item stays cancelled across a restore")
+	var clock: RefCounted = Clock.new(500)
+	var fired: Array = []
+	clock.set_dispatcher(func(item): fired.append(String(item["payload"]["kind"])); return {"events": [], "notability": 0})
+	var cancelled: String = clock.schedule(60, 1, 1, {"kind": "cancelled"})
+	clock.schedule(120, 1, 1, {"kind": "kept"})
+	h.expect(clock.cancel(cancelled), "the item is in the queue and the cancel is accepted")
+	var restored: RefCounted = Clock.new(500)
+	var fired_after: Array = []
+	restored.set_dispatcher(func(item): fired_after.append(String(item["payload"]["kind"])); return {"events": [], "notability": 0})
+	restored.restore(clock.now(), 2, clock.queue_items())
+	restored.advance_to(200)
+	h.equal(fired, [], "the cancelled item never ran in the original clock")
+	h.equal(fired_after, ["kept"], "and does not come back after the snapshot is restored")
+
+
+## One node with two parents is reached twice; the second path must not put it in
+## the frontier again, or a converging graph costs a power of two per level.
+func _chain_visits_a_node_once(h: TestHarness) -> void:
+	h.suite("review: a converging cause graph costs its nodes, not its paths")
+	var log: RefCounted = LogScript.new()
+	var root: String = log.commit(_node(0, []))
+	var level: Array = [root]
+	var depth := 18
+	for d in depth:
+		var parents: Array = []
+		for parent in level:
+			parents.append({"event": String(parent), "kind": "trigger"})
+		var next: Array = []
+		for k in 2:
+			next.append(log.commit(_node(d, parents)))
+		level = next
+	var started := Time.get_ticks_usec()
+	var graph: Dictionary = log.chain(root, "forward", depth)
+	var walk := Time.get_ticks_usec() - started
+	h.equal(graph["nodes"].size(), 1 + (depth - 1) * 2, "every node in the graph is in the answer")
+	h.equal(graph["edges"].size(), 2 + (depth - 1) * 4, "and every edge")
+	h.expect(walk < 500000, "the walk costs microseconds, not a power of two per level (%d us)" % walk)
+
+
+func _node(t: int, direct: Array) -> Dictionary:
+	return {
+		"t": t, "type": "object.moved", "actor": "mariam",
+		"cause": {"direct": direct}, "effects": [], "notability": 100,
+		"text": "a line that says what happened",
+	}

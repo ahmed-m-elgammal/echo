@@ -112,20 +112,24 @@ func restore(snap: Dictionary) -> void:
 	if String(snap.get("episode", "")) != _episode_id:
 		_diagnostics.append("restore refused: snapshot is for '%s'" % str(snap.get("episode", "missing")))
 		return
+	var clean: Dictionary = JsonNumbers.integral(snap)
+	if Snapshot.contains_float(clean):
+		_diagnostics.append("restore refused: the snapshot carries a fractional value, which no state may hold")
+		return
 	_world.from_dict({
-		"spaces": snap["spaces"],
-		"objects": snap["objects"],
-		"residents": snap["residents"],
-		"relationships": snap["relationships"],
-		"fact_writer": snap["fact_writer"],
+		"spaces": clean["spaces"],
+		"objects": clean["objects"],
+		"residents": clean["residents"],
+		"relationships": clean["relationships"],
+		"fact_writer": clean["fact_writer"],
 	})
-	_clock.restore(int(snap["t"]), int(snap["seq"]), snap["queue"])
-	_rng.restore_counters(snap["streams"])
-	_log.from_records(snap["log"])
-	_expectations.from_dict(snap["episode_state"]["expectations"])
-	_closed = bool(snap["episode_state"]["closed"])
-	_tokens = int(snap["episode_state"]["tokens"])
-	_ledger = snap["interventions"].duplicate(true)
+	_clock.restore(int(clean["t"]), int(clean["seq"]), clean["queue"])
+	_rng.restore_counters(clean["streams"])
+	_log.from_records(clean["log"])
+	_expectations.from_dict(clean["episode_state"]["expectations"])
+	_closed = bool(clean["episode_state"]["closed"])
+	_tokens = int(clean["episode_state"]["tokens"])
+	_ledger = clean["interventions"].duplicate(true)
 
 
 func digest() -> String:

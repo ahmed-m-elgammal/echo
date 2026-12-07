@@ -15,7 +15,6 @@ enum Band { CANCEL, SCHEDULED, REACTION, MAINTENANCE }
 var _t := 0
 var _seq := 0
 var _queue := SimQueue.new()
-var _cancelled: Dictionary = {}
 var _budget: int
 var _dispatcher: Callable
 var _diagnostics: Array = []
@@ -62,11 +61,14 @@ func schedule(at_t: int, phase: int, priority: int, payload: Dictionary) -> Stri
 	return id
 
 
+## Removes the item outright rather than masking it. A mask lives outside the
+## queue, so a snapshot taken between the cancel and the pop would restore a
+## cancelled item and fire it: the queue is the only record of what is pending,
+## so a cancel has to change the queue.
 func cancel(id: String) -> bool:
 	if id == "":
 		return false
-	_cancelled[id] = true
-	return true
+	return _queue.remove(id)
 
 
 func queue_items() -> Array:
@@ -80,6 +82,10 @@ func tick() -> Dictionary:
 	if _queue.is_empty():
 		return out
 	var due := int(_queue.peek()["t"])
+	# The clock reads the second it is processing, not the last one it finished.
+	# Handlers stamp events and schedule reactions off now(), and a reaction
+	# queued a second later must be a second later than this item.
+	_t = due
 	var processed := 0
 	while not _queue.is_empty() and int(_queue.peek()["t"]) == due:
 		if processed >= _budget:
@@ -88,9 +94,6 @@ func tick() -> Dictionary:
 		var item: Dictionary = _queue.pop()
 		processed += 1
 		var id := String(item["id"])
-		if _cancelled.has(id):
-			_cancelled.erase(id)
-			continue
 		var result: Variant = _dispatcher.call(item)
 		if not (result is Dictionary) or not result.has("events") or not result.has("notability"):
 			_diagnostics.append("dispatcher gave no events/notability for %s" % id)
@@ -101,7 +104,6 @@ func tick() -> Dictionary:
 			out["notability"] = int(result["notability"])
 		if result.has("episode_closed") and bool(result["episode_closed"]):
 			out["episode_closed"] = true
-	_t = due
 	out["t"] = _t
 	out["diagnostics"] = _diagnostics.duplicate()
 	return out
@@ -135,7 +137,6 @@ func advance_to_next_notable(min_notability: int) -> Dictionary:
 func restore(at_t: int, seq: int, items: Array) -> void:
 	_t = at_t
 	_seq = seq
-	_cancelled = {}
 	_queue.from_array(items)
 
 

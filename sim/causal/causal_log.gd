@@ -81,6 +81,7 @@ func chain(event_id: String, direction: String, depth: int) -> Dictionary:
 	var missing: Array = []
 	var seen := {}
 	var seen_edges := {}
+	var queued := {event_id: true}
 	var frontier: Array = [event_id]
 	var step := 0
 	if depth < 1:
@@ -100,7 +101,8 @@ func chain(event_id: String, direction: String, depth: int) -> Dictionary:
 				for edge in record["cause"]["direct"]:
 					var parent := String(edge["event"])
 					_add_edge(edges, seen_edges, parent, node_id, String(edge["kind"]))
-					if not seen.has(parent):
+					if not seen.has(parent) and not queued.has(parent):
+						queued[parent] = true
 						next_frontier.append(parent)
 			if direction == "forward" or direction == "both":
 				for child in _children.get(node_id, []):
@@ -112,7 +114,8 @@ func chain(event_id: String, direction: String, depth: int) -> Dictionary:
 								kind = String(edge["kind"])
 								break
 					_add_edge(edges, seen_edges, node_id, String(child), kind)
-					if not seen.has(String(child)):
+					if not seen.has(String(child)) and not queued.has(String(child)):
+						queued[String(child)] = true
 						next_frontier.append(String(child))
 		frontier = next_frontier
 		step += 1

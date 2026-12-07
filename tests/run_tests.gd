@@ -16,6 +16,7 @@ const SUITES := [
 	"res://tests/suites/sim_suite.gd",
 	"res://tests/suites/boundary_suite.gd",
 	"res://tests/suites/contract_suite.gd",
+	"res://tests/suites/review_suite.gd",
 ]
 
 const WorldStateScript := preload("res://sim/world_state.gd")
