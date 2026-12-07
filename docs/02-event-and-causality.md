@@ -287,8 +287,10 @@ Four mechanisms, in order of how much they save.
 
 **Selective emission.** Most simulation work emits nothing. A resident working a shift
 emits one `resident.worked` per block, not per minute. Needs decay without emitting,
-because they are computed from time rather than mutated. A full fourteen-hour day in
-this episode produces roughly 1,400 events, not one per resident per minute.
+because they are computed from time rather than mutated. Belief decay does emit, but a
+cell is only logged once its drift since the last line passes the threshold, so a pass
+adds a handful of lines rather than one per cell. A full fourteen-hour day in this
+episode produces roughly 1,400 events, not one per resident per minute.
 
 **Tiering by age.**
 

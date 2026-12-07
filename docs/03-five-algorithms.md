@@ -138,6 +138,15 @@ Decay: every six sim-hours, confidence moves 15% of the way back toward the resi
 prior for that topic. A belief you have not thought about since breakfast is weaker by
 dinner, which is how a witness becomes unsure without anyone lying to them.
 
+The pass is a scheduled consequence, not a read-time adjustment: a belief that fades is an
+event, so it is committed at the tick it happens and not when someone looks at the cell.
+It runs every `decay_interval` (six sim-hours) and may spread its work across at most
+`decay_window_ticks` after that mark, so the oldest cell ages at the interval and the
+newest at the interval plus the window. The window is in the contract because the budget
+is per tick: a pass over the whole store is one queue item, and one item can cost more
+than `tick_budget`, which the item limit below does not prevent. A minute of window out of
+six hours is nothing a player can see; a tick that blows its budget is a hitch.
+
 **Where a simpler approach beats it.** For 24 of the 29 facts, a three-valued belief
 (unknown, true, false) with an integer confidence and a fixed per-channel cap is
 indistinguishable to the player from a posterior, and far easier to debug. The
@@ -354,7 +363,10 @@ processed. It emits `clock.advanced` once per tick.
   order where `seq` is a monotonic counter, so two events at the same second always
   resolve the same way and a replay reproduces the order exactly.
 - Let a tick do unbounded work. A tick processes at most 500 due items and then yields
-  with `more_pending`, so the renderer never stalls.
+  with `more_pending`, so the renderer never stalls. The item limit is not the work limit:
+  one item that loops over the whole store can cost more than `tick_budget` on its own, so
+  work that scales with state is sliced across ticks inside its own window (section 2's
+  decay pass) rather than done in one.
 
 **The unit of time is one simulated second, stored as `int`** (docs/07 D1). Day 1
 00:00:00 is tick 0. Content is authored in minutes and the compiler multiplies by 60, so
