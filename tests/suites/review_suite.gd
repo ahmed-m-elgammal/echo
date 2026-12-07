@@ -7,6 +7,14 @@ extends RefCounted
 
 const ContentFilesScript := preload("res://scripts/content_files.gd")
 const LogScript := preload("res://sim/causal/causal_log.gd")
+const StoreScript := preload("res://sim/cognition/memory_store.gd")
+
+## The memory tuning as data/world/tuning.json ships it.
+const MEMORY := {
+	"encode_threshold": 400, "offset_span_milli": 1500, "overlap_bonus_milli": 40,
+	"retrieval_threshold_milli": 2000, "noise_milli": 250, "mismatch_penalty_milli": 1000,
+	"association_max_milli": 2000, "live_cap": 120, "cold_cap": 200, "top_k": 3,
+}
 
 var _config: Dictionary = {}
 
@@ -22,6 +30,7 @@ func run(h: TestHarness) -> void:
 	_restore_never_reissues_a_name(h)
 	_restore_replaces_the_history(h)
 	_digest_ignores_the_head(h)
+	_forget_has_a_clock(h)
 
 
 ## A save is a file. Every real save goes through JSON text, which hands numbers
@@ -171,6 +180,33 @@ func _restore_replaces_the_history(h: TestHarness) -> void:
 	var fresh := EchoSim.create(&"the_missing_letter", 5, _config)
 	fresh.restore(snap)
 	h.equal(sim.digest(), fresh.digest(), "and the same state, counter included, as a fresh simulation restored from it")
+
+
+## Forgetting has two tiers and neither could see the clock: "stale" scored a chunk
+## at its own last retrieval, which is a lag of one for every chunk, so the tier could
+## never fire, and "cap" ranked the whole store at t=0, where every chunk scores the
+## same and eviction falls back to insertion order.
+func _forget_has_a_clock(h: TestHarness) -> void:
+	h.suite("review: forgetting reads the clock it is given")
+	var store: RefCounted = StoreScript.new(&"abdo", MEMORY.duplicate(true), null)
+	var id: String = store.encode("ev:000001", 400, ["place:hall"], 100)
+	h.equal(store.forget("stale"), 0, "a memory encoded today is not stale")
+	store.activation(id, ["place:hall"], 1541)
+	h.equal(store.forget("stale"), 1, "a memory cold for more than a day is archived")
+	h.equal(store.cold_count(), 1, "and it leaves a cold line rather than vanishing")
+
+	var wide: RefCounted = StoreScript.new(&"abdo", MEMORY.duplicate(true), null)
+	wide.encode("ev:000010", 1000, ["place:hall"], 1000)
+	wide.encode("ev:000011", 400, ["place:hall"], 4999)
+	wide.encode("ev:000012", 400, ["place:hall"], 4999)
+	var tight_tuning := MEMORY.duplicate(true)
+	tight_tuning["live_cap"] = 2
+	var tight: RefCounted = StoreScript.new(&"abdo", tight_tuning, null)
+	tight.from_list(wide.to_list())
+	h.equal(tight.live_count(), 3, "a restore can leave a store over its ceiling")
+	tight.forget("cap")
+	h.expect(tight.chunk("abdo:m001") == null, "the loud memory from an hour ago goes, not the quiet one from a minute ago")
+	h.equal(tight.live_count(), 2, "and the store is back at its ceiling")
 
 
 func _node(t: int, direct: Array) -> Dictionary:

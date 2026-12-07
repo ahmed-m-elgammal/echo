@@ -25,6 +25,10 @@ var _index: Dictionary = {}
 var _fan: Dictionary = {}
 var _cold: Array = []
 var _next := 1
+## The last second this store was asked about. encode, activation, retrieve and
+## reinforce all see it, so forgetting can ask "cold for a day" without every
+## caller having to hand it a clock.
+var _now := 0
 var _pins: PinLedger
 var _t: Dictionary
 var _diagnostics: Array = []
@@ -54,6 +58,7 @@ func encode(event_id: String, salience: int, tags: Array, t: int) -> String:
 	chunk.encoded_t = t
 	chunk.use_t1 = t
 	chunk.retrievals = 1
+	_now = maxi(_now, t)
 	_chunks[chunk.id] = chunk
 	for tag in kept:
 		if not _index.has(tag):
@@ -69,6 +74,7 @@ func encode(event_id: String, salience: int, tags: Array, t: int) -> String:
 ## The contract's `activation`: one chunk, a plain tag list, no noise and no
 ## threshold verdict. It is what the debug view prints and what a test compares.
 func activation(memory_id: String, tags: Array, t: int) -> int:
+	_now = maxi(_now, t)
 	var chunk: MemoryChunk = _chunks.get(memory_id)
 	if chunk == null:
 		return -1000000000
@@ -77,6 +83,7 @@ func activation(memory_id: String, tags: Array, t: int) -> int:
 ## Top `top_k` above threshold, strongest first. Ties break on chunk id, so two
 ## equally strong memories still resolve the same way twice.
 func retrieve(cue: RetrievalCue, t: int, rng: SimRng) -> Array:
+	_now = maxi(_now, t)
 	var candidates := _candidates(cue)
 	if candidates.is_empty():
 		return []
@@ -100,6 +107,7 @@ func retrieve(cue: RetrievalCue, t: int, rng: SimRng) -> Array:
 	return out
 
 func reinforce(memory_id: String, t: int) -> void:
+	_now = maxi(_now, t)
 	var chunk: MemoryChunk = _chunks.get(memory_id)
 	if chunk == null:
 		return
@@ -109,18 +117,25 @@ func reinforce(memory_id: String, t: int) -> void:
 ## live ceiling; "stale" moves memories that have been cold for a day to a summary
 ## line. Forgetting is not retrieval failure: a memory that merely scored below
 ## threshold stays, and a better cue brings it back.
-func forget(policy: String) -> int:
+##
+## Both tiers need the clock, and this store only knows the seconds it has been
+## asked about, so `now_t` defaults to the last of them. Scoring a memory at its own
+## last retrieval is a lag of one for every chunk, which is the same score for all of
+## them: a tier that can never fire, and an eviction ordered by insertion.
+func forget(policy: String, now_t: int = -1) -> int:
+	var now := now_t if now_t >= 0 else _now
 	var before := _chunks.size()
 	if policy == "stale":
 		for id in _chunks.keys():
 			var chunk: MemoryChunk = _chunks[id]
 			if chunk.archived:
 				continue
-			if _score(chunk, RetrievalCue.new(), chunk.last_retrieved_t) < -2 * _int("retrieval_threshold_milli") \
-					and chunk.last_retrieved_t > 0 and chunk.encoded_t + 1440 < chunk.last_retrieved_t:
+			var cold_since := chunk.last_retrieved_t if chunk.last_retrieved_t > 0 else chunk.encoded_t
+			if now - cold_since > 1440 \
+					and _score(chunk, RetrievalCue.new(), now) < -2 * _int("retrieval_threshold_milli"):
 				_archive(chunk)
 	while _chunks.size() > _int("live_cap"):
-		_evict_weakest(0)
+		_evict_weakest(now)
 	return before - _chunks.size()
 
 func live_count() -> int:
@@ -172,6 +187,9 @@ func from_list(rows: Array) -> void:
 			continue
 		_chunks[chunk.id] = chunk
 		_next = maxi(_next, _next_from(chunk.id))
+		# A restored store has been alive at least as long as its newest memory, so
+		# that is the floor for the clock forgetting ranks against.
+		_now = maxi(_now, maxi(chunk.encoded_t, chunk.use_t1))
 		for tag in chunk.tags:
 			if not _index.has(str(tag)):
 				_index[str(tag)] = []
@@ -252,7 +270,8 @@ func _evict_weakest(t: int) -> void:
 	for id in _chunks.keys():
 		var chunk: MemoryChunk = _chunks[id]
 		var score := _score(chunk, RetrievalCue.new(), t)
-		if score < worst_score or (score == worst_score and chunk.encoded_t < worst_t):
+		if score < worst_score or (score == worst_score and chunk.encoded_t < worst_t) \
+				or (score == worst_score and chunk.encoded_t == worst_t and str(id) < worst):
 			worst = id
 			worst_score = score
 			worst_t = chunk.encoded_t
