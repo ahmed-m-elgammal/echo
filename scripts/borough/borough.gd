@@ -10,7 +10,7 @@ const LOCATIONS := "res://data/world/locations.json"
 const UNIT := 160.0
 const VIEW := Vector2i(720, 1558)
 const KERB_PX := 1330.0
-const PAVE := 2.4
+const PAVE := 1.9
 const UY := 0.6248693519093275
 const UX := 0.8660254037844386
 

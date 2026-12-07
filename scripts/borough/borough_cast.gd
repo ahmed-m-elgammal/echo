@@ -122,8 +122,8 @@ func _prop(fig: Node2D, kind: String, accent: Color, pose: String) -> void:
 			_rect(fig, p(0.13, 0.62), 0.12 * h * u, 0.15 * h * u, ArtPalette.TRIM)
 			_poly(fig, [p(0.06, 0.82), p(0.1, 0.82), p(0.15, 0.68), p(0.11, 0.66)], ArtPalette.SKIN)
 		"newspaper":
-			_rect(fig, p(0.13, 0.66), 0.26 * h * u, 0.16 * h * u, ArtPalette.TRIM)
-			_rect(fig, p(0.13, 0.7), 0.2 * h * u, 0.02 * h * u, ArtPalette.JOINERY)
+			_rect(fig, p(0.15, 0.6), 0.19 * h * u, 0.11 * h * u, ArtPalette.TRIM)
+			_rect(fig, p(0.15, 0.63), 0.14 * h * u, 0.02 * h * u, ArtPalette.JOINERY)
 			_poly(fig, [p(0.06, 0.82), p(0.1, 0.82), p(0.16, 0.72), p(0.12, 0.7)], ArtPalette.SKIN)
 			_poly(fig, [p(0.02, 0.55), p(0.06, 0.55), p(0.09, 0.03), p(0.05, 0.03)], ArtPalette.JOINERY)
 		"crate":
@@ -141,6 +141,7 @@ func _prop(fig: Node2D, kind: String, accent: Color, pose: String) -> void:
 
 
 func _chair(fig: Node2D, accent: Color) -> void:
-	_rect(fig, p(-0.02, 0.2), 0.05 * h * u, 0.4 * h * u, accent)
-	_rect(fig, p(0.06, 0.42), 0.26 * h * u, 0.05 * h * u, accent)
-	_rect(fig, p(0.16, 0.2), 0.05 * h * u, 0.4 * h * u, accent)
+	# a light chair, so a dark seated resident does not become one blob
+	_rect(fig, p(-0.02, 0.2), 0.035 * h * u, 0.4 * h * u, accent)
+	_rect(fig, p(0.05, 0.42), 0.2 * h * u, 0.035 * h * u, accent)
+	_rect(fig, p(0.13, 0.2), 0.035 * h * u, 0.4 * h * u, accent)

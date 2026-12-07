@@ -60,7 +60,7 @@
       "pose": "stand"
     },
     "yusra": {
-      "x": -6.95,
+      "x": -7.2,
       "y": 0.95,
       "height": 1.58,
       "cloth": "jacket",
@@ -93,15 +93,15 @@
       "pose": "stand"
     },
     "abdo": {
-      "x": -5.35,
-      "y": 1.15,
+      "x": -6.75,
+      "y": 1.35,
       "height": 1.56,
-      "cloth": "stone",
+      "cloth": "trim",
       "accent": "joinery",
       "coat": "long",
       "headwear": "flatcap",
       "prop": "newspaper",
-      "pose": "sit"
+      "pose": "stand"
     },
     "hoda": {
       "x": 5.35,

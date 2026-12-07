@@ -6,7 +6,7 @@ extends RefCounted
 ## named signature elements, so no location is special-cased here.
 
 const DEPTH := 1.8
-const PAVE := 2.4
+const PAVE := 1.9
 const KERB_W := 0.24
 const ROAD := 6.0
 
@@ -82,7 +82,7 @@ static func _signature(iso: IsoBuilder, layer: Node2D, s: Dictionary) -> void:
 				iso.add_poly(iso.wall_y(-0.04, x0 + 0.6 + float(i) * 0.27,
 					x0 + 0.82 + float(i) * 0.27, pz, pz + 0.4), ArtPalette.TRIM)
 				i += 1
-			iso.add_box(x1 - 0.95, 0.75, 0.0, x1 - 0.3, 1.2, 0.95, ArtPalette.JOINERY)
+			iso.add_box(x0 + 0.35, 0.75, 0.0, x0 + 1.0, 1.2, 0.95, ArtPalette.JOINERY)
 		"washing":
 			var pole := x0 + 2.7
 			iso.add_line(PackedVector2Array([iso.pt(pole, 0.95, 0), iso.pt(pole, 0.95, 2.9)]), ArtPalette.JOINERY, 4.0, layer)
