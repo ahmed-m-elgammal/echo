@@ -1,6 +1,6 @@
 {
-  "_note": "Ceilings for tests/perf/run_bench.gd, one per metric. Each is roughly four times the measurement on the development sandbox (2026-12-07: encode 460 us, retrieve 0.97 ms, authored day 0.48 ms), which leaves room for a slower CI runner while still failing on a real regression. A run prints measured and budget side by side, so tightening one is a data edit, not a code change.",
-  "encode_us_per_event": 2000.0,
-  "retrieval_ms_per_attempt": 4.0,
-  "tick_ms_per_sim_day": 2.0
+  "_note": "Ceilings for tests/perf/run_bench.gd, one per metric. Calibrated on 2026-12-07 from two machines: the CI runner measured encode 304.6 us, retrieve 0.672 ms and the authored day 0.342 ms; the development sandbox measured 440 us, 1.06 ms and 0.51 ms. Each ceiling sits at roughly three to four times the slower of the two, which leaves room for runner noise while still failing on a real regression such as an accidental O(n^2) or a store that scans instead of indexing. Tightening one is an edit here, not in code, and every run prints measured against budget so drift is visible before it trips.",
+  "encode_us_per_event": 1200.0,
+  "retrieval_ms_per_attempt": 2.5,
+  "tick_ms_per_sim_day": 1.2
 }
