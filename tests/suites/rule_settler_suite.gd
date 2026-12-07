@@ -12,6 +12,7 @@ func run(h: TestHarness) -> void:
 	_a_rule_fires_and_the_state_shows_it(h)
 	_once_per_tick(h)
 	_a_half_applied_rule_is_put_back(h)
+	_the_day_runs_the_rules(h)
 
 
 func _content_config() -> Dictionary:
@@ -116,3 +117,31 @@ func _a_half_applied_rule_is_put_back(h: TestHarness) -> void:
 	h.equal(state.get_value("rasha_awake", null), null,
 		"the state write before it was put back, so the flag is not written")
 	h.expect(engine.may_fire("rule_probe_half", 60), "and the rule is not marked as fired")
+
+
+## The day runs the rules on every second it processes, and says what happened. Read here from
+## the day's own object rather than through the facade: it is a diagnostic, not one of docs/04's
+## queries, and the facade does not grow a call to make a test readable.
+func _the_day_runs_the_rules(h: TestHarness) -> void:
+	h.suite("settler: a day runs the rules per tick, and its report carries fires and refusals")
+	var sim := h.sim(&"the_missing_letter", 20261207, _config)
+	h.equal(String(sim.q_episode()["status"]), "running", "the world starts")
+	var day: RuleDay = sim._rule_day
+	h.equal(day.problems(), [], "every rule is in the engine")
+	var result: Dictionary = sim.advance_to(86400)
+	h.expect(int(result["t"]) > 720, "the day advanced (%d seconds)" % int(result["t"]))
+	var report: Dictionary = day.report()
+	h.expect((report["fired"] as Array).size() > 0,
+		"some rule fires in the first day (%d)" % (report["fired"] as Array).size())
+	var unnamed: Array = []
+	for entry in report["refused"]:
+		if String((entry as Dictionary)["op"]) == "":
+			unnamed.append(String((entry as Dictionary)["rule"]))
+	h.equal(unnamed, [], "every refusal names the op that refused")
+	var both: Array = []
+	for entry in report["refused"]:
+		if (report["fired"] as Array).has(String((entry as Dictionary)["rule"])):
+			both.append(String((entry as Dictionary)["rule"]))
+	h.equal(both, [], "and no rule is counted as both fired and refused")
+	h.equal(String(sim.world().objects["obj_letter"]["holder"]), "",
+		"the take rule's move did not survive its own refusal")
