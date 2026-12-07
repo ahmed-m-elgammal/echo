@@ -41,6 +41,15 @@ and the background colour follows the tick.
 godot --headless --path . --script res://tests/run_tests.gd
 ```
 
+After adding a file that declares a `class_name`, run the import once before the
+tests, or every script that uses the class fails to compile with
+`Parse Error: Identifier "<Class>" not declared in the current scope`. Godot's
+global class cache only learns the name when it scans the project:
+
+```bash
+godot --headless --path . --import
+```
+
 Prints one line per check and exits 0 on pass, 1 on failure. It covers
 determinism for a fixed seed, the save round trip, and the save-version guard.
 This runs in CI before the export, so a broken simulation blocks the deploy.
