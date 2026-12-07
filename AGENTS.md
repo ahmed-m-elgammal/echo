@@ -3,12 +3,17 @@
 Echo Worlds is a consequence simulation for iPhone and iPad, built in Godot 4.7.2
 (GDScript, GL Compatibility renderer). This file is the working agreement for every
 agent and human in this repo. It is rules, not design; the design lives in the docs in
-section 9.
+section 10.
 
 **Precedence.** For data, event, causality and algorithm shapes the simulation docs
 (`docs/01`-`docs/07`) win. For game design the GDD wins. For process this file wins. If
 two authoritative docs disagree, stop and report the conflict; do not pick a side
 quietly.
+
+**Contracts versus implementation.** `docs/01`-`docs/04` are canonical as contracts for
+planning, review and data from the moment they are written; implementation does not start
+until Ali signs off on the art direction and the five algorithms, which is the gate he
+set.
 
 **Current state (7 Dec 2026).** `main` holds the pipeline proof (project, one scene,
 headless tests, web export, Pages workflow), `tasks.md`, and the three algorithm docs
@@ -70,7 +75,7 @@ sim/                  the headless simulation. No Node, no scene, no OS.
 scripts/  scenes/     presentation only: Godot nodes, UI, camera, input forwarding
 tests/                headless tests, run by CI
 tools/                headless replay and static checks, run by CI
-docs/                 the authoritative design (section 9)
+docs/                 the authoritative design (section 10)
 ```
 
 Module directories follow the class names and paths the docs already use (`sim/clock/`
@@ -195,7 +200,51 @@ under fixed perception and RNG, assert identical decisions. The causal read rule
 enforced by the recorded-read context being the only world reader a mechanism gets. Both
 are contract tests in `docs/04`.
 
-## 5. Canonical interfaces
+## 5. Code shape: no god files
+
+A file is one responsibility and one type. That is enforced, not advised.
+
+**The ceiling: 300 physical lines per `.gd` file**, comments and blank lines included.
+One line of justification: the largest class sketch in `docs/algorithms/` is about sixty
+lines, so 300 is five times what the design asks for and about what a reviewer reads in
+one pass before scrolling starts costing attention.
+
+- **One type per file, named after it.** A file declares at most one `class_name`, and the
+  filename is that class in snake_case: `class_name SimQueue` lives in `sim_queue.gd`. An
+  inner `class` counts as a second type and is a violation. Enums and constants do not
+  count.
+- **One responsibility per file.** If the doc comment needs "and" to describe the file, it
+  is two files. A scene script (`extends Control`, no `class_name`) is one screen or one
+  widget, named after its scene.
+- **CI fails the build over the ceiling.** `tools/check_code_rules.sh` fails on any `.gd`
+  above 300 lines, on a second `class_name`, on a filename that does not match its class,
+  and on the banned patterns in section 3. It runs with the headless tests, before the
+  export.
+- **The escape hatch is a split, never a waiver.** No waiver comments, no `# noqa`, no
+  allowlist, no "temporary". A file that goes over is split in the same commit that took
+  it over, and a reviewer who finds a waiver comment treats it as a failing check.
+- **Data files are exempt.** `data/**/*.json` is content, not code: it is bounded by
+  `data/schema/echo.schema.json` and the validators, and splitting a schedule table to
+  satisfy a line count would be vandalism. Generated files are the only other exemption: a
+  "generated, do not edit" header plus the committed generator. Nothing else.
+
+**What a split looks like here**, since `sim/` has obvious candidates:
+
+- `sim/echo_sim.gd` is a facade. If it passes the ceiling, the nine `q_` queries move to
+  `sim/echo_sim_queries.gd` and the facade keeps the eight calls. Never a longer facade.
+- `sim/clock/` is already `clock.gd`, `sim_queue.gd`, `sim_rng.gd`. If `clock.gd` grows,
+  the settle pass becomes `settle_pass.gd`.
+- `sim/causal/` is `event_record.gd`, `cause_edge.gd`, `causal_log.gd`; chain traversal
+  becomes `chain_query.gd` the day the log starts doing it.
+- `sim/decision/` is four files by design: scoring, planner, action execution, decision
+  context.
+- `sim/model/` is one loader per entity family (residents, schedules, facts), never one
+  `data_loader.gd`.
+- `sim/narrative/` splits episode state from outcome evaluation.
+- `scripts/`: one screen per file. A `main.gd` that draws the world, the profile and the
+  timeline is three files and a scene that parents them.
+
+## 6. Canonical interfaces
 
 The **simulation model docs own the contracts**: `docs/01` the world data schema,
 `docs/02` the event and causality record, `docs/03` the five algorithms as interfaces,
@@ -215,7 +264,7 @@ divergences and which side wins.
 - Renaming an interface touches the doc, the code and the tests in one commit.
 - Do not edit PR #1's branch from another task. Report what needs changing.
 
-## 6. How to add a feature
+## 7. How to add a feature
 
 In order. Steps 1-3 are doc and data; no gameplay code before step 4.
 
@@ -237,7 +286,7 @@ In order. Steps 1-3 are doc and data; no gameplay code before step 4.
 9. **Update the docs** you invalidated, then commit. One change, one commit, message says
    what changed and why.
 
-## 7. Definition of done
+## 8. Definition of done
 
 CI enforces the first six; a reviewer enforces the rest.
 
@@ -245,8 +294,9 @@ CI enforces the first six; a reviewer enforces the rest.
 - `godot --headless --path . --script res://tests/run_tests.gd` exits 0 with the new
   tests included.
 - `python3 data/validate_data.py` and `python3 data/validate_network.py` pass.
-- The banned-pattern scan passes: no floats, no wall clock, no OS calls, no content
-  literals in `sim/`.
+- `tools/check_code_rules.sh` passes: no `.gd` over 300 lines, one type per file named
+  after it, and the banned patterns (no floats, no wall clock, no OS calls, no content
+  literals in `sim/`).
 - The web export builds (CI's smoke test that the project still loads).
 - Replay matches: same seed and ledger reproduces the same event log and the same digest.
 - New behaviour has a test that fails without the change.
@@ -260,7 +310,7 @@ CI enforces the first six; a reviewer enforces the rest.
 - Snapshot-shape changes carry a version bump and a migration test.
 - Docs updated: owning doc, ADR, and `tasks.md` checkboxes for what actually shipped.
 
-## 8. Working in this repo
+## 9. Working in this repo
 
 - `main` is the trunk. Small commits, real messages, no force pushes, no history rewrite.
 - Push with the vault login named `GitHub push token - delivery repo`: copy it with
@@ -274,7 +324,7 @@ CI enforces the first six; a reviewer enforces the rest.
 - The web build is an inspection channel for the owner, not a supported platform
   (`tasks.md` M0-04). No web-only features, no web-only code paths.
 
-## 9. Where the design lives
+## 10. Where the design lives
 
 | Doc | Owns |
 | --- | --- |
@@ -298,7 +348,7 @@ CI enforces the first six; a reviewer enforces the rest.
 merges. A decision that is not in one of these is not decided. Put it in the right doc,
 not in a code comment.
 
-## 10. Open questions
+## 11. Open questions
 
 Unresolved as of 7 Dec 2026. Do not guess an answer in code: ask, or write the answer
 here first.
@@ -311,9 +361,11 @@ here first.
    posterior run for every fact or only the four that are the mystery; the value of every
    tuning constant). Each is one integer or one flag, and each is named where it appears.
    They stay open until playtesting, so do not harden a guess into a rule.
-3. **Which branch carries implementation.** `main` has no model docs or `data/` yet. Does
-   simulation work branch from `sim-model` until PR #1 merges, or does it wait for the
-   merge? This file assumes neither: state the answer before the first gameplay commit.
+3. **Which branch carries implementation, once the gate opens.** `main` has no model docs
+   or `data/` yet. When Ali signs off and implementation starts, does simulation work
+   branch from `sim-model` until PR #1 merges, or does it wait for the merge? State the
+   answer before the first gameplay commit; do not start one branch and discover the
+   answer afterwards.
 4. **Localization timing.** "No hardcoded text" applies from day one, but whether string
    tables exist in the MVP or only stable ids until `tasks.md` M5-15 is not settled.
 5. **Does a red Pages deploy block a merge?** It currently fails at its last step until
