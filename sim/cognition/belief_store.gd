@@ -114,11 +114,21 @@ func believe(actor: String, fact_id: String, value: Variant, kappa_milli: int,
 ## One ageing step, applied by the pass that owns the cadence. Cells with no trail
 ## are skipped: an authored belief is not evidence that can fade.
 func decay_step(shift_milli: int, threshold_milli: int) -> Array:
-	var out: Array = []
+	return decay_slice(shift_milli, threshold_milli, 0, 0)["lines"]
+
+
+## One slice of an ageing step: cells from `from_index` in sorted key order, `take` of
+## them, or all of them when take is 0. Returns the lines and the index to carry on from,
+## or -1 when the pass is finished. The order is the key order and the cursor is the
+## caller's state, so two runs slice the same way.
+func decay_slice(shift_milli: int, threshold_milli: int, from_index: int, take: int) -> Dictionary:
 	var keys: Array = _cells.keys()
 	keys.sort()
-	for key in keys:
-		var cell: BeliefCell = _cells[key]
+	var start := maxi(0, from_index)
+	var end := keys.size() if take <= 0 else mini(keys.size(), start + take)
+	var out: Array = []
+	for i in range(start, end):
+		var cell: BeliefCell = _cells[keys[i]]
 		if cell.trail.is_empty():
 			continue
 		var delta := cell.decay(shift_milli)
@@ -126,7 +136,7 @@ func decay_step(shift_milli: int, threshold_milli: int) -> Array:
 			continue
 		cell.mark_logged()
 		out.append(delta)
-	return out
+	return {"lines": out, "next": -1 if end >= keys.size() else end}
 
 
 func posterior(actor: String, fact_id: String) -> Dictionary:

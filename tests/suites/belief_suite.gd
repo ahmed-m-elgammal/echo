@@ -227,10 +227,11 @@ func _ageing_is_an_event(h: TestHarness) -> void:
 	h.suite("belief: ageing that moves enough to see is an event")
 	var router := _router()
 	router.store().observe("abdo", "f_tray_moved", true, 700, "ev:000010", 100)
-	h.equal(router.decay_pass(21600).size(), 0, "one pass moves a belief less than a hundred milli, so the log stays quiet")
+	h.equal(_pass(router, 21600).size(), 0,
+		"one pass moves a belief less than a hundred milli, so the log stays quiet")
 	var fields: Array = []
 	for pass_number in 6:
-		fields = router.decay_pass(21600)
+		fields = _pass(router, 21600)
 		if fields.size() > 0:
 			break
 	h.equal(fields.size(), 1, "once it has drifted a hundred milli, the fade is worth a line")
@@ -246,8 +247,22 @@ func _ageing_is_an_event(h: TestHarness) -> void:
 	quiet.store().observe("abdo", "f_tray_moved", true, 520, "ev:000011", 100)
 	var lines: Array = []
 	for pass_number in 6:
-		lines = quiet.decay_pass(21600)
+		lines = _pass(quiet, 21600)
 	h.equal(lines.size(), 0, "a belief that barely moved is state, not a line")
+
+
+## A whole ageing pass, following the cursor the window hands back: a caller that
+## ignores the cursor stops after one slice of decay_window_ticks.
+func _pass(router: RefCounted, t: int) -> Array:
+	var out: Array = []
+	var cursor := 0
+	for slice in 4096:
+		var part: Dictionary = router.decay_pass(t, cursor)
+		out.append_array(part["lines"])
+		cursor = int(part["next"])
+		if cursor < 0:
+			break
+	return out
 
 
 func _router() -> RefCounted:

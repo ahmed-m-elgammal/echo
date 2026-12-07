@@ -26,7 +26,7 @@ func run(h: TestHarness) -> void:
 	h.skip("12 four interventions", "M2-21 to M2-23")
 	h.skip("13 three families", "M2-24 outcome evaluation")
 	_invariant_10(h)
-	h.skip("belief decay may spread across decay_window_ticks", "decay_window_ticks is declared in docs/03, the schema and tuning.json and nothing in sim/ reads it, so a pass still lands whole in one tick; unskip in the commit that reads it")
+	_decay_window(h)
 	_check_14(h)
 
 
@@ -124,6 +124,27 @@ func _check_9(h: TestHarness) -> void:
 			if not dangling.has(missing):
 				dangling.append(missing)
 	h.expect(dangling.is_empty(), "9 chain resolution: no dangling ids %s" % str(dangling))
+
+
+## docs/03: the ageing pass may spread across decay_window_ticks, so it never lands whole
+## in one tick. This is the contract's own line; decay_window_suite holds the detail.
+func _decay_window(h: TestHarness) -> void:
+	h.suite("contract: belief decay spreads across its window")
+	var sim := EchoSim.create(&"the_missing_letter", 5, _config)
+	sim.advance_to(21600)
+	var cursor := -1
+	for item in sim.snapshot()["queue"]:
+		var payload: Dictionary = item.get("payload", {})
+		if String(payload.get("kind", "")) == "belief_decay":
+			cursor = maxi(cursor, int(payload.get("cursor", 0)))
+	h.expect(cursor > 0, "the tick after the mark carries the slice that has not run yet")
+	sim.advance_to(21660)
+	var held := false
+	for item in sim.snapshot()["queue"]:
+		var payload: Dictionary = item.get("payload", {})
+		if String(payload.get("kind", "")) == "belief_decay" and int(item["t"]) > 21660:
+			held = true
+	h.expect(held, "and the pass re-arms its own cadence once the window is done")
 
 
 func _check_14(h: TestHarness) -> void:

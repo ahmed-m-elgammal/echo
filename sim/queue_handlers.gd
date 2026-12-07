@@ -90,13 +90,22 @@ func _schedule_boundary(item: Dictionary) -> Dictionary:
 func _belief_decay(item: Dictionary) -> Dictionary:
 	var events: Array = []
 	var notability := 0
-	for fields in _belief.decay_pass(int(item["t"])):
+	var payload: Dictionary = item["payload"]
+	var t := int(item["t"])
+	var mark := int(payload.get("mark", t))
+	var slice: Dictionary = _belief.decay_pass(t, int(payload.get("cursor", 0)))
+	for fields in slice["lines"]:
 		var event_id := _log.commit(fields)
 		if event_id == "":
 			return _none(["belief.updated record was rejected: %s" % _log.rejected()[-1]])
 		events.append(event_id)
 		notability = maxi(notability, int(fields["notability"]))
-	_belief.arm(_clock, _end_t)
+	var next := int(slice["next"])
+	if next >= 0 and t + 1 <= mark + _belief.window_ticks():
+		_clock.schedule(t + 1, Clock.Phase.CONSEQUENCE, Clock.Band.MAINTENANCE,
+			{"kind": "belief_decay", "cursor": next, "mark": mark})
+	else:
+		_belief.arm(_clock, _end_t)
 	return {"events": events, "notability": notability, "diagnostics": []}
 
 

@@ -88,11 +88,17 @@ func _tag_for(about: String) -> String:
 ## less than the event threshold is state that changed quietly: it is in the digest
 ## and not in the log, which is what keeps a fourteen-hour day from emitting a line
 ## per cell per pass.
-func decay_pass(t: int) -> Array:
+func decay_pass(t: int, cursor: int = 0) -> Dictionary:
+	var window := _int("decay_window_ticks")
+	var take := 0
+	if window > 0:
+		take = maxi(1, (_store.count() + window - 1) / window)
+	var slice: Dictionary = _store.decay_slice(_int("decay_shift_milli"),
+		_int("event_threshold_milli"), cursor, take)
 	var out: Array = []
-	for delta in _store.decay_step(_int("decay_shift_milli"), _int("event_threshold_milli")):
+	for delta in slice["lines"]:
 		out.append(_event_fields(delta, t))
-	return out
+	return {"lines": out, "next": int(slice["next"])}
 
 
 ## The next pass, or nothing when the day ends first. The queue is state, so a save
@@ -104,7 +110,12 @@ func arm(clock: Clock, end_t: int) -> void:
 	var at := clock.now() + interval
 	if at > end_t:
 		return
-	clock.schedule(at, Clock.Phase.CONSEQUENCE, Clock.Band.MAINTENANCE, {"kind": "belief_decay"})
+	clock.schedule(at, Clock.Phase.CONSEQUENCE, Clock.Band.MAINTENANCE,
+		{"kind": "belief_decay", "cursor": 0, "mark": at})
+
+
+func window_ticks() -> int:
+	return maxi(0, _int("decay_window_ticks"))
 
 
 func _event_fields(delta: Dictionary, t: int) -> Dictionary:

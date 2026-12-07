@@ -22,12 +22,12 @@ func run(h: TestHarness) -> void:
 	if not result["ok"]:
 		for issue in result["errors"]:
 			printerr("      " + db.format_issue(issue))
-	h.equal(db.records("resident").size(), 7, "seven residents")
-	h.equal(db.records("location").size(), 5, "five locations")
-	h.equal(db.records("object").size(), 15, "fifteen objects")
-	h.equal(db.records("fact").size(), 29, "twenty-nine facts")
-	h.equal(db.records("rule").size(), 19, "nineteen rules")
-	h.equal(db.records("schedule").size(), 7, "one schedule per resident")
+	h.equal(db.records("resident").size(), _authored("world/residents.json"), "every resident loads")
+	h.equal(db.records("location").size(), _authored("world/locations.json"), "every location loads")
+	h.equal(db.records("object").size(), _authored("world/objects.json"), "every object loads")
+	h.equal(db.records("fact").size(), _authored("world/facts.json"), "every fact loads")
+	h.equal(db.records("rule").size(), _authored("world/rules.json"), "every rule loads")
+	h.equal(db.records("schedule").size(), _authored("world/schedules.json"), "every schedule loads")
 	h.equal(db.records("relationship").size(), 42, "forty-two directed pairs")
 	h.equal(db.episode_id(), "the_missing_letter", "the episode is the one authored")
 	h.equal(db.clock_end_t(), 840 * 60, "a fourteen-hour day is 50400 integer seconds")
@@ -150,6 +150,13 @@ func _beat_refs(h: TestHarness) -> void:
 		if String(issue["message"]).contains("beat 'b_aftermath'"):
 			beat_named = true
 	h.expect(beat_named, "and the refusal names the beat nothing reacts at")
+
+
+func _authored(rel: String) -> int:
+	var doc: Variant = JSON.parse_string(String(_base.get(rel, "")))
+	if not (doc is Dictionary):
+		return -1
+	return ((doc as Dictionary).get("payload", []) as Array).size()
 
 
 func _variant(file: String, from: String, to: String, replace: bool = true) -> Dictionary:
