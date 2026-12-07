@@ -1482,6 +1482,13 @@
           },
           "description": "state.episode paths the outcome layer reads when the day is scored. Most are read by no rule at all, which is exactly what an orphan looks like, so the declaration is what tells the two apart. validate_guards.py checks it both ways: a written flag with neither a rule reader nor a declaration fails, and a declaration no rule writes fails."
         },
+        "family_precedence": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Id"
+          },
+          "description": "the order in which the families are tried when more than one signature matches. Authored, not derived from term counts. Every family appears exactly once; the first match is the primary result and the rest are reported as secondary."
+        },
         "outcome_families": {
           "type": "array",
           "items": {
@@ -1504,7 +1511,7 @@
               },
               "signature": {
                 "type": "string",
-                "description": "predicate over outcome ids. Families may overlap; the evaluator picks the highest-specificity match and reports the rest as secondary."
+                "description": "predicate over outcome ids. Families may overlap; the episode's family_precedence decides which match is primary and the rest are reported as secondary."
               },
               "is_null_attractor": {
                 "type": "boolean"

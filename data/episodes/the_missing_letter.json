@@ -575,12 +575,27 @@
         "name": "The letter arrives late",
         "signature": "op_letter_delivered == true and op_truth_public <= 1",
         "is_null_attractor": true,
-        "_is_null_attractor_note": "This is the family a plain run lands in, and it lands there for a reason rather than by arrangement: Rasha is alone in the back room at 16:20 because the chain that starts at her window put the envelope there and gave her a reason to look, she carries it to the hall at 18:30, and Mariam reads it there. Nobody intervenes for any of that. A run still falls to fam_nothing_happens when a link in that chain drops, so this family is the baseline and the other one is what a failed day looks like."
+        "_is_null_attractor_note": "This is the family a plain run lands in, and it lands there for a reason rather than by arrangement: Rasha is alone in the back room at 16:20 because the chain that starts at her window put the envelope there and gave her a reason to look, she carries it to the hall at 18:30, and Mariam reads it there. Nobody intervenes for any of that. A run still falls to fam_nothing_happens when a link in that chain drops, so this family is the baseline and the other two are what a failed day looks like."
       },
       {
         "id": "fam_public_sorting",
         "name": "The hall sorts itself out in public",
         "signature": "op_truth_public >= 3"
+      }
+    ],
+    "family_precedence": [
+      "fam_public_sorting",
+      "fam_late_arrival",
+      "fam_nothing_happens"
+    ],
+    "_family_precedence_note": "Authored, not derived. The order decides which family a run is called when more than one signature matches, and it is written down because a precedence computed from term counts is a rule nobody can predict from reading the data, and the first time it disagreed with a reader there would be no argument to have with it. fam_public_sorting sits ahead of fam_nothing_happens on purpose: in a run where the chain drops before Rasha looks and the room still works out who took the letter, both signatures match, and a day where three people named the boy is not a day where nothing happened. Calling that run nothing-happens would be the score screen lying about the most interesting thing that did occur. fam_late_arrival cannot overlap either of the others, because it needs the letter delivered and fam_nothing_happens needs it not to be, so its place in the list is only there to keep the list complete.",
+    "_known_gaps": [
+      {
+        "id": "gap_relationships_are_written_and_never_read",
+        "what": "No guard in any rule reads a relationship. Trust, affection, resentment and respect are moved all day by seven rel.delta effects and read by nothing, so how two residents feel about each other never changes what either of them does; the axes reach the summary as numbers and stop there.",
+        "why_it_stands_tonight": "A relationship term added now would shift the outcome families before the engine has measured them, and a sweep taken across both changes at once could not say which one moved the rate.",
+        "shape_of_fix": "Gate the confrontation and the confession on how the two people feel about each other: Nabil's confrontation reads his trust in Sami rather than only his belief and his own security, and Yusra's confession reads what she thinks Mariam thinks of her. Then a day with high trust between them plays differently from one with none, and the axes stop being decoration. docs/01 carries the longer note. The guard parser already reads rel(a, b).field <op> n, so this is a data change and a re-measurement rather than a language change.",
+        "when": "after the engine is green and the seed sweep has produced the family rates, as the first content piece after the intervention set"
       }
     ],
     "initial_beliefs": [

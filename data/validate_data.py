@@ -136,6 +136,12 @@ notes.append(f"ok  traits per resident: all within 3-4")
 if len(ep["interventions"]) != 5: err(f"{len(ep['interventions'])} intervention mechanics, expected 4 player-facing types + plant/reveal split")
 notes.append(f"ok  intervention mechanics: {len(ep['interventions'])}")
 if len(ep["outcome_families"]) < 3: err("fewer than 3 outcome families")
+fam_ids = [f["id"] for f in ep["outcome_families"]]
+prec = ep.get("family_precedence") or []
+if sorted(prec) != sorted(fam_ids):
+    err(f"family_precedence {prec} must list every family exactly once; families are {fam_ids}")
+else:
+    notes.append("ok  family precedence authored: " + " > ".join(prec))
 
 # every resident must have at least one distorted initial belief (the episode's premise)
 for rid in ep["cast"]:

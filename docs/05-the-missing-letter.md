@@ -97,9 +97,14 @@ predicates that count for it and the direction. The same run scores differently 
 "get her the letter quietly" and under "find out what happened", which is what the
 episode format means by evaluating against the player's stated objective.
 
-Three outcome families are signatures over those predicates. The most specific matching
-signature wins; any others that also match are reported as secondary, so the summary can
-say that this was mostly one story with a trace of another.
+Three outcome families are signatures over those predicates. When more than one signature
+matches, the episode's `family_precedence` decides which one is primary, in the order it
+lists, and the rest are reported as secondary, so the summary can say that this was mostly
+one story with a trace of another. The order is authored rather than derived from how many
+terms a signature carries: a precedence nobody can read off the data is a precedence nobody
+can argue with when it disagrees with them. Public sorting sits ahead of nothing-happens on
+purpose, because a run where the chain drops before Rasha looks can still end with the room
+naming the boy, and a day where three people named him is not a day where nothing happened.
 
 ### A. The letter arrives late
 
