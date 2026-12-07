@@ -11,6 +11,7 @@ func run(h: TestHarness) -> void:
 	_config = _content_config()
 	_every_kind_answers(h)
 	_a_real_rule(h)
+	_a_rule_fires_end_to_end(h)
 
 
 func _content_config() -> Dictionary:
@@ -30,6 +31,49 @@ func _every_kind_answers(h: TestHarness) -> void:
 	h.expect(not bool(unknown["value"]), "a kind nobody implements does not answer true")
 	h.expect(String(unknown["problem"]).contains("glimpses"),
 		"it refuses, naming the kind: %s" % unknown["problem"])
+
+
+## One real rule, from guard to a state that changed. rule_rasha_is_awake is the whole
+## shape in one op: its guard is the clock and its own flag, and its then block is the
+## flag it writes, so the effect is visible in the state afterwards and the rule cannot
+## fire twice.
+func _a_rule_fires_end_to_end(h: TestHarness) -> void:
+	h.suite("rules: a real rule fires end to end and the state shows it")
+	var files := ContentFilesScript.read_all()
+	var db := ContentDb.new()
+	db.load_from(files, String(files["schema/echo.schema.json"]))
+	var row: Dictionary = db.by_id("rule", "rule_rasha_is_awake")
+	var parsed := GuardParser.parse(String(row["when"]), String(row["id"]))
+	var block := EffectParser.parse(row["then"], String(row["id"]))
+	h.equal(parsed["problems"], [], "the guard parses")
+	h.equal(block["effects"].size(), 1, "the then block is one effect")
+	var world := WorldState.new()
+	var state := EpisodeState.new(EpisodeState.declared_from(db.episode()))
+	var ctx := {"t": 0, "world": world, "state": state,
+		"belief": BeliefRouter.new(db, {}), "moved": {}}
+	var awake := true
+	for term in parsed["terms"]:
+		awake = awake and bool(RuleEval.holds(term, ctx)["value"])
+	h.expect(not awake, "before the minute the guard names she is asleep and the rule does not hold")
+	# The authored guard is in minutes and the term carries seconds, so the tick that
+	# turns the rule over is the term's own value: reading 161 here would test the
+	# parser's multiplication rather than the rule.
+	ctx["t"] = int(parsed["terms"][0]["value"])
+	awake = true
+	for term in parsed["terms"]:
+		awake = awake and bool(RuleEval.holds(term, ctx)["value"])
+	h.expect(awake, "at the minute the guard names it holds")
+	h.equal(state.get_value("rasha_awake", null), null, "and nothing has written the flag yet")
+	var applied := RuleApply.apply(block["effects"][0], ctx)
+	h.equal(String(applied["problem"]), "", "the effect applies with no problem")
+	h.equal(state.get_value("rasha_awake", null), true, "the state shows what the rule did")
+	h.equal(String(applied["record"]["path"]), "episode.rasha_awake", "and the record names the path it wrote")
+	awake = true
+	for term in parsed["terms"]:
+		awake = awake and bool(RuleEval.holds(term, ctx)["value"])
+	h.expect(not awake, "so the same rule no longer holds, which is what stops it firing twice")
+	var unknown := RuleApply.apply({"op": "glimpses"}, ctx)
+	h.expect(String(unknown["problem"]).contains("glimpses"), "an op with no applier refuses, naming itself")
 
 
 func _a_real_rule(h: TestHarness) -> void:
