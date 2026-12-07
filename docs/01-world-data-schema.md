@@ -290,9 +290,18 @@ directions: a hand a guard reads needs a rule that moves the object into it, a m
 hand needs a rule or an outcome predicate that reads it, and an object has to start in a
 space or be moved into one.
 
-`p_permille` below 1000 draws from the stream named after the rule, so the outcome
-varies between seeds and is identical within one. That is the whole of controlled
-variation: a designer tuning how often Yusra cracks is changing one integer.
+A declared boolean that nothing has written reads as false, so `state.episode.x == false` is true
+from the start and `not state.episode.x` is the same test. A rule that needs the opposite has to
+have a writer, which is what the producer check above enforces; the engine's answer and the
+check's assumption are the same answer, and both are written down here rather than inferred from
+a null.
+
+`p_permille` below 1000 draws once per opportunity, an opportunity being the tick the guard becomes
+true, from a stream named `rule:<id>`. Per rule and not per tick: a rule whose guard persists does
+not fire every tick, and a stream that carried the tick would make retuning one rule shift that
+rule's later draws, so the number the author wrote would stop meaning what they meant. 1000 draws
+nothing, and the outcome varies between seeds and is identical within one. That is the whole of
+controlled variation: a designer tuning how often Yusra cracks is changing one integer.
 
 ### Known gap: no rule reads a relationship, a trait, or a modifier
 

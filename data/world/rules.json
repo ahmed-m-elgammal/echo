@@ -1,5 +1,5 @@
 {
- "_note": "The authored rules carry the episode's causal spine. Every rule names the beat it exists for in beat_ref, which must resolve to a beat in the episode; a rule whose beat_ref does not resolve fails the build, and a beat no rule names is a moment nothing reacts at. p_permille below 1000 draws from the stream 'rule:<id>:<tick>' so replay is exact.",
+ "_note": "The authored rules carry the episode's causal spine. Every rule names the beat it exists for in beat_ref, which must resolve to a beat in the episode; a rule whose beat_ref does not resolve fails the build, and a beat no rule names is a moment nothing reacts at. p_permille below 1000 draws once per opportunity, an opportunity being the tick its guard becomes true, from a stream named 'rule:<id>'. The stream is per rule and not per tick: a per-tick stream would make retuning one rule shift that rule's later draws, and then the number the author wrote would stop meaning what they meant. p_permille 1000 draws nothing at all, which is why the seed rule, whose guard the pre-clock pass holds once, cannot be a draw.",
  "schema_version": "1.0.0",
  "kind": "manifest",
  "payload": [
