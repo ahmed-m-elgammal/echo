@@ -6,7 +6,7 @@
   {
    "id": "rule_abdo_moves_tray",
    "summary": "abdo moves the mail tray into the cupboard and forgets it",
-   "when": "t == -720 and abdo.space == 'hall_store' and state.weather.floor_wet",
+   "when": "t == -720 and abdo.space == 'hall_store'",
    "then": [
     "emit object.moved {obj: obj_tray, to: obj_cupboard}",
     "belief.gain abdo f_tray_moved 1000",

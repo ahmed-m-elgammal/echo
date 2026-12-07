@@ -299,7 +299,10 @@ CI enforces the first six; a reviewer enforces the rest.
   that adds a `class_name` then reports fewer suites with no failures instead of an error.
 - `godot --headless --path . --script res://tests/run_tests.gd` exits 0 with the new
   tests included.
-- `python3 data/validate_data.py` and `python3 data/validate_network.py` pass.
+- `python3 data/validate_data.py`, `python3 data/validate_network.py` and
+  `python3 data/validate_guards.py` pass. The last one checks that every rule guard term
+  has something that can produce it, because a guard nothing writes is a rule that can
+  never fire while the day still runs green.
 - `tools/check_code_rules.sh` passes: no `.gd` over 300 lines, one type per file named
   after it, and the banned patterns (no floats, no wall clock, no OS calls, no content
   literals in `sim/`).
