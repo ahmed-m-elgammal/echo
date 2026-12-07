@@ -50,7 +50,11 @@ static func holds(term: Dictionary, ctx: Dictionary) -> Dictionary:
 			var held: Array = _resident(ctx, String(term["who"])).get("held", [])
 			return _answer(held.has(String(term["object"])))
 		"flag":
-			var value: Variant = (ctx["state"] as EpisodeState).get_value(String(term["path"]), null)
+			# A declared path nobody has written yet is false, not unknown: the episode
+			# declares booleans, and a missing one is a flag that has not been set. Reading
+			# it as null made `flag == false` and `not flag` disagree about the same path,
+			# and the first spelling is the one a rule can be written in and never fire.
+			var value: Variant = (ctx["state"] as EpisodeState).get_value(String(term["path"]), false)
 			return _answer(value == term["value"])
 		"object_in":
 			return _answer(String(_object(ctx, String(term["object"])).get("container", ""))

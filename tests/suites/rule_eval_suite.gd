@@ -13,6 +13,7 @@ func run(h: TestHarness) -> void:
 	_a_real_rule(h)
 	_a_rule_fires_end_to_end(h)
 	_once_per_tick(h)
+	_an_unwritten_flag_is_false(h)
 
 
 func _content_config() -> Dictionary:
@@ -134,3 +135,31 @@ func _a_real_rule(h: TestHarness) -> void:
 	later["t"] = 0
 	h.expect(not bool(RuleEval.holds(terms[0], later)["value"]),
 		"and the clock term is false once the day has started, so the seed cannot fire twice")
+
+
+## A declared flag nobody has written yet is false. Reading it as null made `flag == false`
+## and `not flag` disagree about the same path, and the `== false` spelling is the one that
+## fails closed: rule_hoda_keeps_confidence is written that way, its flag is set true by a
+## meeting rule and never set false, so before this fix the guard could not be true at any
+## tick of the day and the rule was dead in a way every static check passed.
+func _an_unwritten_flag_is_false(h: TestHarness) -> void:
+	h.suite("rules: a declared flag nobody wrote yet reads false, both ways it can be written")
+	var files := ContentFilesScript.read_all()
+	var episode: Dictionary = JSON.parse_string(String(files["episodes/the_missing_letter.json"]))["payload"]
+	var state := EpisodeState.new(EpisodeState.declared_from(episode))
+	h.expect(state.declared("episode.abdo_under_blame"), "the path is declared by the episode")
+	h.expect(not state.has("abdo_under_blame"), "and nothing has written it")
+	var ctx := {"state": state}
+	var is_false: Dictionary = RuleEval.holds(
+		(GuardParser.parse("state.episode.abdo_under_blame == false", "probe")["terms"] as Array)[0], ctx)
+	var negated: Dictionary = RuleEval.holds(
+		(GuardParser.parse("not state.episode.abdo_under_blame", "probe")["terms"] as Array)[0], ctx)
+	var is_true: Dictionary = RuleEval.holds(
+		(GuardParser.parse("state.episode.abdo_under_blame == true", "probe")["terms"] as Array)[0], ctx)
+	h.equal(bool(is_false["value"]), true, "the path equals false before anything sets it")
+	h.equal(bool(negated["value"]), true, "and the negation agrees with it")
+	h.equal(bool(is_true["value"]), false, "and it does not equal true")
+	state.set_value("episode.abdo_under_blame", true)
+	var after: Dictionary = RuleEval.holds(
+		(GuardParser.parse("state.episode.abdo_under_blame == false", "probe")["terms"] as Array)[0], ctx)
+	h.equal(bool(after["value"]), false, "once a rule sets it, the same term answers false")
