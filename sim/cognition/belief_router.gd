@@ -64,6 +64,14 @@ func q_belief(resident: String, fact_id: String) -> Dictionary:
 	return _store.row(resident, fact_id)
 
 
+## What the resident currently answers, read without building a row. A guard asks this on
+## every rule at every step and `row()` duplicates the cell's evidence trail to answer it, so
+## the hot read is the cell's own value and the row stays for the investigation surface.
+func belief_value(resident: String, fact_id: String) -> Variant:
+	var cell := _store.belief(resident, fact_id)
+	return null if cell == null else cell.value()
+
+
 func q_beliefs(resident: String) -> Array:
 	return _store.rows(resident)
 

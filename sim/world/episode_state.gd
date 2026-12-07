@@ -40,6 +40,12 @@ static func declared_from(episode: Dictionary) -> Array:
 
 ## The episode declares paths with the namespace prefix, and the engine addresses them
 ## without it, so one spelling is accepted in data and the other in code.
+## The path as the state stores it. Public because a guard compiled at load wants the
+## stripped path once, rather than a begins_with, a substr and an allocation per read.
+static func normalise(path: String) -> String:
+	return _strip(path)
+
+
 static func _strip(path: String) -> String:
 	if path.begins_with("episode."):
 		return path.substr("episode.".length())

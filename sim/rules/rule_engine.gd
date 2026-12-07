@@ -20,6 +20,10 @@ const VERSION := "v1"
 
 var _rules: Array = []
 var _by_id: Dictionary = {}
+## No second is this value, so a rule that has never fired is asked. A sentinel outside the
+## domain rather than 0, because 0 is the day's first second and a rule may fire there.
+const NO_TICK := -2147483647
+
 var _fired: Dictionary = {}
 ## The guard's answer at the tick each rule was last asked. It is state, not a
 ## convenience: without it every tick is an opportunity and the authored p means nothing.
@@ -51,7 +55,8 @@ func load_rules(rows: Array) -> void:
 			"priority": int(row.get("priority", 0)),
 			"seed": bool(row.get("episode_seed", false)),
 			"p_permille": int(row["p_permille"]),
-			"terms": terms["terms"],
+			"stream": "rule:" + id,
+			"terms": _compiled(terms["terms"]),
 			"effects": block["effects"],
 			"beat_ref": String(row.get("beat_ref", "")),
 			"mechanism": "%s@%s" % [id, VERSION],
@@ -83,6 +88,15 @@ func rule(id: String) -> Dictionary:
 
 ## The rules the pre-clock pass may evaluate: the ones that fire before the day, and only
 ## those, however their guards read.
+## Each term with its typed fields filled in once, at load. The interpreter and the compiled
+## form read the same parse; this only spares the live path a String() and a match per read.
+static func _compiled(terms: Array) -> Array:
+	var out: Array = []
+	for term in terms:
+		out.append(RuleEval.compile(term))
+	return out
+
+
 func seeded() -> Array:
 	var out: Array = []
 	for row in _rules:
@@ -93,12 +107,14 @@ func seeded() -> Array:
 
 ## Whether the rule may fire at this tick. False means it already fired here, which is
 ## the engine's own answer rather than the content's.
+## The rule's own answer, keyed by rule id with the second it last fired. Building an
+## "id:t" string per rule per processed second was a fifth of the cost of a step.
 func may_fire(id: String, t: int) -> bool:
-	return not _fired.has("%s:%d" % [id, t])
+	return int(_fired.get(id, NO_TICK)) != t
 
 
 func mark_fired(id: String, t: int) -> void:
-	_fired["%s:%d" % [id, t]] = true
+	_fired[id] = t
 
 
 ## A caller clearing a tick is a caller saying the world moved underneath the rule. It is
@@ -106,7 +122,7 @@ func mark_fired(id: String, t: int) -> void:
 ## with its one exception rather than implied.
 func clear_tick(t: int) -> void:
 	for key in _fired.keys():
-		if String(key).ends_with(":%d" % t):
+		if int(_fired[key]) == t:
 			_fired.erase(key)
 
 
@@ -130,24 +146,42 @@ func problems() -> Array:
 ## draws a rule takes does not depend on p. A p of 1000 does not draw at all, and a p of 0
 ## is a rule switched off, which also takes no draw so switching it off cannot shift
 ## anyone else's.
-func chance(id: String, guard_now: bool, rng: SimRng) -> Dictionary:
+## The same answer as chance(), as an int, for the live path: the settle pass asks this on
+## every rule at every step and a container per call was a fifth of what a step cost. The
+## readable shape is chance(), built on this, so there is one reading of the rising edge.
+const CHANCE_NONE := 0
+const CHANCE_OPPORTUNITY := 1
+const CHANCE_FIRE := 2
+const CHANCE_REFUSED := 3
+
+static var last_problem: String = ""
+
+
+func chance_code(id: String, guard_now: bool, rng: SimRng) -> int:
 	var was := bool(_last_guard.get(id, false))
 	_last_guard[id] = guard_now
+	last_problem = ""
 	if not guard_now or was:
-		return {"opportunity": false, "fire": false, "problem": ""}
+		return CHANCE_NONE
 	var row: Dictionary = _by_id.get(id, {})
 	if row.is_empty():
-		return {"opportunity": true, "fire": false,
-			"problem": "chance: no rule '%s' in this engine" % id}
+		last_problem = "chance: no rule '%s' in this engine" % id
+		return CHANCE_REFUSED
 	var p := int(row["p_permille"])
 	if p >= 1000:
-		return {"opportunity": true, "fire": true, "problem": ""}
+		return CHANCE_FIRE
 	if p <= 0:
-		return {"opportunity": true, "fire": false, "problem": ""}
+		return CHANCE_OPPORTUNITY
 	if rng == null:
-		return {"opportunity": true, "fire": false,
-			"problem": "chance: '%s' has to draw and no stream was handed to it" % id}
-	return {"opportunity": true, "fire": rng.draw("rule:" + id, 1000) < p, "problem": ""}
+		last_problem = "chance: '%s' has to draw and no stream was handed to it" % id
+		return CHANCE_REFUSED
+	return CHANCE_FIRE if rng.draw(String(row["stream"]), 1000) < p else CHANCE_OPPORTUNITY
+
+
+func chance(id: String, guard_now: bool, rng: SimRng) -> Dictionary:
+	var code := chance_code(id, guard_now, rng)
+	return {"opportunity": code != CHANCE_NONE, "fire": code == CHANCE_FIRE,
+		"problem": last_problem if code == CHANCE_REFUSED else ""}
 
 
 ## The engine's state for the snapshot: the fired set and the guard's last answer per

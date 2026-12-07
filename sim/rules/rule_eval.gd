@@ -11,6 +11,11 @@ extends RefCounted
 ##
 ## The context is the world as it stands: `t` in seconds, the world, the belief store,
 ## the episode state, and the moves that happened this tick.
+##
+## A term is asked about a hundred times a second of the day, so the answer is an int and
+## not a Dictionary: a guard's answer is usually no, and building a container to say so was
+## most of what a step cost. The three answers are ANSWER_FALSE, ANSWER_TRUE and
+## ANSWER_REFUSED, and a refusal leaves its reason in last_problem.
 
 const KINDS := ["time", "space", "same_space", "believes", "need", "holds", "flag",
 	"object_in", "object_in_space", "object_visible", "transition", "not"]
@@ -29,63 +34,143 @@ const NOT_YET := {
 	"space_locked_by": "not implemented: no guard reads a lock yet",
 }
 
+const ANSWER_FALSE := 0
+const ANSWER_TRUE := 1
+const ANSWER_REFUSED := 2
 
-## {"value": bool, "problem": String}. A non-empty problem means the term was not
-## evaluated at all, and the caller must refuse rather than treat it as unsatisfied.
+## Comparison operators as ints: the compiled term knows which one it is, so a read does not
+## convert an op to a String and match on its spelling.
+const OP_EQ := 0
+const OP_GE := 1
+const OP_LE := 2
+const OP_GT := 3
+const OP_LT := 4
+
+## What the last answer could not read, when it answered ANSWER_REFUSED. One static string
+## rather than a container in every answer: the refusal is rare and the answer is not.
+static var last_problem: String = ""
+
+
+## Typed fields, filled once when the engine loads the rule. It is built from the same parsed
+## term the interpreter reads rather than from a second reading of the guard text, so there is
+## one parse and the compiled form cannot disagree with it about what the term says.
+static func compile(term: Dictionary) -> Dictionary:
+	var out := term.duplicate(true)
+	out["_k"] = KINDS.find(String(term.get("kind", "")))
+	if term.has("op"):
+		out["_op"] = _op_code(String(term["op"]))
+	if String(term.get("kind", "")) == "flag":
+		out["_path"] = EpisodeState.normalise(String(term["path"]))
+	if String(term.get("kind", "")) == "not":
+		out["_t"] = compile(term["term"])
+	return out
+
+
+static func _op_code(op: String) -> int:
+	match op:
+		"==":
+			return OP_EQ
+		">=":
+			return OP_GE
+		"<=":
+			return OP_LE
+		">":
+			return OP_GT
+		"<":
+			return OP_LT
+	return -1
+
+
+## One term, answered as one of the three. A kind this file has not implemented answers
+## ANSWER_REFUSED and names itself, exactly as the interpreter does: a fast term that read
+## false where the interpreter refused would be the same defect at a hundred times the speed.
+## A term that was never compiled is compiled here, so a caller holding a parsed term still
+## gets the same answer.
+static func answer(term: Dictionary, ctx: Dictionary) -> int:
+	last_problem = ""
+	var k := int(term.get("_k", -1))
+	# A term handed in parsed rather than compiled is compiled here, once. The guard against
+	# recursing is the compiled marker itself: a kind this file does not implement compiles to
+	# _k = -1 and must fall through to the refusal rather than compile itself again.
+	if k < 0 and not term.has("_k") and term.has("kind"):
+		return answer(compile(term), ctx)
+	match k:
+		0:
+			return _cmp_answer(int(ctx["t"]), int(term.get("_op", -1)), int(term["value"]))
+		1:
+			var who_row: Dictionary = (ctx["world"] as WorldState).residents.get(term["who"], {})
+			return ANSWER_TRUE if String(who_row.get("space", "")) == term["space"] else ANSWER_FALSE
+		2:
+			var residents: Dictionary = (ctx["world"] as WorldState).residents
+			var here := String((residents.get(term["who"], {}) as Dictionary).get("space", ""))
+			var there := String((residents.get(term["other"], {}) as Dictionary).get("space", ""))
+			return ANSWER_TRUE if here != "" and here == there else ANSWER_FALSE
+		3:
+			var held: Variant = (ctx["belief"] as BeliefRouter).belief_value(term["who"], term["fact"])
+			return ANSWER_TRUE if held != null and held == term["value"] else ANSWER_FALSE
+		4:
+			var needs: Dictionary = ((ctx["world"] as WorldState).residents.get(term["who"], {})
+				as Dictionary).get("needs", {})
+			var need_id := String(term["need"])
+			if not needs.has(need_id):
+				last_problem = "need '%s' is not a need this world has" % need_id
+				return ANSWER_REFUSED
+			var row: Dictionary = needs[need_id]
+			return _cmp_answer(int(row["value"]), int(term.get("_op", -1)), int(term["value"]))
+		5:
+			var carried: Array = ((ctx["world"] as WorldState).residents.get(term["who"], {})
+				as Dictionary).get("held", [])
+			return ANSWER_TRUE if carried.has(term["object"]) else ANSWER_FALSE
+		6:
+			var flag: Variant = (ctx["state"] as EpisodeState).get_value(
+				String(term.get("_path", term.get("path", ""))), false)
+			return ANSWER_TRUE if flag == term["value"] else ANSWER_FALSE
+		7:
+			var container := String(((ctx["world"] as WorldState).objects.get(term["object"], {})
+				as Dictionary).get("container", ""))
+			return ANSWER_TRUE if container == term["container"] else ANSWER_FALSE
+		8:
+			var at := String(((ctx["world"] as WorldState).objects.get(term["object"], {})
+				as Dictionary).get("space", ""))
+			return ANSWER_TRUE if at == term["space"] else ANSWER_FALSE
+		9:
+			return ANSWER_TRUE if _visible(ctx, term["who"], term["object"]) else ANSWER_FALSE
+		10:
+			var moved: Dictionary = ctx.get("moved", {}).get(term["who"], {})
+			if moved.is_empty():
+				return ANSWER_FALSE
+			return ANSWER_TRUE if moved["from"] == term["from"] and moved["to"] == term["to"] else ANSWER_FALSE
+		11:
+			var inner := answer(term["_t"], ctx)
+			if inner == ANSWER_REFUSED:
+				return ANSWER_REFUSED
+			return ANSWER_TRUE if inner == ANSWER_FALSE else ANSWER_FALSE
+	last_problem = "term kind '%s' has no evaluation, and a kind read as false is a rule that never fires" % String(term.get("kind", ""))
+	return ANSWER_REFUSED
+
+
+static func _cmp_answer(left: int, op: int, right: int) -> int:
+	if op == OP_EQ:
+		return ANSWER_TRUE if left == right else ANSWER_FALSE
+	if op == OP_GE:
+		return ANSWER_TRUE if left >= right else ANSWER_FALSE
+	if op == OP_LE:
+		return ANSWER_TRUE if left <= right else ANSWER_FALSE
+	if op == OP_GT:
+		return ANSWER_TRUE if left > right else ANSWER_FALSE
+	if op == OP_LT:
+		return ANSWER_TRUE if left < right else ANSWER_FALSE
+	last_problem = "a comparison with no operator cannot be read"
+	return ANSWER_REFUSED
+
+
+## The three-way answer in the shape a reader wants: the dump and the suites read this, and
+## the live path is answer().
 static func holds(term: Dictionary, ctx: Dictionary) -> Dictionary:
-	var kind := String(term.get("kind", ""))
-	match kind:
-		"not":
-			var inner: Dictionary = holds(term["term"], ctx)
-			if String(inner["problem"]) != "":
-				return inner
-			return {"value": not bool(inner["value"]), "problem": ""}
-		"time":
-			return _answer(_compare(int(ctx["t"]), String(term["op"]), int(term["value"])))
-		"space":
-			return _answer(_space_of(ctx, String(term["who"])) == String(term["space"]))
-		"same_space":
-			var here := _space_of(ctx, String(term["who"]))
-			var there := _space_of(ctx, String(term["other"]))
-			return _answer(here != "" and here == there)
-		"believes":
-			var row: Dictionary = (ctx["belief"] as BeliefRouter).q_belief(
-				String(term["who"]), String(term["fact"]))
-			if row.is_empty():
-				return _answer(false)
-			return _answer(row["value"] == term["value"])
-		"need":
-			var needs: Dictionary = _resident(ctx, String(term["who"])).get("needs", {})
-			if not needs.has(String(term["need"])):
-				return {"value": false, "problem": "need '%s' is not a need this world has" % term["need"]}
-			var row: Dictionary = needs[String(term["need"])]
-			return _answer(_compare(int(row["value"]), String(term["op"]), int(term["value"])))
-		"holds":
-			var held: Array = _resident(ctx, String(term["who"])).get("held", [])
-			return _answer(held.has(String(term["object"])))
-		"flag":
-			# A declared path nobody has written yet is false, not unknown: the episode
-			# declares booleans, and a missing one is a flag that has not been set. Reading
-			# it as null made `flag == false` and `not flag` disagree about the same path,
-			# and the first spelling is the one a rule can be written in and never fire.
-			var value: Variant = (ctx["state"] as EpisodeState).get_value(String(term["path"]), false)
-			return _answer(value == term["value"])
-		"object_in_space":
-			# `obj in space` is the infix spelling of the same question object_in asks with a
-			# container, so it reads the object's space and nothing else.
-			return _answer(String(_object(ctx, String(term["object"])).get("space", ""))
-				== String(term["space"]))
-		"object_in":
-			return _answer(String(_object(ctx, String(term["object"])).get("container", ""))
-				== String(term["container"]))
-		"object_visible":
-			return _answer(_visible(ctx, String(term["who"]), String(term["object"])))
-		"transition":
-			var moved: Dictionary = ctx.get("moved", {}).get(String(term["who"]), {})
-			return _answer(not moved.is_empty() and String(moved["from"]) == String(term["from"])
-				and String(moved["to"]) == String(term["to"]))
-	return {"value": false,
-		"problem": "term kind '%s' has no evaluation, and a kind read as false is a rule that never fires" % kind}
+	var code := answer(term, ctx)
+	if code == ANSWER_REFUSED:
+		return {"value": false, "problem": last_problem}
+	return {"value": code == ANSWER_TRUE, "problem": ""}
 
 
 ## docs/01: the object's space is the resident's own space, or is listed in
@@ -115,25 +200,6 @@ static func _resident(ctx: Dictionary, who: String) -> Dictionary:
 
 static func _object(ctx: Dictionary, object_id: String) -> Dictionary:
 	return (ctx["world"] as WorldState).objects.get(object_id, {})
-
-
-static func _compare(left: int, op: String, right: int) -> bool:
-	match op:
-		"==":
-			return left == right
-		">=":
-			return left >= right
-		"<=":
-			return left <= right
-		">":
-			return left > right
-		"<":
-			return left < right
-	return false
-
-
-static func _answer(value: bool) -> Dictionary:
-	return {"value": value, "problem": ""}
 
 
 ## Every kind in the language, so a coverage test asks the question of the evaluator

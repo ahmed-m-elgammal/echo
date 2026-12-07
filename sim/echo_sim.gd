@@ -291,7 +291,6 @@ func _dispatch(item: Dictionary) -> Dictionary:
 	return _handlers.dispatch(item)
 
 
-## No rule engine yet, so the pass is quiescent in one iteration; the cap is tested.
 func _settle_now(t: int) -> void:
 	if _settlers.is_empty():
 		return

@@ -35,14 +35,14 @@ func tick(t: int, ctx: Dictionary) -> Dictionary:
 		if String(guard["problem"]) != "":
 			# A guard nobody can read is not an opportunity: the rule is asked again next tick
 			# from the same false it would have had if the term had simply been untrue.
-			_engine.chance(id, false, _rng)
+			_engine.chance_code(id, false, _rng)
 			refused.append({"rule": id, "t": t, "op": "guard", "problem": String(guard["problem"])})
 			continue
-		var chance := _engine.chance(id, bool(guard["value"]), _rng)
-		if String(chance["problem"]) != "":
-			refused.append({"rule": id, "t": t, "op": "chance", "problem": String(chance["problem"])})
+		var chance := _engine.chance_code(id, bool(guard["value"]), _rng)
+		if chance == RuleEngine.CHANCE_REFUSED:
+			refused.append({"rule": id, "t": t, "op": "chance", "problem": RuleEngine.last_problem})
 			continue
-		if not bool(chance["fire"]):
+		if chance != RuleEngine.CHANCE_FIRE:
 			continue
 		var applied := _apply(rule, ctx)
 		if String(applied["problem"]) != "":
@@ -60,10 +60,10 @@ func tick(t: int, ctx: Dictionary) -> Dictionary:
 ## without a problem, which is a rule that simply does not hold.
 func _guard(rule: Dictionary, ctx: Dictionary) -> Dictionary:
 	for term in rule["terms"]:
-		var answer: Dictionary = RuleEval.holds(term, ctx)
-		if String(answer["problem"]) != "":
-			return {"value": false, "problem": String(answer["problem"])}
-		if not bool(answer["value"]):
+		var code := RuleEval.answer(term, ctx)
+		if code == RuleEval.ANSWER_REFUSED:
+			return {"value": false, "problem": RuleEval.last_problem}
+		if code == RuleEval.ANSWER_FALSE:
 			return {"value": false, "problem": ""}
 	return {"value": true, "problem": ""}
 
