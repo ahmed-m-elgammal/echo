@@ -98,19 +98,25 @@ static func answer(term: Dictionary, ctx: Dictionary) -> int:
 		0:
 			return _cmp_answer(int(ctx["t"]), int(term.get("_op", -1)), int(term["value"]))
 		1:
-			var who_row: Dictionary = (ctx["world"] as WorldState).residents.get(term["who"], {})
-			return ANSWER_TRUE if String(who_row.get("space", "")) == term["space"] else ANSWER_FALSE
+			var world_rows: Dictionary = (ctx["world"] as WorldState).residents
+			if not world_rows.has(term["who"]):
+				return ANSWER_FALSE
+			return ANSWER_TRUE if (world_rows[term["who"]] as Dictionary)["space"] == term["space"] else ANSWER_FALSE
 		2:
 			var residents: Dictionary = (ctx["world"] as WorldState).residents
-			var here := String((residents.get(term["who"], {}) as Dictionary).get("space", ""))
-			var there := String((residents.get(term["other"], {}) as Dictionary).get("space", ""))
+			if not residents.has(term["who"]) or not residents.has(term["other"]):
+				return ANSWER_FALSE
+			var here := String((residents[term["who"]] as Dictionary)["space"])
+			var there := String((residents[term["other"]] as Dictionary)["space"])
 			return ANSWER_TRUE if here != "" and here == there else ANSWER_FALSE
 		3:
 			var held: Variant = (ctx["belief"] as BeliefRouter).belief_value(term["who"], term["fact"])
 			return ANSWER_TRUE if held != null and held == term["value"] else ANSWER_FALSE
 		4:
-			var needs: Dictionary = ((ctx["world"] as WorldState).residents.get(term["who"], {})
-				as Dictionary).get("needs", {})
+			var people: Dictionary = (ctx["world"] as WorldState).residents
+			if not people.has(term["who"]):
+				return ANSWER_FALSE
+			var needs: Dictionary = (people[term["who"]] as Dictionary)["needs"]
 			var need_id := String(term["need"])
 			if not needs.has(need_id):
 				last_problem = "need '%s' is not a need this world has" % need_id
@@ -118,27 +124,31 @@ static func answer(term: Dictionary, ctx: Dictionary) -> int:
 			var row: Dictionary = needs[need_id]
 			return _cmp_answer(int(row["value"]), int(term.get("_op", -1)), int(term["value"]))
 		5:
-			var carried: Array = ((ctx["world"] as WorldState).residents.get(term["who"], {})
-				as Dictionary).get("held", [])
-			return ANSWER_TRUE if carried.has(term["object"]) else ANSWER_FALSE
+			var holders: Dictionary = (ctx["world"] as WorldState).residents
+			if not holders.has(term["who"]):
+				return ANSWER_FALSE
+			return ANSWER_TRUE if ((holders[term["who"]] as Dictionary)["held"] as Array).has(term["object"]) else ANSWER_FALSE
 		6:
 			var flag: Variant = (ctx["state"] as EpisodeState).get_value(
 				String(term.get("_path", term.get("path", ""))), false)
 			return ANSWER_TRUE if flag == term["value"] else ANSWER_FALSE
 		7:
-			var container := String(((ctx["world"] as WorldState).objects.get(term["object"], {})
-				as Dictionary).get("container", ""))
-			return ANSWER_TRUE if container == term["container"] else ANSWER_FALSE
+			var object_rows: Dictionary = (ctx["world"] as WorldState).objects
+			if not object_rows.has(term["object"]):
+				return ANSWER_FALSE
+			return ANSWER_TRUE if String((object_rows[term["object"]] as Dictionary)["container"]) == term["container"] else ANSWER_FALSE
 		8:
-			var at := String(((ctx["world"] as WorldState).objects.get(term["object"], {})
-				as Dictionary).get("space", ""))
-			return ANSWER_TRUE if at == term["space"] else ANSWER_FALSE
+			var placed: Dictionary = (ctx["world"] as WorldState).objects
+			if not placed.has(term["object"]):
+				return ANSWER_FALSE
+			return ANSWER_TRUE if String((placed[term["object"]] as Dictionary)["space"]) == term["space"] else ANSWER_FALSE
 		9:
 			return ANSWER_TRUE if _visible(ctx, term["who"], term["object"]) else ANSWER_FALSE
 		10:
-			var moved: Dictionary = ctx.get("moved", {}).get(term["who"], {})
-			if moved.is_empty():
+			var moves: Dictionary = ctx.get("moved", {})
+			if not moves.has(term["who"]):
 				return ANSWER_FALSE
+			var moved: Dictionary = moves[term["who"]]
 			return ANSWER_TRUE if moved["from"] == term["from"] and moved["to"] == term["to"] else ANSWER_FALSE
 		11:
 			var inner := answer(term["_t"], ctx)
