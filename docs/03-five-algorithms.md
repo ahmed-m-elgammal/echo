@@ -119,6 +119,27 @@ it is read from the actor's belief store. This is the same rule as the first mus
 above, at the point where it is easiest to break: `act_confess` already shows the shape,
 because its precondition reads `actor.belief(f).confidence_milli` rather than the fact.
 
+**What invalidates a plan, and what staleness does.** A plan ends in one of four ways, and
+each has one trigger, so `invalidate(ev)` has something to compute rather than a judgement
+to make.
+
+- **Completed**: the goal's `satisfied_when` holds in the actor's beliefs after the event.
+- **Blocked**: the next step's precondition is false in the new perceived view. This is the
+  ordinary case, and it is the reason preconditions are written against the view: the
+  planner does not have to reason about the future, only to notice that the next step no
+  longer holds.
+- **Abandoned**: `abandon_when` holds, or the goal's confidence axis falls below
+  `abandon_confidence`, or the goal was demoted for `unplannable_demote_t` after no plan was
+  found.
+- **Stale**: the plan has run longer than `plan_stale_t` without completing. Staleness
+  re-plans; it does not abandon, because the goal is still wanted and only the route is old.
+  The heartbeat is what notices it, which is the whole reason the heartbeat exists.
+
+An event invalidates a plan when it could change the answer to one of those four questions
+for that resident: it happened inside their view, or it changed a belief they hold. Anything
+else is not their problem, and asking every resident on every tick is the cost this rule
+exists to avoid.
+
 **Failure mode to watch.** A resident who is deciding but visibly dithering: walking
 toward the cafe, turning around, walking back. It reads as a bug even when every
 individual decision is correct. Inertia plus a two-step minimum commitment is the fix.
