@@ -128,6 +128,13 @@ func _the_day_runs_the_rules(h: TestHarness) -> void:
 	h.equal(String(sim.q_episode()["status"]), "running", "the world starts")
 	var day: RuleDay = sim._rule_day
 	h.equal(day.problems(), [], "every rule is in the engine")
+	# The clock stops at the last item it processed, not at t_max: docs/03's second failure
+	# mode. Asked for 720 seconds with the next item due at 1800, it processes the one item
+	# due at 0 and stays at 0, so a prefix of a day is not a measurement of the day.
+	var prefix: Dictionary = sim.advance_to(720)
+	h.equal(int(sim._clock.now()), 0, "advance_to(720) leaves the clock at the last item it processed")
+	h.expect(sim._clock.next_due() > 720, "and the next item is past the bound it was given")
+	h.equal((prefix["events"] as Array).size(), 1, "having processed the one item due at 0")
 	var result: Dictionary = sim.advance_to(86400)
 	h.expect(int(result["t"]) > 720, "the day advanced (%d seconds)" % int(result["t"]))
 	var report: Dictionary = day.report()

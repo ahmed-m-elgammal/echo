@@ -1,0 +1,44 @@
+extends SceneTree
+const ContentFilesScript := preload("res://scripts/content_files.gd")
+## A run-local diagnostic, not a census: it runs whole days and counts what the rules did.
+## It is not part of the gate and nothing asserts on its output; the census that refuses to
+## report a fire count while a problem stands is a later, stricter thing.
+
+const EPISODE := &"the_missing_letter"
+const SEEDS := 10
+
+
+func _init() -> void:
+	var fired_total := 0
+	var events_total := 0
+	var fired_by_rule := {}
+	var refused_by_op := {}
+	var refused_total := 0
+	var problems := {}
+	for i in SEEDS:
+		var seed_value := 1000 + i
+		var files := ContentFilesScript.read_all()
+		var cfg := {"content": files, "schema": String(files["schema/echo.schema.json"])}
+		var sim = load("res://sim/echo_sim.gd").create(EPISODE, seed_value, cfg)
+		var result: Dictionary = sim.advance_to(86400)
+		events_total += (result["events"] as Array).size()
+		var report: Dictionary = sim._rule_day.report()
+		fired_total += (report["fired"] as Array).size()
+		for rule_id in report["fired"]:
+			fired_by_rule[String(rule_id)] = int(fired_by_rule.get(String(rule_id), 0)) + 1
+		for entry in report["refused"]:
+			var op := String((entry as Dictionary)["op"])
+			refused_by_op[op] = int(refused_by_op.get(op, 0)) + 1
+			refused_total += 1
+		for line in sim._rule_day.problems():
+			problems[String(line)] = true
+	print("seeds: %d, day length: 86400 s" % SEEDS)
+	print("events committed: %d (%.1f per day)" % [events_total, float(events_total) / float(SEEDS)])
+	print("rule fires: %d (%.1f per day), over %d distinct rules" % [fired_total, float(fired_total) / float(SEEDS), fired_by_rule.size()])
+	print("refusals: %d, by op: %s" % [refused_total, refused_by_op])
+	print("problems: %d %s" % [problems.size(), problems.keys()])
+	var top: Array = fired_by_rule.keys()
+	top.sort()
+	for rule_id in top:
+		print("  %s fired %d/%d days" % [rule_id, int(fired_by_rule[rule_id]), SEEDS])
+	quit()
