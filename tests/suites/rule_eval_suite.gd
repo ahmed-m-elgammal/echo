@@ -12,6 +12,7 @@ func run(h: TestHarness) -> void:
 	_every_kind_answers(h)
 	_a_real_rule(h)
 	_a_rule_fires_end_to_end(h)
+	_once_per_tick(h)
 
 
 func _content_config() -> Dictionary:
@@ -37,6 +38,34 @@ func _every_kind_answers(h: TestHarness) -> void:
 ## shape in one op: its guard is the clock and its own flag, and its then block is the
 ## flag it writes, so the effect is visible in the state afterwards and the rule cannot
 ## fire twice.
+## What stops a rule firing again while its guard keeps holding is the engine's fired set,
+## not the content happening to self-disable: a rule that emits on a condition that
+## persists would otherwise fire every tick and nothing would say so.
+func _once_per_tick(h: TestHarness) -> void:
+	h.suite("rules: a rule fires at most once per tick, whatever its guard does")
+	var files := ContentFilesScript.read_all()
+	var rows: Array = JSON.parse_string(String(files["world/rules.json"]))["payload"]
+	var engine := RuleEngine.new()
+	engine.load_rules(rows)
+	h.equal(engine.size(), rows.size(), "every rule in the data loads into the engine")
+	h.expect(engine.may_fire("rule_meeting_opens", 43200), "a rule may fire the first time")
+	engine.mark_fired("rule_meeting_opens", 43200)
+	h.expect(not engine.may_fire("rule_meeting_opens", 43200), "and not twice in the same tick")
+	h.expect(engine.may_fire("rule_meeting_opens", 43201), "but the next tick is a new chance")
+	engine.clear_tick(43200)
+	h.expect(engine.may_fire("rule_meeting_opens", 43200), "and a cleared tick is a chance again")
+	h.equal(engine.fired_count(), 0, "with nothing left recorded")
+	var order := []
+	for row in engine.ordered():
+		order.append("%03d:%s" % [1000 - int(row["priority"]), String(row["id"])])
+	var sorted_ok := true
+	for i in range(1, order.size()):
+		if String(order[i]) < String(order[i - 1]):
+			sorted_ok = false
+	h.expect(sorted_ok, "the order is priority descending, then id")
+	h.equal(engine.seeded().size(), 1, "and one rule fires before the clock starts")
+
+
 func _a_rule_fires_end_to_end(h: TestHarness) -> void:
 	h.suite("rules: a real rule fires end to end and the state shows it")
 	var files := ContentFilesScript.read_all()
