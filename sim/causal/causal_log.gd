@@ -91,8 +91,8 @@ func all_records() -> Array:
 func mechanisms(event_type: String) -> Array:
 	var out: Array = []
 	for record in _records:
-		if String(record.get("type", "")) == event_type:
-			out.append(String(record.get("mechanism", "")))
+		if _text(record, "type") == event_type:
+			out.append(_text(record, "mechanism"))
 	return out
 
 
@@ -184,7 +184,7 @@ func load(records: Array) -> void:
 	for record in records:
 		if not (record is Dictionary):
 			continue
-		var id := String(record.get("id", ""))
+		var id := _text(record, "id")
 		if not EventRecord.is_event_id(id) or _by_id.has(id):
 			continue
 		var copy: Dictionary = record.duplicate(true)
