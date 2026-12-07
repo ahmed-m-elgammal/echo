@@ -26,6 +26,7 @@ func run(h: TestHarness) -> void:
 	h.skip("12 four interventions", "M2-21 to M2-23")
 	h.skip("13 three families", "M2-24 outcome evaluation")
 	h.skip("invariant 10 the run reaches its declared horizon", "the director does not queue authored beats yet; unskip in the commit that does")
+	h.skip("belief decay may spread across decay_window_ticks", "decay_window_ticks is declared in docs/03, the schema and tuning.json and nothing in sim/ reads it, so a pass still lands whole in one tick; unskip in the commit that reads it")
 	_check_14(h)
 
 
