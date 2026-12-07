@@ -1,11 +1,8 @@
 class_name GuardParser
 extends RefCounted
-## A guard, in the terms the content writes it in, turned into a list of terms the
-## engine can evaluate. The guard language is small on purpose: nineteen guards use
-## eight shapes, and a parser that grows a shape only when the data grows one is a
-## parser that can still be read.
-##
-## An unknown term is a refusal, never a false. Six guard terms once had no producer
+## A guard, in the terms the content writes it in, turned into terms the engine can
+## evaluate. The language is small on purpose, and it grows a shape only when the data
+## does. An unknown term is a refusal, never a false. Six guard terms once had no producer
 ## and the day ran green for hours with a third of its rules switched off; a parser
 ## with a fallback would rebuild that hole one layer down, because "unsatisfied" and
 ## "unreadable" would arrive as the same value.
@@ -17,7 +14,8 @@ const OPS := ["==", ">=", "<=", ">", "<"]
 const MINUTES_PER_TICK := 60
 ## What a refusal can offer a person who has to fix the guard without opening this file.
 const EXPECTED := "r.space == 'id', r.space == s.space, r.space.private, r.believes f, " \
-	+ "r.believes f == true|false, r.belief(f).confidence_milli >= n, r.<attribute> <op> n, " \
+	+ "r.believes f == true|false, r.belief(f).confidence_milli >= n, has_trait(r, name), " \
+	+ "modifier(r, name) <op> n, " \
 	+ "r.holds o, r.transition a->b, object_in(a, b), object_visible(o), space.locked_by(o), " \
 	+ "rel(a, b).<field> <op> n, need(r, n) <op> v, t <op> n, state.<path> == value"
 
@@ -25,7 +23,7 @@ const EXPECTED := "r.space == 'id', r.space == s.space, r.space.private, r.belie
 ## Returns {"terms": [...], "problems": [...]}. Problems name the rule and the term;
 ## a guard with any problem yields no terms at all, because half a guard is a rule
 ## that fires for the wrong reason.
-static func parse(text: String, rule_id: String) -> Dictionary:
+static func parse(text: String, rule_id: String, vocabulary: Dictionary = {}) -> Dictionary:
 	var terms: Array = []
 	var problems: Array = []
 	if text.strip_edges() == "":
@@ -34,6 +32,8 @@ static func parse(text: String, rule_id: String) -> Dictionary:
 		var term := _term(piece, rule_id, problems)
 		if not term.is_empty():
 			terms.append(term)
+	if problems.is_empty():
+		_names_are_in_vocabulary(terms, vocabulary, rule_id, problems)
 	if not problems.is_empty():
 		return {"terms": [], "problems": problems}
 	if terms.is_empty():
@@ -74,17 +74,24 @@ static func _term(piece: String, rule_id: String, problems: Array) -> Dictionary
 		return {"kind": "not", "term": inner, "text": text}
 	var term := _call_term(text, rule_id, problems) if text.contains("(") else _comparison(text)
 	if term.is_empty():
+		var words := text.split(" ")
+		var retired := words.size() == 3 and OPS.has(String(words[1])) and String(words[2]).is_valid_int() \
+			and String(words[0]) != "t" and String(words[0]).contains(".") \
+			and not String(words[0]).begins_with("state.") and String(String(words[0]).split(".")[1]) != "space"
+		if retired:
+			problems.append("%s: '%s' is no longer a guard form: no store holds a number for a "
+				% [rule_id, text] + "trait id. Use has_trait(who, name) for membership, or "
+				+ "modifier(who, name) <op> n for a modifier")
+			return {}
 		problems.append("%s: unknown term '%s'; expected %s" % [rule_id, text, EXPECTED])
 		return {}
 	term["text"] = text
 	return term
 
 
-## Every form with parentheses in it, which is where the grammar's shapes differ most:
-## a bare call (`object_visible(o)`, `hall_store.locked_by(o)`), a call with a suffix
-## (`rel(a, b).trust_milli >= 300`, `r.belief(f).confidence_milli >= 600`), a call with a
-## comparison after it (`need(r, n) < 400`), and the counting form (`count(r in cast
-## where P) >= 2`). One reader for all four keeps the paren handling in one place.
+## Every form with parentheses: a bare call, a call with a suffix (`rel(a, b).trust_milli`), a
+## call with a comparison after it (`need(r, n) < 400`), and the counting form. One reader for
+## all of them keeps the paren handling in one place.
 static func _call_term(text: String, rule_id: String, problems: Array) -> Dictionary:
 	var open := text.find("(")
 	if open < 0:
@@ -123,6 +130,9 @@ static func _call_term(text: String, rule_id: String, problems: Array) -> Dictio
 					return {"kind": "object_visible", "who": args[0], "object": args[1]}
 				if args.size() == 1:
 					return {"kind": "object_visible", "who": "", "object": args[0]}
+			"has_trait":
+				if args.size() == 2:
+					return {"kind": "has_trait", "who": args[0], "trait": args[1]}
 		# `<space>.locked_by(o)`: the subject before the dot is the space, as with
 		# `rel(a, b).field`. A term without its subject cannot be evaluated.
 		if name.ends_with(".locked_by") and args.size() == 1:
@@ -153,6 +163,9 @@ static func _call_term(text: String, rule_id: String, problems: Array) -> Dictio
 		return {}
 	if name == "need" and args.size() == 2:
 		return {"kind": "need", "who": args[0], "need": args[1], "op": op,
+			"value": value.to_int()}
+	if name == "modifier" and args.size() == 2:
+		return {"kind": "modifier", "who": args[0], "modifier": args[1], "op": op,
 			"value": value.to_int()}
 	if name == "count" and args.size() == 1:
 		var inner: String = String(args[0])
@@ -237,11 +250,9 @@ static func _binary(left: String, op: String, right: String) -> Dictionary:
 			if right.ends_with(".space"):
 				return {"kind": "same_space", "who": who, "other": right.get_slice(".", 0)}
 			return {}
-		if op != "==" and right.is_valid_int():
-			# A resident attribute is a trait in residents.json; a need is only ever the
-			# need(r, n) form below. Emitting a need test for a trait made two guards dead
-			# in a way every scan we had would pass, so the two kinds never collapse.
-			return {"kind": "trait", "who": who, "trait": field, "op": op, "value": right.to_int()}
+		# `who.attribute <op> n` is gone: it read a number for a trait id, which no store
+		# holds. Membership is has_trait(who, name); a number is modifier(who, name). The
+		# form is refused by name in _term so the message can offer both replacements.
 	return {}
 
 
@@ -265,3 +276,25 @@ static func _who_of(text: String) -> String:
 	if text.ends_with(".transition"):
 		return text.substr(0, text.length() - ".transition".length())
 	return ""
+
+
+## A name from the wrong list is a guard that can never be true while looking like one that works.
+static func _names_are_in_vocabulary(terms: Array, vocabulary: Dictionary, rule_id: String,
+		problems: Array) -> void:
+	if vocabulary.is_empty():
+		return
+	for term in terms:
+		var t: Dictionary = term
+		var kind := String(t.get("kind", ""))
+		if kind == "has_trait" and vocabulary.has("traits"):
+			if not (vocabulary["traits"] as Array).has(String(t["trait"])):
+				problems.append("%s: has_trait names '%s', not a trait in traits.json"
+					% [rule_id, String(t["trait"])])
+		elif kind == "modifier" and vocabulary.has("modifiers"):
+			if not (vocabulary["modifiers"] as Array).has(String(t["modifier"])):
+				problems.append("%s: modifier names '%s', which no trait holds as a modifier"
+					% [rule_id, String(t["modifier"])])
+		if t.has("term"):
+			_names_are_in_vocabulary([t["term"]], vocabulary, rule_id, problems)
+		if t.has("terms"):
+			_names_are_in_vocabulary(t["terms"], vocabulary, rule_id, problems)

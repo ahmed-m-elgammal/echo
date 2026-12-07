@@ -13,9 +13,10 @@ extends RefCounted
 
 static func issues(db: ContentDb) -> Array:
 	var out: Array = []
+	var vocabulary := _vocabulary(db)
 	for row in db.records("rule"):
 		var id := String(row["id"])
-		_rules_own(out, id, GuardParser.parse(String(row["when"]), id)["problems"])
+		_rules_own(out, id, GuardParser.parse(String(row["when"]), id, vocabulary)["problems"])
 		var block := EffectParser.parse(row["then"], id)
 		_rules_own(out, id, block["problems"])
 		for effect in block["effects"]:
@@ -31,3 +32,17 @@ static func issues(db: ContentDb) -> Array:
 static func _rules_own(out: Array, id: String, problems: Array) -> void:
 	for problem in problems:
 		out.append({"file": "world/rules.json", "line": 1, "path": id, "message": String(problem)})
+
+
+## The two closed lists a guard's names have to come from. The parser refuses a name
+## outside them, so a has_trait naming a modifier, or a modifier naming a trait id, is
+## refused at load rather than evaluated as a term that can never be true.
+static func _vocabulary(db: ContentDb) -> Dictionary:
+	var traits: Array = []
+	var modifiers: Array = []
+	for row in db.records("trait"):
+		traits.append(String(row["id"]))
+		for name in (row.get("modifiers", {}) as Dictionary).keys():
+			if not modifiers.has(String(name)):
+				modifiers.append(String(name))
+	return {"traits": traits, "modifiers": modifiers}

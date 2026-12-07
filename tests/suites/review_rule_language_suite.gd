@@ -28,7 +28,8 @@ func _every_documented_form(h: TestHarness) -> void:
 		["r.believes f_x", "believes"],
 		["r.believes f_x == false", "believes"],
 		["r.belief(f_x).confidence_milli >= 600", "belief_confidence"],
-		["r.security < 400", "trait"],
+		["has_trait(r, proud)", "has_trait"],
+		["modifier(r, disclosure) < 350", "modifier"],
 		["r.holds obj_letter", "holds"],
 		["r.transition hall_yard->shop_front", "transition"],
 		["object_in(obj_letter, obj_tray)", "object_in"],
@@ -51,64 +52,68 @@ func _every_documented_form(h: TestHarness) -> void:
 		h.equal(kind, String(row[1]), "%s is a %s term" % [String(row[0]), String(row[1])])
 
 
-## The dangerous pair: `who.attribute <op> n` is a trait test, `need(who, name) < v` is a
-## need test, and neither may ever be emitted as the other.
-##
-## The previous version of this section asserted that the content's four attribute guards
-## parsed as traits, and that assertion encoded the wrong referent: `security` and `esteem`
-## are need ids, so the four guards were need reads written in the trait form, and the test
-## was counting a defect as a requirement. The fixture below therefore takes its attribute
-## name from traits.json, and the content check takes its names from needs.json: the kind
-## is proven by the grammar, and the name is proven by the store it belongs to.
+## The dangerous pair: `has_trait(who, name)` is membership, `need(who, name) < v` is a need,
+## and neither may ever be emitted as the other. The form they replaced, `who.attribute <op> n`,
+## is refused by name, because it read a number for a trait id and no store holds one: that is
+## the shape that let four spine guards read needs as traits while every scan passed.
 func _a_trait_is_not_a_need(h: TestHarness) -> void:
 	h.suite("rules: a trait test is never emitted as a need test")
 	var files := ContentFilesScript.read_all()
 	var need_ids := _ids(files["world/needs.json"])
 	var trait_ids := _ids(files["world/traits.json"])
+	var modifiers := _modifier_names(files["world/traits.json"])
 	var fixture := String(trait_ids[0])
-	var trait_term: Dictionary = (_parse("nabil.%s < 350" % fixture)["terms"] as Array)[0]
-	h.equal(String(trait_term["kind"]), "trait", "a resident attribute is a trait")
-	h.equal(String(trait_term["trait"]), fixture, "and names the attribute, a real trait id")
+	var trait_term: Dictionary = (_parse("has_trait(nabil, %s)" % fixture)["terms"] as Array)[0]
+	h.equal(String(trait_term["kind"]), "has_trait", "has_trait is a membership term")
+	h.equal(String(trait_term["trait"]), fixture, "and names the trait, a real trait id")
 	h.expect(not trait_term.has("need"), "and carries no need field at all")
 	var need_term: Dictionary = (_parse("need(nabil, security) < 400")["terms"] as Array)[0]
 	h.equal(String(need_term["kind"]), "need", "the need form is a need")
 	h.equal(String(need_term["need"]), "security", "and names the need")
 	h.expect(not need_term.has("trait"), "and carries no trait field at all")
-	_vocabulary_is_one_reading(h, files, need_ids, trait_ids)
+	var numeric: Dictionary = (_parse("modifier(nabil, %s) >= 200" % String(modifiers[0]))["terms"] as Array)[0]
+	h.equal(String(numeric["kind"]), "modifier", "modifier is a numeric term")
+	h.equal(String(numeric["modifier"]), String(modifiers[0]), "and names a modifier traits.json holds")
+	_vocabulary_is_one_reading(h, files, need_ids, trait_ids, modifiers)
 
 
-## A kind is only as good as the referent behind it. Every trait and need term the content
-## compiles must name an id from the file that holds that vocabulary, and a need id in
-## attribute position is the defect this section exists to catch: the parser compiles it as
-## a trait test on an attribute no resident has, which is dead in a way every scan passes.
+## A kind is only as good as the referent behind it. Every trait, modifier and need term the
+## content compiles must name an id from the file that holds that vocabulary; the retired
+## attribute form is refused with the two replacements named; and a name from the wrong list
+## is refused rather than compiled into a term that can never be true.
 func _vocabulary_is_one_reading(h: TestHarness, files: Dictionary, need_ids: Array,
-		trait_ids: Array) -> void:
+		trait_ids: Array, modifiers: Array) -> void:
 	var rules: Array = JSON.parse_string(String(files["world/rules.json"]))["payload"]
+	var vocabulary := {"traits": trait_ids, "modifiers": modifiers}
 	var wrong: Array = []
 	var need_terms := 0
 	for row in rules:
 		var id := String(row["id"])
-		for term in _walk(GuardParser.parse(String(row["when"]), id)["terms"]):
+		var out: Dictionary = GuardParser.parse(String(row["when"]), id, vocabulary)
+		h.expect((out["problems"] as Array).is_empty(), "%s reads only closed-vocabulary names (%s)"
+			% [id, " | ".join(out["problems"] as Array)])
+		for term in _walk(out["terms"]):
 			var kind := String(term.get("kind", ""))
-			if kind == "trait":
-				var attr := String(term["trait"])
-				if need_ids.has(attr):
-					wrong.append("%s reads %s in attribute position, and %s is a need id" % [id, attr, attr])
-				elif not trait_ids.has(attr):
-					wrong.append("%s reads trait %s, which traits.json does not hold" % [id, attr])
-			elif kind == "need":
+			if kind == "need":
 				need_terms += 1
 				if not need_ids.has(String(term["need"])):
 					wrong.append("%s reads need %s, which needs.json does not hold" % [id, String(term["need"])])
-	h.equal(wrong.size(), 0, "every trait and need term names a closed-vocabulary id (%s)" % " | ".join(wrong))
+			elif kind == "has_trait" and not trait_ids.has(String(term["trait"])):
+				wrong.append("%s reads trait %s, which traits.json does not hold" % [id, String(term["trait"])])
+			elif kind == "modifier" and not modifiers.has(String(term["modifier"])):
+				wrong.append("%s reads modifier %s, which no trait holds" % [id, String(term["modifier"])])
+	h.equal(wrong.size(), 0, "every trait, modifier and need term names a closed-vocabulary id (%s)"
+		% " | ".join(wrong))
 	h.expect(need_terms >= 4, "the content reads needs (%d terms)" % need_terms)
-	# The shape the four guards had, still accepted by the grammar, is refused by the name:
-	# this is the same judgement data/validate_guards.py makes, reached from the parser's
-	# own terms instead of from the guard text.
-	var old_shape: Dictionary = (_parse("yusra.security < 400")["terms"] as Array)[0]
-	h.equal(String(old_shape["kind"]), "trait", "the old shape parses as a trait")
-	h.expect(need_ids.has(String(old_shape["trait"])),
-		"and its name is a need id, so the vocabulary check refuses it")
+	var retired: Dictionary = _parse("yusra.security < 400")
+	h.equal((retired["problems"] as Array).size(), 1, "the retired attribute form is refused")
+	var message := " ".join(retired["problems"] as Array)
+	h.expect(message.contains("has_trait") and message.contains("modifier"),
+		"and the refusal names both replacements (%s)" % message)
+	var crossed: Dictionary = GuardParser.parse("modifier(nabil, %s) >= 1" % String(trait_ids[0]), "probe", vocabulary)
+	h.expect(not (crossed["problems"] as Array).is_empty(), "a trait id in modifier position is refused")
+	var crossed_back: Dictionary = GuardParser.parse("has_trait(nabil, %s)" % String(modifiers[0]), "probe", vocabulary)
+	h.expect(not (crossed_back["problems"] as Array).is_empty(), "a modifier name in has_trait is refused")
 
 
 func _ids(text: String) -> Array:
@@ -130,6 +135,19 @@ func _walk(terms: Array) -> Array:
 			out.append_array(_walk([t["term"]]))
 		if t.has("terms"):
 			out.append_array(_walk(t["terms"]))
+	return out
+
+
+func _modifier_names(text: String) -> Array:
+	var out: Array = []
+	var parsed: Variant = JSON.parse_string(text)
+	if parsed == null:
+		return out
+	for row in parsed["payload"]:
+		for name in (row.get("modifiers", {}) as Dictionary).keys():
+			if not out.has(String(name)):
+				out.append(String(name))
+	out.sort()
 	return out
 
 

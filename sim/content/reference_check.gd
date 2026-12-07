@@ -27,7 +27,6 @@ const FILE_OF := {
 
 ## The validator reads "fires before the clock starts" off the rule's own expression, so
 ## the engine reads it the same way rather than inventing a second definition.
-const EARLY := "\\bt\\s*==\\s*-\\d+"
 
 
 ## tables is family -> {id: row} and records is family -> the rows as loaded, because
@@ -65,10 +64,9 @@ static func check(tables: Dictionary, records: Dictionary, beats: Array, episode
 ## rule inside the day cannot claim that exemption. Both directions, because a flag that
 ## only ever gets set is a flag nobody has to justify.
 static func _seed_flags(out: Array, records: Dictionary) -> void:
-	var early := RegEx.create_from_string(EARLY)
 	for row in records.get("rule", []):
 		var id := String(row.get("id", "?"))
-		var fires_early := early.search(String(row.get("when", ""))) != null
+		var fires_early := _fires_before_the_clock(String(row.get("when", "")), id)
 		var marked := bool(row.get("episode_seed", false))
 		if marked and not fires_early:
 			out.append({"file": FILE_OF["rule"], "path": "episode_seed",
@@ -137,3 +135,14 @@ static func _walk(node: Variant, parts: PackedStringArray, index: int, out: Arra
 		for item in next:
 			if item is Dictionary:
 				_walk(item, parts, index + 1, out)
+
+
+## A rule fires before the clock starts when its guard has a time term before tick 0. It is
+## read from the parser's own terms rather than from the text, because a second reader of
+## the same string is a second reading of it: the text says `t == -740` in minutes and the
+## compiled term says -44400 in ticks, and two readers would disagree about the unit.
+static func _fires_before_the_clock(when: String, id: String) -> bool:
+	for term in GuardParser.parse(when, id)["terms"]:
+		if String(term.get("kind", "")) == "time" and int(term["value"]) < 0:
+			return true
+	return false
