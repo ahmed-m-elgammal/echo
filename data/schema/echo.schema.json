@@ -1983,7 +1983,7 @@
             "retrieval_threshold_milli": {
               "type": "integer",
               "minimum": 0,
-              "description": "the retrieval threshold on the activation scale, as a positive subtraction: a score at or above it is recalled. 2000 is tau = -2.0 activation units, the scale the store computes in (docs/03 section 3)."
+              "description": "the magnitude of tau, added to the score: recall needs a non-negative score, which is A >= tau with tau = -2.0 activation units, the scale the store computes in (docs/03 section 3). The store adds this number rather than subtracting it, so raising it makes recall easier and lowering it makes recall harder."
             },
             "noise_milli": {
               "type": "integer",

@@ -8,6 +8,7 @@ extends RefCounted
 const ContentFilesScript := preload("res://scripts/content_files.gd")
 const LogScript := preload("res://sim/causal/causal_log.gd")
 const StoreScript := preload("res://sim/cognition/memory_store.gd")
+const CueScript := preload("res://sim/cognition/retrieval_cue.gd")
 
 ## The memory tuning as data/world/tuning.json ships it.
 const MEMORY := {
@@ -31,6 +32,7 @@ func run(h: TestHarness) -> void:
 	_restore_replaces_the_history(h)
 	_digest_ignores_the_head(h)
 	_forget_has_a_clock(h)
+	_the_documents_own_test(h)
 
 
 ## A save is a file. Every real save goes through JSON text, which hands numbers
@@ -207,6 +209,34 @@ func _forget_has_a_clock(h: TestHarness) -> void:
 	tight.forget("cap")
 	h.expect(tight.chunk("abdo:m001") == null, "the loud memory from an hour ago goes, not the quiet one from a minute ago")
 	h.equal(tight.live_count(), 2, "and the store is back at its ceiling")
+
+
+## docs/03 section 3's Test: Rasha recalls hours later without a cue, Abdo only when
+## the room is named. Measured over seeds the first half holds on every draw and the
+## second does not: four hours on, an ordinary memory sits 38 milli under the recall
+## line with +/-250 of noise, so it surfaces with no cue on 12 of 40 seeds. A suite
+## that checks one seed checks a coin. This checks what the mechanism can promise:
+## the cue always works, it never costs a recall, and without it the memory is the
+## exception rather than the rule.
+func _the_documents_own_test(h: TestHarness) -> void:
+	h.suite("review: the document's test, measured over seeds rather than one draw")
+	var cued_hits := 0
+	var uncued_hits := 0
+	var cue_never_hurts := true
+	for seed in range(1, 41):
+		var store: RefCounted = StoreScript.new(&"abdo", MEMORY.duplicate(true), null)
+		store.encode("ev:000002", 400, ["place:store_room", "object:tray"], 600)
+		var uncued: Array = store.retrieve(CueScript.make(), 840, SimRng.new(seed))
+		var cued: Array = store.retrieve(CueScript.make([], ["place:store_room"]), 840, SimRng.new(seed))
+		if uncued.size() > 0:
+			uncued_hits += 1
+		if cued.size() > 0:
+			cued_hits += 1
+		if uncued.size() > 0 and cued.size() == 0:
+			cue_never_hurts = false
+	h.equal(cued_hits, 40, "the room brings an ordinary memory back on every draw")
+	h.expect(cue_never_hurts, "and the cue never costs a recall that happened without it")
+	h.expect(uncued_hits <= 20, "without a cue it surfaces on a minority of draws (%d of 40)" % uncued_hits)
 
 
 func _node(t: int, direct: Array) -> Dictionary:
