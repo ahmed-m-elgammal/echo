@@ -190,6 +190,11 @@ Both documents' sections need re-casting against the data files; I am not re-cas
 data to match prose. This is the one place where I am not negotiating, and it is a
 five-minute edit in their files rather than a schema change in mine.
 
+Until that edit lands: the names in `docs/algorithms/utility-ai-goap.md` and
+`docs/algorithms/causality-and-time.md` are **illustrative only**. They are not canonical
+people, they do not appear in `data/`, and no episode, test or save may reference them.
+The cast is `data/world/residents.json` and nothing else.
+
 ## D11. Fifteen objects
 
 `causality-and-time.md` §8.4 says 12. GDD §24 says 10 to 15. `data/world/objects.json` has
