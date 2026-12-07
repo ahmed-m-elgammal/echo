@@ -187,5 +187,19 @@ func _judge(name: String, measured: float, key: String, shown: String, unit: Str
 	# The guard for the class rather than the instance. A ceiling far above the measured
 	# cost cannot catch a regression, and nothing about a green run says so: this is the
 	# line that would have caught 15500 against 1864, and the 18000-tick divisor.
-	if measured > 0.0 and budget / measured > DRIFT_ALERT_RATIO:
-		_warnings.append("%s measured %s against a ceiling of %s, which is %.1f times the cost: every ceiling here is set at about %.0f times the slower machine, so this one has drifted and can no longer catch a regression. Either the code got much faster or the ceiling was set for another machine. Tighten it in %s." % [name, shown, budget_shown, budget / measured, CALIBRATION_RATIO, BUDGETS_PATH])
+	#
+	# It only speaks on the machine the ceiling was set against. The runner is consistently
+	# faster than this sandbox on belief and slower on the day, so comparing a sandbox
+	# ceiling against a runner reading reports drift that is really a different box; the
+	# reading that decides whether a ceiling has drifted is the one from the machine that
+	# set it. A ceiling with no recorded provenance still speaks, so a new metric cannot
+	# slip past by being undocumented.
+	var set_against := String(_budgets.get("_set_against", {}).get(key, {}).get("machine", ""))
+	var speaks := set_against == "" or set_against == _machine()
+	if measured > 0.0 and budget / measured > DRIFT_ALERT_RATIO and speaks:
+		_warnings.append("%s measured %s on the %s against a ceiling of %s, which is %.1f times the cost: every ceiling here is set at about %.0f times the slower machine, so this one has drifted and can no longer catch a regression. Either the code got much faster or the ceiling was set for another machine. Tighten it in %s." % [name, shown, _machine(), budget_shown, budget / measured, CALIBRATION_RATIO, BUDGETS_PATH])
+
+
+## Which machine this run is on, named the same way as _set_against in budgets.json.
+func _machine() -> String:
+	return "CI runner" if OS.has_environment("GITHUB_ACTIONS") else "sandbox"
