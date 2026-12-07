@@ -73,6 +73,16 @@ func _the_dump(h: TestHarness) -> void:
 		direct += (GuardParser.parse(String(row["when"]), String(row["id"]))["terms"] as Array).size()
 	h.equal((dump["terms"] as Array).size(), direct, "one dump row per parsed term, no more and no fewer")
 	h.expect(GuardDump.kinds(dump).size() >= 8, "the dump names the kinds it found")
+	var rows_by_id := {}
+	for row in dump["rule_rows"]:
+		rows_by_id[String(row["id"])] = row
+	h.equal(rows_by_id.size(), rules.size(), "a rule row per rule, so a reader never re-derives one")
+	var seeds := 0
+	for row in dump["rule_rows"]:
+		if bool(row["seed"]):
+			seeds += 1
+	h.equal(seeds, 1, "the seed flag is on the dump, and the day has one seed rule")
+	h.expect(bool(rows_by_id[String(rules[0]["id"])]["parsed"]), "a rule row says whether it parsed")
 	var first: Dictionary = dump["terms"][0]
 	h.expect(first.has("rule") and first.has("index") and first.has("kind"),
 		"a row carries the rule, the term's index and its kind")
@@ -95,8 +105,9 @@ func _the_language(h: TestHarness) -> void:
 	h.equal(String(two_eyes["terms"][0]["who"]), "sami", "a visible test carries whose eyes it is")
 	h.equal(String(two_eyes["terms"][0]["object"]), "obj_letter", "and the object")
 	var one_eyes: Dictionary = GuardParser.parse("object_visible(obj_letter)", "rule_probe")
-	h.equal(one_eyes["problems"], [], "the one-argument form still parses while the content moves over")
-	h.equal(String(one_eyes["terms"][0]["who"]), "", "and carries an empty subject, which is the gap the move closes")
+	h.equal(one_eyes["problems"], [], "the subjectless form still parses for now")
+	h.equal(String(one_eyes["terms"][0]["who"]), "",
+		"and carries an empty subject, which is the gap the refusal will close")
 	var moved: Dictionary = EffectParser.parse(["move obj_letter to shop_back {container: crates}"],
 		"rule_probe")
 	h.equal(String(moved["effects"][0]["container"]), "crates", "a move keeps the container it names")

@@ -26,7 +26,27 @@ static func of(rows: Array) -> Dictionary:
 		for term in parsed["terms"]:
 			terms.append(_flatten(id, index, term))
 			index += 1
-	return {"rules": rows.size(), "terms": terms, "problems": problems}
+	return {"rules": rows.size(), "rule_rows": _rule_rows(rows), "terms": terms, "problems": problems}
+
+
+## One row per rule, so a reader never has to go back to the guard text to find out what
+## the rule is: the seed flag, the priority, the beat it serves and how many terms it
+## parsed to. `episode_seed` in particular is the field other readers used to re-derive
+## by matching `t == -N`, which was several opinions about one rule.
+static func _rule_rows(rows: Array) -> Array:
+	var out: Array = []
+	for row in rows:
+		var id := String(row["id"])
+		var parsed := GuardParser.parse(String(row["when"]), id)
+		out.append({
+			"id": id,
+			"seed": bool(row.get("episode_seed", false)),
+			"priority": int(row.get("priority", 0)),
+			"beat_ref": String(row.get("beat_ref", "")),
+			"terms": (parsed["terms"] as Array).size(),
+			"parsed": (parsed["problems"] as Array).is_empty(),
+		})
+	return out
 
 
 ## A negated term carries its inner term, so the dump carries it too rather than
