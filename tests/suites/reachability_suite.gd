@@ -1,12 +1,18 @@
 extends RefCounted
 ## Reachability, measured rather than scanned. A producer scan says a guard's terms could
 ## be true; only a run says the rule fires. A rule that never fires in the reference day
-## is a rule the day does not have, and six guard terms with no producer had switched off
-## most of the back half of the day while every suite stayed green.
+## is a rule the day does not have. Six guard terms with no producer had been read as
+## having switched off the back half of the day, and the first run showed the truer thing:
+## no rule fires at all, because nothing evaluates a when yet.
 ##
 ## A rule that legitimately waits goes in CONDITIONAL with the condition named, and an
 ## entry that fires anyway fails the run, so the list cannot quietly grow in either
 ## direction.
+##
+## WHAT THIS SUITE CANNOT SEE YET: while nothing evaluates a rule it skips, so it covers
+## nothing at all. data/validate_guards.py is what covers the content's guards today, and
+## the entry that was dropped from the list below was dropped on that validator's evidence
+## rather than on a run. A check waiting for the engine is not yet a check.
 
 const CONDITIONAL := {
 	# Nothing here today. An entry is a rule the reference day cannot reach, with the
