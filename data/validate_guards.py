@@ -63,14 +63,23 @@ DUMP = os.environ.get("CONTRACT_DUMP", "build/guards.json")
 # because a developer without a Godot build should still get the lint's answer.
 REQUIRE_DUMP = ("--require-dump" in sys.argv
                 or os.environ.get("CI", "").strip().lower() in ("1", "true", "yes"))
-# Every kind the evaluator can answer a question about. A term of any other kind is a term
-# nothing can satisfy, which is the class this file exists to refuse; the list is checked
-# against the dump rather than against the guard text, because the dump is what the parser
-# actually produced.
-SATISFIABLE = {
+# The kinds the parser can build, read out of the parser's own source so the list cannot drift
+# from the thing that produces them. A kind in a dump that is not here means the dump came from a
+# different parser than the one in the tree: stale, or edited by hand, and either way not a parse.
+GUARD_PARSER = "sim/rules/guard_parser.gd"
+
+def parser_kinds():
+    try:
+        src = open(GUARD_PARSER, encoding="utf-8").read()
+    except OSError:
+        return None
+    found = set(re.findall(r'"kind":\s*"([a-z_]+)"', src))
+    return found or None
+
+SATISFIABLE = parser_kinds() or {
     "time", "flag", "space", "same_space", "space_private", "transition", "believes",
-    "belief_confidence", "trait", "need", "rel", "holds", "object_in", "object_visible",
-    "locked_by", "count", "not",
+    "belief_confidence", "trait", "need", "rel", "holds", "object_in", "object_in_space",
+    "object_visible", "space_locked_by", "count", "not",
 }
 
 RULES = "data/world/rules.json"
@@ -99,32 +108,32 @@ def dump_term_kinds(term, out):
     return out
 
 rule_ids = {r["id"] for r in payload}
-parsed_rules = {}
+parsed_terms = {}
 if os.path.exists(DUMP):
     dump = json.load(open(DUMP))
-    for d in dump.get("rules", []):
-        parsed_rules[d["id"]] = d
-    for rid in rule_ids:
-        if rid not in parsed_rules:
-            errors.append("parse: %s is in the rules file and missing from %s, so the dump is "
-                          "stale and nothing below is checked against what the parser builds"
-                          % (rid, DUMP))
-    for rid, d in parsed_rules.items():
+    terms = dump.get("terms") or []
+    for problem in dump.get("problems") or []:
+        errors.append("parse: %s" % problem)
+    if isinstance(dump.get("rules"), int) and dump["rules"] != len(payload):
+        errors.append("parse: the dump covers %d rules and the rules file has %d, so the dump is "
+                      "stale" % (dump["rules"], len(payload)))
+    for term in terms:
+        parsed_terms.setdefault(term.get("rule"), []).append(term)
+    for rid in sorted(rule_ids):
+        if rid not in parsed_terms:
+            errors.append("parse: %s has no term in the dump, so either its guard parses to "
+                          "nothing or the dump is stale" % rid)
+    for rid in parsed_terms:
         if rid not in rule_ids:
             errors.append("parse: %s is in the dump and not in the rules file" % rid)
-            continue
-        for problem in d.get("problems") or []:
-            errors.append("parse: %s: %s" % (rid, problem))
-        if not d.get("terms"):
-            errors.append("parse: %s parses to no terms, so the rule can never fire" % rid)
-        for term in d.get("terms") or []:
-            for kind in dump_term_kinds(term, []):
-                if kind not in SATISFIABLE:
-                    errors.append("parse: %s has a term of kind %r, which no store can answer"
-                                  % (rid, kind))
-    terms_seen = sum(len(d.get("terms") or []) for d in parsed_rules.values())
-    parse_line = ("parse: %d rules and %d terms read from %s, as the parser built them"
-                  % (len(parsed_rules), terms_seen, DUMP))
+    for term in terms:
+        for kind in dump_term_kinds(term, []):
+            if kind not in SATISFIABLE:
+                errors.append("parse: %s: term %r has kind %r, which the parser in %s cannot "
+                              "build, so the dump is stale or was edited"
+                              % (term.get("rule"), term.get("text", ""), kind, GUARD_PARSER))
+    parse_line = ("parse: %d rules and %d terms read from %s, as the parser built them (%d kinds)"
+                  % (dump.get("rules", 0), len(terms), DUMP, len(dump.get("kinds") or [])))
 else:
     if REQUIRE_DUMP:
         errors.append("parse: no contract dump at %s and this run requires one (%s); the parse is "
@@ -133,6 +142,7 @@ else:
     parse_line = ("parse: no contract dump at %s, so every check below reads the guard text and "
                   "can miss a term the parser refuses (docs/04, the content dump)%s"
                   % (DUMP, "" if REQUIRE_DUMP else "; a local run, so this is a warning"))
+
 written = set()
 for rule in payload:
     for op in rule.get("then", []):

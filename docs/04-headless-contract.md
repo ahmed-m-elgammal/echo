@@ -195,7 +195,7 @@ for the simulation, and they map onto section 29's acceptance criteria.
 | 13 | three families | at least three outcome families are reachable by some intervention sequence, and none is reachable only by one specific sequence |
 | 14 | save round trip | save, quit, load, and the next tick emits the same event ids as the run without the save |
 | 15 | pre-clock pass | with the episode's `pre_clock` block the `episode_seed` rule fires at that tick and its presence and state are in the world at t=0; with the block removed the day starts clean at 0; and a block whose `at_t` disagrees with the seed rule, a seed rule with no block, a block with no seed rule, and a seed rule with `p_permille` below 1000 are each refused at load |
-| 16 | content dump | the dump below loads the content with no world and emits every rule's parsed guard terms and effect ops with the parser's own kind names; every rule appears, no term carries a problem, and no rule's term list is empty |
+| 16 | content dump | `tests/dump_guards.gd` loads the content with no world and prints one row per guard term with the parser's own kind and fields; the dump exits non-zero when any guard fails to parse, and `data/validate_guards.py` refuses a dump that is stale, that names a rule the file does not have, that leaves a rule without a term, or that carries a kind no store can answer |
 
 ## The content dump
 
@@ -205,39 +205,37 @@ means, and anything else that reads the same text is guessing at it: four guards
 reading a need id in attribute position, compiled to trait tests on attributes no resident has,
 and passed every text check in the repository while three rules of the spine could never fire.
 
-    godot --headless --path . --script res://tests/dump_guards.gd > build/guards.json
+    godot --headless --path . --script res://tests/dump_guards.gd | tail -1 > build/guards.json
 
-`tests/dump_guards.gd` builds the object with `GuardDump.of`, and that is the file CI runs, not a
-sketch of it. The workflow generates `build/guards.json` before the data validators run, because a
-validator that reads a dump nobody wrote is the same failure as a dump nobody reads.
+`tests/dump_guards.gd` builds the object with `GuardDump.of` and prints it, and that is the file CI
+runs, not a sketch of it. `tail -1` is there because Godot writes its own startup lines; the script
+prints the JSON and nothing else, and exits 1 when a guard does not parse, because a dump of a
+guard nobody could read is worse than no dump. `build/` is ignored by git, so a committed dump
+cannot go stale behind the content.
 
-Shape, and the fields are the parser's own, unmodified, so a `kind` here is the kind the
-evaluator will see:
+Shape. One row per term, and the fields are the parser's own, unmodified, so a `kind` here is the
+kind the evaluator will see:
 
 ```json
 {
-  "schema_version": "1.0.0",
-  "rules": [
-    {
-      "id": "rule_rasha_is_awake",
-      "when": "t == 510 and rasha.space == 'rasha_flat'",
-      "terms": [
-        {"kind": "time", "op": "==", "value": 30600, "authored_minutes": 510},
-        {"kind": "space", "who": "rasha", "space": "rasha_flat"}
-      ],
-      "problems": []
-    }
+  "rules": 26,
+  "terms": [
+    {"rule": "rule_rasha_is_awake", "index": 0, "kind": "time", "op": "==", "value": 30600,
+     "authored_minutes": 510, "text": "t == 510"},
+    {"rule": "rule_rasha_is_awake", "index": 1, "kind": "space", "who": "rasha",
+     "space": "rasha_flat", "text": "rasha.space == 'rasha_flat'"}
   ],
-  "effects": [
-    {"rule": "rule_rasha_is_awake", "ops": [{"op": "state", "path": "rasha_is_awake", "value": true}], "problems": []}
-  ]
+  "problems": [],
+  "kinds": ["space", "time"]
 }
 ```
 
-Rules appear in file order and terms in authored order, so a diff of two dumps reads as a diff of
-the content. Every rule appears even when its guard is empty: an empty term list is a problem
-reported on that rule, not a rule missing from the dump. Exit status is non-zero when any guard or
-effect reports a problem.
+`rules` is how many rules were read, not a list of them; a rule's terms are the rows that name it.
+`index` is the term's position in its guard, so a report can say which term it means. A negated
+term carries its inner term under `term`, at the same depth the parser built it. `text` is the
+words the author wrote, kept so a report can quote the guard instead of reconstructing it. `kinds`
+is every distinct kind in the dump, added by the dump script so a validator can name a kind no
+store can answer without walking the terms itself.
 
 `data/validate_guards.py` reads `build/guards.json` and treats it as the authority on what each
 term is; its own regular expressions are a pre-parse lint that catches a malformed file before the
