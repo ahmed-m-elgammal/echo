@@ -45,8 +45,11 @@ func _db() -> ContentDb:
 ## rule's event needs both: the id is the log's and the notability and the line are the content's.
 func _ctx(sim: Variant, db: ContentDb, log: CausalLog) -> Dictionary:
 	var state := EpisodeState.new(EpisodeState.declared_from(db.episode()))
+	var names := {}
+	for row in db.records("resident"):
+		names[str(row["id"])] = str(row.get("name", row["id"]))
 	return {"t": SEED_T, "world": sim.world(), "state": state,
-		"belief": BeliefRouter.new(db, {}), "moved": {}, "log": log,
+		"belief": BeliefRouter.new(db, names), "moved": {}, "log": log,
 		"texts": db.event_texts(), "network": db.network(),
 		"root_types": db.network().roots(),
 		"seed_state": {"episode.weather.floor_wet": true}}
@@ -117,18 +120,23 @@ func _a_rule_that_refuses_commits_nothing(h: TestHarness) -> void:
 		"id": "rule_probe_half",
 		"when": "t == %d" % SEED_MINUTES,
 		"then": ["state.episode.rasha_awake = true", "emit object.moved {obj: obj_tray}",
-			"belief.gain abdo f_tray_moved 1000"],
+			"belief.gain abdo f_tray_moved 1000", "memory.encode abdo salience 120"],
 		"p_permille": 1000,
 		"priority": 500,
 		"episode_seed": true,
 		"beat_ref": "b_open",
 	}])
 	h.equal(engine.problems(), [], "the probe rule loads")
+	# Abdo may already hold the fact from content, so the check is that the gain did not
+	# survive the refusal: the value after is the value before, whatever that was.
+	var belief_before: Variant = (ctx["belief"] as BeliefRouter).belief_value("abdo", "f_tray_moved")
 	var out: Dictionary = RuleSettler.new(engine, SimRng.new(20261207)).seed(SEED_T, ctx)
 	h.equal((out["fired"] as Array).size(), 0, "the rule does not fire")
 	h.equal((out["refused"] as Array).size(), 1, "it refuses once")
-	h.equal(str((out["refused"][0] as Dictionary)["op"]), "belief.gain",
-		"at the op after the event was staged")
+	h.equal(str((out["refused"][0] as Dictionary)["op"]), "memory.encode",
+		"at the op after the event was staged and the belief gained")
+	h.equal((ctx["belief"] as BeliefRouter).belief_value("abdo", "f_tray_moved"), belief_before,
+		"the belief the rule gained is put back with the world")
 	h.equal(log.size(), 0, "and the log holds no event")
 	h.equal((ctx["state"] as EpisodeState).get_value("rasha_awake", null), null,
 		"the state write before it was put back")

@@ -53,8 +53,8 @@ func _init() -> void:
 		# The pre-clock pass is not a tick, so its refusals are not in the tick report; a day
 		# whose seed refused is still a day that ran without its first link, and the counts
 		# below are useless if it disappears here.
-		var pre: Dictionary = report["pre_clock"]
-		for entry in (pre.get("refused", []) as Array):
+		var pre_clock: Dictionary = report["pre_clock"]
+		for entry in (pre_clock.get("refused", []) as Array):
 			var op := String((entry as Dictionary)["op"])
 			refused_by_op[op] = int(refused_by_op.get(op, 0)) + 1
 			var pair := "%s -> %s (pre-clock)" % [String((entry as Dictionary)["rule"]), op]

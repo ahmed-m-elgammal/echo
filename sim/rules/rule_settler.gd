@@ -47,6 +47,7 @@ func tick(t: int, ctx: Dictionary) -> Dictionary:
 			continue
 		if chance != RuleEngine.CHANCE_FIRE:
 			continue
+		ctx["rule_id"] = id
 		var applied := _apply(rule, ctx)
 		if String(applied["problem"]) != "":
 			refused.append({"rule": id, "t": t, "op": applied["op"],
@@ -79,6 +80,12 @@ func _apply(rule: Dictionary, ctx: Dictionary) -> Dictionary:
 	var state: EpisodeState = ctx["state"]
 	var world_before: Dictionary = world.to_dict()
 	var state_before: Dictionary = state.to_dict()
+	# The belief store is a third writer a rule's effects reach, so it is put back with the
+	# other two: a seed that gains a belief and then refuses at memory.encode must not leave
+	# the belief behind, or the world has evidence for a morning that did not happen.
+	var belief_before: Array = []
+	if ctx.get("belief", null) is BeliefRouter:
+		belief_before = (ctx["belief"] as BeliefRouter).to_rows()
 	var records: Array = []
 	# Ids are reserved before the effects run and committed after they all succeed, so a rule
 	# that refuses halfway leaves a gap in the log rather than an event nobody's effects made.
@@ -100,6 +107,8 @@ func _apply(rule: Dictionary, ctx: Dictionary) -> Dictionary:
 		if String(out["problem"]) != "":
 			world.from_dict(world_before)
 			state.from_dict(state_before)
+			if not belief_before.is_empty():
+				(ctx["belief"] as BeliefRouter).restore(belief_before, world.residents.keys())
 			return {"records": [], "op": effect["op"], "problem": String(out["problem"])}
 		records.append(out["record"])
 	# The event's `effects` are the writes it made, so the record of its own emission is not
@@ -115,6 +124,8 @@ func _apply(rule: Dictionary, ctx: Dictionary) -> Dictionary:
 		if id == "":
 			world.from_dict(world_before)
 			state.from_dict(state_before)
+			if not belief_before.is_empty():
+				(ctx["belief"] as BeliefRouter).restore(belief_before, world.residents.keys())
 			return {"records": [], "op": "emit",
 				"problem": "the event was refused by the log: %s" % str((ctx["log"] as CausalLog).rejected()[-1])}
 		committed.append(id)

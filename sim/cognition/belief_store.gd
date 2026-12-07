@@ -111,6 +111,27 @@ func believe(actor: String, fact_id: String, value: Variant, kappa_milli: int,
 	return delta
 
 
+## The answer the world holds for a fact, which is the value a gained belief takes: the
+## content's gain line names a fact and a confidence and no answer, so an answer here would
+## be a second way to write belief.revise.
+func canonical(fact_id: String) -> Variant:
+	return _canonical.get(fact_id, null)
+
+
+## A belief with no speaker and no sight of its own: a rule concluded it. kappa is the
+## confidence the content authored, the likelihood table is that confidence concentrated on
+## the answer, and the origin is the rule, so a rule that concludes the same thing twice is
+## one piece of evidence rather than two.
+func infer(actor: String, fact_id: String, value: Variant, confidence_milli: int,
+		origin: String, source: String, t: int) -> Dictionary:
+	var cell := _ensure(actor, fact_id, value)
+	if cell == null:
+		return _refused("no such fact: %s" % fact_id)
+	var kappa := clampi(confidence_milli, 1, 1000)
+	return believe(actor, fact_id, value, kappa, _likelihoods(cell, value, kappa), "inferred",
+		origin, source, t)
+
+
 ## One ageing step, applied by the pass that owns the cadence. Cells with no trail
 ## are skipped: an authored belief is not evidence that can fade.
 func decay_step(shift_milli: int, threshold_milli: int) -> Array:

@@ -9,7 +9,7 @@ extends RefCounted
 ## than passing. That is why the set below is short and honest instead of long and
 ## partly inert.
 
-const OPS := ["state.set", "state.if", "move", "need.delta", "rel.delta", "emit"]
+const OPS := ["state.set", "state.if", "move", "need.delta", "rel.delta", "emit", "belief.gain"]
 
 ## The ops the content authors and this applier does not apply yet, each with the reason.
 ## This list is the applier's definition of done: 91 effect lines across the 28 rules, and
@@ -17,7 +17,6 @@ const OPS := ["state.set", "state.if", "move", "need.delta", "rel.delta", "emit"
 ## that is in neither list, so an op the content writes and nobody applies cannot pass
 ## unnoticed, and refuses one in both, so landing an applier deletes its line here.
 const NOT_YET := {
-	"belief.gain": "no applier: the belief store has evidence and decay and no gain entry point yet",
 	"memory.encode": "no applier: the memory router encodes a committed event, and a rule event is not committed yet",
 	"memory.retrieve": "no applier: retrieval needs a cue and a stream, and no rule asks for one yet",
 	"queue": "no applier: the applier holds no clock, so it cannot schedule the reaction it is told to",
@@ -46,6 +45,8 @@ static func apply(effect: Dictionary, ctx: Dictionary) -> Dictionary:
 			return _rel(effect, ctx)
 		"emit":
 			return _emit(effect, ctx)
+		"belief.gain":
+			return _belief(effect, ctx)
 	return {"record": {}, "problem": "effect op '%s' has no applier, and an op skipped is a rule that did half of what it says" % op}
 
 
@@ -190,3 +191,23 @@ static func _emit(effect: Dictionary, ctx: Dictionary) -> Dictionary:
 		return {"record": {}, "problem": "emit: no id was reserved for this rule's event"}
 	(ctx["pending"] as Array).append({"record": record, "id": id})
 	return {"record": {"op": "emit", "path": type, "notability": notability}, "problem": ""}
+
+
+## A rule giving a resident a belief. The provenance is the rule, and the value is the answer
+## the world holds for that fact: the gain line names a fact and a confidence and no answer,
+## because a gain that named one would be belief.revise written a second way.
+static func _belief(effect: Dictionary, ctx: Dictionary) -> Dictionary:
+	var belief: Variant = ctx.get("belief", null)
+	if belief == null:
+		return {"record": {}, "problem": "belief.gain: the applier was handed no belief store"}
+	var who := String(effect["who"])
+	var fact := String(effect["fact"])
+	var out: Dictionary = (belief as BeliefRouter).gain(who, fact, int(effect["confidence_milli"]),
+		String(ctx.get("rule_id", "")), int(ctx["t"]))
+	if String(out["problem"]) != "":
+		return {"record": {}, "problem": String(out["problem"])}
+	var record := {"op": "belief_gain", "path": "%s:%s" % [who, fact],
+		"confidence_milli": int(out["confidence_milli"])}
+	if bool(out["already"]):
+		record["already"] = true
+	return {"record": record, "problem": ""}

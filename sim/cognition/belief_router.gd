@@ -89,6 +89,41 @@ func restore(rows: Array, resident_ids: Array) -> void:
 ## fact they hold at or above the cue line turns one of those into a tag. An
 ## episode-scoped fact yields no tag, and a cue built from everything they know
 ## would cost every memory a mismatch penalty for each thing it is not about.
+## A rule giving a resident a belief: `belief.gain <r> <f> <confidence>`. Every path that
+## writes a belief names where it came from, and this one names the rule in the same
+## vocabulary the seeded rows use ("authored", "told:<resident>"): `rule:<id>`.
+##
+## The event the rule commits carries this belief in its `inputs`; the belief does not carry
+## the event, because a belief gained twice has two causes and one row, so the row is the
+## wrong side to hold a single event id (docs/02).
+##
+## `already` says the rule concluded something the resident already held from that same rule.
+## That is a real answer and not a failure: the evidence is deduplicated by origin, and a
+## second identical conclusion is not a second piece of evidence.
+func gain(resident: String, fact_id: String, confidence_milli: int, rule_id: String, t: int) -> Dictionary:
+	if not _names.has(resident):
+		return {"problem": "no such resident: %s" % resident, "confidence_milli": 0, "already": false}
+	if not _facts.has(fact_id):
+		return {"problem": "no such fact: %s" % fact_id, "confidence_milli": 0, "already": false}
+	if rule_id == "":
+		return {"problem": "a belief gained by a rule names the rule that gained it",
+			"confidence_milli": 0, "already": false}
+	if confidence_milli < 0 or confidence_milli > 1000:
+		return {"problem": "confidence %d is outside 0..1000" % confidence_milli,
+			"confidence_milli": 0, "already": false}
+	var value: Variant = _store.canonical(fact_id)
+	var origin := "rule:%s" % rule_id
+	var delta: Dictionary = _store.infer(resident, fact_id, value, confidence_milli, origin,
+		origin, t)
+	var reason := String(delta.get("reason", ""))
+	if not bool(delta["applied"]) and reason != "already counted":
+		return {"problem": "belief.gain %s %s: %s" % [resident, fact_id, reason],
+			"confidence_milli": 0, "already": false}
+	var cell := _store.belief(resident, fact_id)
+	return {"problem": "", "confidence_milli": cell.confidence_milli() if cell != null else 0,
+		"already": not bool(delta["applied"])}
+
+
 func cue_tags(resident: String, about: Array = []) -> Array:
 	var out: Array = []
 	for fact_id in _store.held_facts(resident, _int("cue_confidence_milli")):

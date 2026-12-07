@@ -15,6 +15,7 @@ func run(h: TestHarness) -> void:
 	_a_relationship_axis_moves(h)
 	_it_refuses_a_name_the_world_has_not_got(h)
 	_the_one_conditional(h)
+	_a_rule_gives_a_belief(h)
 	_every_authored_op_is_applied_or_named(h)
 
 
@@ -224,28 +225,50 @@ func _every_authored_op_is_applied_or_named(h: TestHarness) -> void:
 			% [applied_lines, total, str(authored)])
 
 
-## Portable is about being carried, not about being moved. The seed rule puts a tray that
-## cannot be carried into a cupboard in the same room, and the world used to refuse it, which
-## left the day's first link impossible with nothing in the log to say why.
-func _a_thing_that_cannot_be_carried_still_goes_in_a_cupboard(h: TestHarness) -> void:
-	h.suite("apply: a thing that cannot be carried still moves into a container")
+## A rule's belief carries the rule as its provenance, in the vocabulary the seeded rows use,
+## and never an event id: a belief gained twice has two causes and one row, so the row is the
+## wrong side to hold one (docs/02). Every way of naming something this world has not got is a
+## refusal that names itself rather than a write that did nothing.
+func _a_rule_gives_a_belief(h: TestHarness) -> void:
+	h.suite("apply: a rule gives a belief with the rule as its provenance, and refuses a bad name")
 	var sim := h.sim(&"the_missing_letter", 20261207, _config)
-	var world: WorldState = sim.world()
-	var heavy := ""
-	for object_id in world.objects.keys():
-		if not bool(world.objects[object_id]["portable"]):
-			heavy = String(object_id)
-			break
-	h.expect(heavy != "", "the content has an object that cannot be carried")
-	if heavy == "":
-		return
-	var room := String(world.objects[heavy]["space"])
-	var into := RuleApply.apply({"op": "move", "object": heavy, "to": room,
-		"container": "obj_cupboard"}, {"t": 0, "world": world})
-	h.equal(String(into["problem"]), "", "it moves into a container in its own room")
-	h.equal(String(world.objects[heavy]["container"]), "obj_cupboard", "and the container holds it")
-	h.equal(String(world.objects[heavy]["space"]), room, "in the room it was already in")
-	var hand := RuleApply.apply({"op": "move", "object": heavy, "to": "abdo.inventory"},
-		{"t": 0, "world": world})
-	h.expect(String(hand["problem"]).contains("cannot be carried"),
-		"and a hand still refuses it, because that is what portable is about")
+	var db := _db()
+	var names := {}
+	for row in db.records("resident"):
+		names[String(row["id"])] = String(row.get("name", row["id"]))
+	var belief := BeliefRouter.new(db, names)
+	var ctx := {"t": 300, "world": sim.world(),
+		"state": EpisodeState.new(EpisodeState.declared_from(db.episode())),
+		"belief": belief, "moved": {}, "rule_id": "rule_sami_takes_letter"}
+	var line := {"op": "belief.gain", "who": "sami", "fact": "f_sami_took",
+		"confidence_milli": 1000}
+	var gained := RuleApply.apply(line, ctx)
+	h.equal(String(gained["problem"]), "", "the belief is gained")
+	var row := belief.q_belief("sami", "f_sami_took")
+	h.equal(String(row["source"]), "rule:rule_sami_takes_letter",
+		"and its provenance is the rule that concluded it")
+	h.expect(int(row["confidence_milli"]) > 500,
+		"the resident leans to it (%d milli)" % int(row["confidence_milli"]))
+	h.equal(String(gained["record"]["op"]), "belief_gain", "the record is a belief gain")
+	h.equal(String(gained["record"]["path"]), "sami:f_sami_took", "naming who and what")
+	var again := RuleApply.apply(line, ctx)
+	h.equal(String(again["problem"]), "", "the same rule concluding it again is not a refusal")
+	h.equal(bool(again["record"].get("already", false)), true,
+		"and the record says the evidence was already counted")
+	var no_one := RuleApply.apply({"op": "belief.gain", "who": "nobody", "fact": "f_sami_took",
+		"confidence_milli": 500}, ctx)
+	h.expect(String(no_one["problem"]).contains("no such resident"), "an unknown resident refuses")
+	var no_fact := RuleApply.apply({"op": "belief.gain", "who": "sami", "fact": "f_nothing",
+		"confidence_milli": 500}, ctx)
+	h.expect(String(no_fact["problem"]).contains("no such fact"), "an unknown fact refuses")
+	var too_sure := RuleApply.apply({"op": "belief.gain", "who": "sami", "fact": "f_sami_took",
+		"confidence_milli": 1001}, ctx)
+	h.expect(String(too_sure["problem"]).contains("outside 0..1000"),
+		"a confidence outside the scale refuses")
+	var anonymous := ctx.duplicate(true)
+	anonymous.erase("rule_id")
+	var unnamed := RuleApply.apply(line, anonymous)
+	h.expect(String(unnamed["problem"]).contains("names the rule"),
+		"a gain with no rule behind it refuses rather than writing a belief with no anchor")
+	h.equal(String(belief.q_belief("nobody", "f_sami_took").get("fact", "")), "",
+		"and none of the refusals wrote a row")
