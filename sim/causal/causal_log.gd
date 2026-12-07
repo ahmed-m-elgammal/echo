@@ -52,8 +52,12 @@ func next_event_id() -> int:
 	return _next_id
 
 
+## Never backwards. The counter is a promise that no live name is reused, and a
+## snapshot that carries a lower number than the records already loaded (an older
+## save, a hand-built checkpoint, a missing field) would otherwise reissue an id
+## that a record or a tombstone still holds (docs/02 "Event ids").
 func set_next_event_id(value: int) -> void:
-	_next_id = maxi(1, value)
+	_next_id = maxi(_next_id, maxi(1, value))
 
 
 func rejected() -> Array:

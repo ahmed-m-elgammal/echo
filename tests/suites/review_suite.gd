@@ -18,6 +18,8 @@ func run(h: TestHarness) -> void:
 	_now_inside_a_handler(h)
 	_cancel_survives_a_restore(h)
 	_chain_visits_a_node_once(h)
+	_snapshot_is_a_copy(h)
+	_restore_never_reissues_a_name(h)
 
 
 ## A save is a file. Every real save goes through JSON text, which hands numbers
@@ -99,6 +101,41 @@ func _chain_visits_a_node_once(h: TestHarness) -> void:
 	h.equal(graph["nodes"].size(), 1 + (depth - 1) * 2, "every node in the graph is in the answer")
 	h.equal(graph["edges"].size(), 2 + (depth - 1) * 4, "and every edge")
 	h.expect(walk < 500000, "the walk costs microseconds, not a power of two per level (%d us)" % walk)
+
+
+## docs/04 invariant 9: every part of a snapshot is a deep copy, so a caller
+## that edits one cannot change the simulation through it.
+func _snapshot_is_a_copy(h: TestHarness) -> void:
+	h.suite("review: a snapshot cannot be used to write into the simulation")
+	var clock: RefCounted = Clock.new(500)
+	clock.set_dispatcher(func(item): return {"events": [], "notability": 0})
+	clock.schedule(60, 1, 1, {"kind": "a"})
+	var items: Array = clock.queue_items()
+	items[0]["t"] = 999
+	items[0]["payload"]["kind"] = "tampered"
+	var live: Array = clock.queue_items()
+	h.equal(int(live[0]["t"]), 60, "editing a queue item in the copy leaves the queued second alone")
+	h.equal(String(live[0]["payload"]["kind"]), "a", "and leaves its payload alone")
+
+
+## An id is a name: a restore must never hand out one that is already in use.
+func _restore_never_reissues_a_name(h: TestHarness) -> void:
+	h.suite("review: a restore never reissues an event id")
+	var log: RefCounted = LogScript.new()
+	for i in 3:
+		log.commit(_node(i, []))
+	var restored: RefCounted = LogScript.new()
+	restored.load(log.to_records())
+	restored.set_next_event_id(1)
+	var issued: String = restored.commit(_node(9, []))
+	h.equal(issued, "ev:000004", "the counter stays ahead of every name already in the log")
+	var ids: Array = []
+	for record in restored.all_records():
+		ids.append(String(record["id"]))
+	var unique := {}
+	for id in ids:
+		unique[id] = true
+	h.equal(unique.size(), ids.size(), "no two records share an id after a low restore")
 
 
 func _node(t: int, direct: Array) -> Dictionary:

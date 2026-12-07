@@ -54,7 +54,7 @@ func remove(id: String) -> bool:
 
 ## Everything queued, in pop order. Used by the snapshot, never by the tick.
 func to_array() -> Array:
-	var copy: Array = _items.duplicate()
+	var copy: Array = _items.duplicate(true)
 	copy.sort_custom(func(a, b): return before(a, b))
 	return copy
 
