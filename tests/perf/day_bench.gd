@@ -83,7 +83,7 @@ func _worst_tick(db: ContentDb, config: Dictionary, horizon: int) -> void:
 	var tick_budget := db.tuning_int("tick_budget")
 	rows.append({"name": "worst single tick, ms", "value": worst_ms, "key": "worst_tick_ms",
 		"shown": "%.3f ms" % worst_ms, "unit": "ms"})
-	notes.append("   (the slowest second is t=%d at %.3f ms, %.1f times the %d us tick_budget, fastest of %d stepped runs)" % [worst_t, worst_ms, worst_ms * 1000.0 / float(maxi(tick_budget, 1)), tick_budget, STEP_RUNS])
+	notes.append("   (the slowest second is t=%d at %.3f ms, %.2f times the %d us tick_budget, fastest of %d stepped runs)" % [worst_t, worst_ms, worst_ms * 1000.0 / float(maxi(tick_budget, 1)), tick_budget, STEP_RUNS])
 	if once_digest != stepped_digest or once_ticks != ticks:
 		failures.append("worst tick guard: stepping the clock changed the run (one call reached t=%d digest %s, stepping reached t=%d digest %s)" % [once_ticks, once_digest.substr(0, 12), ticks, stepped_digest.substr(0, 12)])
 	if processed <= 0:
