@@ -61,7 +61,7 @@ concurrency:
   #
   # The sandbox is not the quiet box that sentence assumes. On one commit and one day digest
   # (19f9346e, 50400 of 50400 ticks, 17 events, closed=false), it read 265.89 and 259.23 at
-  # 20:52Z and then 373.71, 370.26, 371.33 and 373.37 at 23:21-23:22Z, the last two taken as
+  # 20:52Z and then 373.71, 370.26, 371.33 and 373.37 at 21:21-21:22Z, the last two taken as
   # controls after the box restarted and sat idle, so they are not a passing spike. The whole
   # day went from 13.1 ms of wall time to 18.7 ms, the same forty percent as the per-tick
   # figure, so the box was slower rather than one metric. It reports one CPU, which is exactly
