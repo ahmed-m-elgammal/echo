@@ -12,8 +12,8 @@ extends RefCounted
 ## because one attempt has one noise term: drawing per candidate would let a big
 ## candidate set inflate the winner.
 ##
-## Bounded: `live_cap` chunks, a cold line per eviction. Eviction releases the chunk's
-## pin, which is what makes "zero means evictable" true.
+## Bounded: `live_cap` chunks and a cold line per eviction. Eviction releases the
+## chunk's pin, which is what makes "zero means evictable" true.
 
 const STREAM_PREFIX := "memory:"
 const MAX_OVERLAP := 5
@@ -24,10 +24,12 @@ var _index: Dictionary = {}
 var _fan: Dictionary = {}
 var _cold: Array = []
 var _next := 1
-## The last second this store was asked about. encode, activation, retrieve and
-## reinforce all see it, so forgetting can ask "cold for a day" without every
-## caller having to hand it a clock.
-var _now := 0
+## The last second this store was asked about: encode, activation, retrieve and
+## reinforce all see it, so forgetting can ask "cold for a day" without being handed a
+## clock. It starts unset rather than at zero, because a chunk may be encoded at a
+## pre-episode time (docs/01 conventions.time) and a zero floor could never age it.
+const UNSET := -(1 << 40)
+var _now := UNSET
 var _pins: PinLedger
 var _t: Dictionary
 var _diagnostics: Array = []
@@ -37,8 +39,8 @@ func _init(who: StringName, tuning: Dictionary, pins: PinLedger = null) -> void:
 	_t = tuning.duplicate(true)
 	_pins = pins
 
-## Encoding is selective: below the threshold the resident simply does not form the
-## memory. Returns the chunk id, or "" when nothing was encoded.
+## Selective encoding: below the threshold the resident forms no memory. Returns the
+## chunk id, or "" when nothing was encoded.
 func encode(event_id: String, salience: int, tags: Array, t: int) -> String:
 	if event_id == "" or salience < _int("encode_threshold"):
 		return ""
@@ -70,8 +72,7 @@ func encode(event_id: String, salience: int, tags: Array, t: int) -> String:
 		_evict_weakest(t)
 	return chunk.id
 
-## The contract's `activation`: one chunk, a plain tag list, no noise and no
-## threshold verdict. It is what the debug view prints and what a test compares.
+## The contract's `activation`: one chunk, a plain tag list, no noise, no verdict.
 func activation(memory_id: String, tags: Array, t: int) -> int:
 	_now = maxi(_now, t)
 	var chunk: MemoryChunk = _chunks.get(memory_id)
@@ -79,8 +80,7 @@ func activation(memory_id: String, tags: Array, t: int) -> int:
 		return -1000000000
 	return _score(chunk, RetrievalCue.make([], tags), t)
 
-## Top `top_k` above threshold, strongest first. Ties break on chunk id, so two
-## equally strong memories still resolve the same way twice.
+## Top `top_k` above threshold, strongest first, ties on chunk id.
 func retrieve(cue: RetrievalCue, t: int, rng: SimRng) -> Array:
 	_now = maxi(_now, t)
 	var candidates := _candidates(cue)
@@ -112,30 +112,35 @@ func reinforce(memory_id: String, t: int) -> void:
 		return
 	chunk.use(t)
 
-## Deletion, in the tiers §4.9 describes. "cap" brings the store back under the
-## live ceiling; "stale" moves memories that have been cold for a day to a summary
-## line. Forgetting is not retrieval failure: a memory that merely scored below
-## threshold stays, and a better cue brings it back.
+## Deletion, in the tiers 4.9 describes. "cap" brings the store under the live ceiling;
+## "stale" moves memories cold for a day to a summary line. Forgetting is not retrieval
+## failure: a memory that merely scored below threshold stays.
 ##
-## Both tiers need the clock, and this store only knows the seconds it has been
-## asked about, so `now_t` defaults to the last of them. Scoring a memory at its own
-## last retrieval is a lag of one for every chunk, which is the same score for all of
-## them: a tier that can never fire, and an eviction ordered by insertion.
-func forget(policy: String, now_t: int = -1) -> int:
-	var now := now_t if now_t >= 0 else _now
+## Both tiers need the clock, and this store only knows the seconds it has been asked
+## about, so `now_t` defaults to the last of them. Scoring a memory at its own last
+## retrieval is the same lag for every chunk: a tier that can never fire.
+func forget(policy: String, now_t: int = UNSET) -> int:
+	var now := now_t if now_t != UNSET else _now
 	var before := _chunks.size()
 	if policy == "stale":
 		for id in _chunks.keys():
 			var chunk: MemoryChunk = _chunks[id]
 			if chunk.archived:
 				continue
-			var cold_since := chunk.last_retrieved_t if chunk.last_retrieved_t > 0 else chunk.encoded_t
+			# The sentinel is -1, not "not positive": a chunk retrieved at t = 0, or at
+			# any authored time before the episode, was retrieved and must be dated from
+			# that second rather than from when it was encoded.
+			var cold_since := chunk.last_retrieved_t if chunk.last_retrieved_t >= 0 else chunk.encoded_t
 			# Cold is "below the recall line for a day" (belief-and-memory 4.9).
 			if now - cold_since > 1440 and _score(chunk, RetrievalCue.new(), now) < 0:
 				_archive(chunk)
 	while _chunks.size() > _int("live_cap"):
 		_evict_weakest(now)
 	return before - _chunks.size()
+
+func now_t() -> int:
+	return _now
+
 
 func live_count() -> int:
 	return _chunks.size()
@@ -149,8 +154,7 @@ func chunk(memory_id: String) -> MemoryChunk:
 func diagnostics() -> Array:
 	return _diagnostics
 
-## Sorted by chunk id, so two stores holding the same memories serialise to the same
-## bytes whatever order they were encoded in.
+## Sorted by chunk id, so equal stores serialise equal.
 func to_list() -> Array:
 	var rows: Array = []
 	var ids: Array = _chunks.keys()
@@ -167,6 +171,7 @@ func from_list(rows: Array) -> void:
 	_fan = {}
 	_cold = []
 	_next = 1
+	_now = UNSET
 	for row in rows:
 		if not (row is Dictionary):
 			continue
@@ -196,8 +201,7 @@ func _next_from(id: String) -> int:
 func _candidates(cue: RetrievalCue) -> Array:
 	var seen := {}
 	var out: Array = []
-	# No cue at all is a real question ("what surfaces on its own?"), so it scans the
-	# bounded store instead of retrieving nothing.
+	# No cue at all is a real question, so it scans the bounded store.
 	if cue.is_empty():
 		var ids: Array = _chunks.keys()
 		ids.sort()
@@ -226,8 +230,7 @@ func _misses(chunk: MemoryChunk, soft: Array) -> Array:
 func _score(chunk: MemoryChunk, cue: RetrievalCue, t: int) -> int:
 	var soft := cue.soft_strings()
 	# Recall iff A >= tau with tau negative, so the store adds the magnitude and a
-	# non-negative score is the same test. Subtracting it made every retrieval 4000 milli
-	# harder than the model describes.
+	# non-negative score is the same test. Subtracting it made every retrieval harder.
 	var score := chunk.base_level_milli(t) + chunk.salience_offset_milli + _int("retrieval_threshold_milli")
 	var present := 0
 	var missed := 0
@@ -235,9 +238,8 @@ func _score(chunk: MemoryChunk, cue: RetrievalCue, t: int) -> int:
 	for tag in soft:
 		if chunk.has_tag(tag):
 			present += 1
-			# max(0, S - ln fan) per matching tag: the textbook fan term, clamped, and
-			# never divided by the cue size, which made the threshold's meaning depend on
-			# how many tags the caller passed.
+			# max(0, S - ln fan) per matching tag, never divided by the cue size: that made
+			# the threshold's meaning depend on how many tags the caller passed.
 			var fan := maxi(1, int(_fan.get(tag, 1)))
 			spreading += maxi(0, _int("association_max_milli") - roundi(log(fan * 1.0) * 1000.0))
 		else:
@@ -251,11 +253,9 @@ func _noise(rng: SimRng, t: int) -> int:
 	if span <= 0:
 		return 0
 	var stream := "%s%s:%d" % [STREAM_PREFIX, str(actor), t]
-	return rng.draw(stream, 2 * span + 1) - span
+	return rng.peek(stream, 2 * span + 1) - span
 
-## Authored salience onto the activation offset: the floor at the encode threshold, the
-## span at 1000. The floor is negative on purpose, so the least salient memory sits below
-## the recall line with a cue still able to reach it.
+## Authored salience onto the offset: the floor at the encode threshold, the span at 1000.
 func _offset_for(salience: int) -> int:
 	var threshold := _int("encode_threshold")
 	var span := _int("offset_span_milli")
@@ -264,7 +264,7 @@ func _offset_for(salience: int) -> int:
 		return floor_offset
 	return floor_offset + (salience - threshold) * (span - floor_offset) / maxi(1, 1000 - threshold)
 
-## Lowest score first, oldest then id to break ties: deterministic eviction order.
+## Lowest score first, oldest then id.
 func _evict_weakest(t: int) -> void:
 	var worst := ""
 	var worst_score := 1 << 30

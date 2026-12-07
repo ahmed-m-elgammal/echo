@@ -14,6 +14,7 @@ const SUITES := [
 	"res://tests/suites/settle_suite.gd",
 	"res://tests/suites/causal_suite.gd",
 	"res://tests/suites/memory_suite.gd",
+	"res://tests/suites/belief_suite.gd",
 	"res://tests/suites/sim_suite.gd",
 	"res://tests/suites/boundary_suite.gd",
 	"res://tests/suites/contract_suite.gd",

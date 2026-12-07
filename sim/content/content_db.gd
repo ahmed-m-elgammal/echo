@@ -1,16 +1,12 @@
 class_name ContentDb
 extends RefCounted
-## The only code that reads data/. It parses, validates every record against
-## data/schema/echo.schema.json, compiles authored minutes into integer ticks,
-## and hands records to the simulation.
+## The only code that reads data/: it parses, validates every record against
+## data/schema/echo.schema.json, compiles authored minutes into ticks and hands the
+## records over. It reads nothing itself, because docs/04 invariant 3 forbids IO.
 ##
-## It reads nothing itself: the presentation layer passes in the file texts,
-## because docs/04 invariant 3 says the simulation takes its data as
-## dictionaries and does no file IO. That also keeps every path out of sim/.
-##
-## There are no defaults and no fallbacks. A record that fails validation, a
-## missing file, a missing tuning key: each one is an error naming file and
-## line, and a database with any error hands out no content at all.
+## No defaults and no fallbacks. A record that fails validation, a missing file, a
+## missing tuning key: each is an error naming file and line, and a database with
+## any error hands out no content at all.
 
 const WORLD_FILES := [
 	{"file": "world/traits.json", "def": "trait"},
@@ -27,9 +23,8 @@ const WORLD_FILES := [
 	{"file": "world/plans.json", "def": "plan"},
 	{"file": "world/rules.json", "def": "rule"},
 ]
-## Files the schema has no $defs entry for. Loaded and indexed anyway, and named
-## in the notices: the gap is a content bug to fix, not a reason to stop. Empty
-## since $defs.plan landed; the mechanism stays so the next gap is visible.
+## Files the schema has no $defs entry for: loaded and named in the notices, since the
+## gap is a content bug, not a reason to stop. Empty since $defs.plan.
 const UNSCHEMAED_FILES: Array = []
 const TUNING_FILE := "world/tuning.json"
 const EVENT_TEXT_FILE := "world/event_text.json"
@@ -45,14 +40,16 @@ var _records: Dictionary = {}
 var _by_id: Dictionary = {}
 var _episode: Dictionary = {}
 var _tuning: Dictionary = {}
+## Events the engine emits without content asking for them, so their line cannot be
+## checked against an authored row.
+const ENGINE_TEXTS := ["belief.updated:changed"]
 var _event_texts: Dictionary = {}
 var _errors: Array = []
 var _notices: Array = []
 
 
-## source maps a path relative to data/ to that file's text. Returns
-## {"ok": bool, "errors": [...], "notices": [...]}; an issue is
-## {file, line, path, message}.
+## source maps a path relative to data/ to its text. Returns {"ok", "errors",
+## "notices"}, where an issue is {file, line, path, message}.
 func load_from(source: Dictionary, schema_text: String) -> Dictionary:
 	_text = source.duplicate()
 	_lines = ContentSourceMap.new()
@@ -115,9 +112,8 @@ func tuning_block(key: String) -> Dictionary:
 	return _tuning.get(key, {})
 
 
-## Template for one event, keyed by type and by the subject token the mechanism
-## carries. "" means the content does not cover it, which the load already
-## refused, so a caller never gets here with a hole.
+## Template for one event, keyed by type and subject token. "" means the content
+## does not cover it, which the load already refused.
 func event_text(event_type: String, key: String) -> String:
 	return String(_event_texts.get("%s:%s" % [event_type, key], ""))
 
@@ -259,6 +255,11 @@ func _load_event_texts() -> void:
 		var key := "expectation_failed:%s" % String(expectation["what"])
 		if not _event_texts.has(key):
 			_errors.append(_issue(EVENT_TEXT_FILE, 1, key, "no event text for this expectation"))
+	# The mechanisms the engine commits itself need a line too: a missing one is a
+	# refusal at load, not a blank line on the investigation screen.
+	for key in ENGINE_TEXTS:
+		if not _event_texts.has(key):
+			_errors.append(_issue(EVENT_TEXT_FILE, 1, key, "no event text for an event the engine emits"))
 
 
 func _index() -> void:

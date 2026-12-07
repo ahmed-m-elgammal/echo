@@ -1,5 +1,5 @@
 {
-  "_note": "Behaviour-changing numbers, kept out of .gd files per AGENTS.md section 3. The clock's two safety numbers come from docs/03; the notability base is a placeholder until playtesting settles it (docs/README.md open question 2); notable_floor is 1, a placeholder that flags nearly every event; the memory block is belief-and-memory section 8's table with the two numbers docs/03 fixes (the -900 retrieval threshold and the +/-250 noise).",
+  "_note": "Behaviour-changing numbers, kept out of .gd files per AGENTS.md section 3. The clock's two safety numbers come from docs/03; the notability base is a placeholder until playtesting settles it (docs/README.md open question 2); notable_floor is 1, a placeholder that flags nearly every event; the memory block is belief-and-memory section 8's table with the two numbers docs/03 fixes (the retrieval threshold and the +/-250 noise); the belief block is docs/03 section 2's decay and evidence rules, with decay_interval the six sim-hours it names.",
   "schema_version": "1.0.0",
   "kind": "manifest",
   "payload": {
@@ -8,6 +8,7 @@
     "notability_expectation_failed": 600,
     "notable_floor": 1,
     "pin_ceiling": 400,
+    "notability_belief_updated": 300,
     "memory": {
       "encode_threshold": 400,
       "offset_span_milli": 2250,
@@ -21,6 +22,13 @@
       "top_k": 3,
       "offset_floor_milli": -300
     },
-    "memory_participant_bonus": 100
+    "memory_participant_bonus": 100,
+    "belief": {
+      "decay_interval": 21600,
+      "decay_shift_milli": 150,
+      "event_threshold_milli": 100,
+      "evidence_cap": 4,
+      "cue_confidence_milli": 600
+    }
   }
 }

@@ -63,6 +63,24 @@ func _needs_with_clock(needs: Dictionary) -> Dictionary:
 	return out
 
 
+## The only way a need moves, so its value and the second it last moved travel
+## together. Decay is computed from that age rather than stored (docs/02: needs
+## decay without emitting), which means a need whose clock does not move is a need
+## that can never be aged, and a save cannot tell a fresh 600 from a stale one.
+## Returns false for a resident or need this world does not have, rather than
+## inventing a row: the cast and its needs are content.
+func touch_need(resident_id: String, kind: String, delta: int, t: int) -> bool:
+	if not residents.has(resident_id):
+		return false
+	var needs: Dictionary = residents[resident_id]["needs"]
+	if not needs.has(kind):
+		return false
+	var row: Dictionary = needs[kind]
+	row["value"] = clampi(int(row["value"]) + delta, 0, 1000)
+	row["last_update_t"] = t
+	return true
+
+
 func objects_in(space_id: String) -> Array:
 	var out: Array = []
 	for object_id in objects.keys():

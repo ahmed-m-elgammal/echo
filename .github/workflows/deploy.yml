@@ -50,6 +50,7 @@ jobs:
         run: |
           python3 data/validate_data.py
           python3 data/validate_network.py
+          python3 data/validate_schema.py
 
       - name: Check the code rules
         run: ./tools/check_code_rules.sh

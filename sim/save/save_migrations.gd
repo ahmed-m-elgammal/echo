@@ -12,8 +12,12 @@ extends RefCounted
 ##     save never had it, so it is derived from the highest id in the log it does
 ##     carry, which keeps every name in that save pointing at the same moment.
 ##   - memory and pins join the snapshot as empty, because a v1 world had neither.
+##
+## v2 -> v3: beliefs join the snapshot, empty for a save written before the store
+## existed. Nothing is derived from anything else: a v2 world held no beliefs, so an
+## empty list is that world's state and not a guess about it.
 
-const CURRENT := 2
+const CURRENT := 3
 
 
 static func supported(version: int) -> bool:
@@ -28,6 +32,9 @@ static func migrate(snapshot: Dictionary) -> Dictionary:
 		out["memories"] = []
 		out["pins"] = {"refs": {}, "holders": {}}
 		version = 2
+	if version <= 2:
+		out["beliefs"] = []
+		version = 3
 	out["v"] = version
 	return out
 

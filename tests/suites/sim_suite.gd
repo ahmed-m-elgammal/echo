@@ -12,6 +12,7 @@ func run(h: TestHarness) -> void:
 	_boot(h)
 	_determinism(h)
 	_restore(h)
+	_need_clock(h)
 	_refusals(h)
 
 
@@ -30,7 +31,12 @@ func _boot(h: TestHarness) -> void:
 	var contents: Array = sim.q_contents(&"hall_store")
 	h.expect(contents.size() > 0, "the store room holds objects")
 	h.expect(sim.q_contents(&"nowhere").is_empty(), "a space that does not exist holds nothing")
-	h.equal(sim.q_belief(&"mariam", &"f_letter_arrived"), {}, "belief is not built yet and says so with an empty answer")
+	var held: Dictionary = sim.q_belief(&"mariam", &"f_mariam_brother")
+	h.equal(held["value"], true, "an authored belief is in the store at tick zero")
+	h.equal(int(held["confidence_milli"]), 1000, "with the confidence content gave it, not a rounded one")
+	h.equal(sim.q_belief(&"mariam", &"f_sami_took"), {}, "and a fact she never met has no row at all")
+	h.expect(sim.q_beliefs(&"mariam").size() >= 5, "her whole store answers")
+	h.expect(str(sim.snapshot()["queue"]).contains("belief_decay"), "the ageing pass is a queued consequence, not a read-time fix")
 	var refused: Dictionary = sim.intervene({"type": "move_object"})
 	h.expect(not bool(refused["accepted"]), "an intervention is refused while M2-21 is unbuilt")
 	h.equal(String(refused["reason_code"]), "unsupported_intervention", "the refusal carries a code the UI can render")
@@ -53,6 +59,7 @@ func _determinism(h: TestHarness) -> void:
 		ids_b.append(String(event["id"]))
 	h.equal(ids_a, ids_b, "the same seed produces the same event ids in the same order")
 	h.expect(ids_a.size() == 7, "the seven authored expectations each failed once")
+	h.equal(a.q_events({"type": "belief.updated"}).size(), 0, "no belief has moved, so nothing claims one did")
 	var first: Dictionary = a.q_event(String(ids_a[0]))
 	h.equal(String(first["type"]), "expectation_failed", "the first event is the first absence")
 	h.expect(String(first["text"]).contains("Mariam"), "the line comes from the event text data")
@@ -95,13 +102,45 @@ func _restore(h: TestHarness) -> void:
 	for event in restored.q_events({}):
 		ids_b.append(String(event["id"]))
 	h.equal(ids_b, ids_a, "the restored run emits the same event ids")
+	h.expect(original.snapshot().has("beliefs"), "the snapshot carries the beliefs")
+	h.equal(restored.q_beliefs(&"nabil"), original.q_beliefs(&"nabil"), "and a restored world holds the same ones")
 	h.expect(not original.snapshot().has("log"), "the snapshot carries log_head and not the log")
 	var handed := original.snapshot()
 	var before := original.digest()
 	handed["queue"].clear()
 	handed["residents"].clear()
 	handed["memories"].clear()
+	handed["beliefs"].clear()
 	h.equal(original.digest(), before, "editing a returned snapshot leaves the simulation untouched")
+
+
+## The need clock is state: a need whose value and second are saved separately is a
+## need nothing can age. Two worlds that differ only in when a need last moved must
+## hash differently, or the field is a constant pretending to be a timestamp.
+func _need_clock(h: TestHarness) -> void:
+	h.suite("sim: the need clock is state, and it is in the digest")
+	var world := WorldState.new()
+	world.build([], [], [], {}, {"abdo": {"needs": {"rest": 500}}})
+	h.expect(world.touch_need("abdo", "rest", -100, 700), "a need moves through one write path")
+	h.equal(int(world.residents["abdo"]["needs"]["rest"]["value"]), 400, "and the value moves")
+	h.equal(int(world.residents["abdo"]["needs"]["rest"]["last_update_t"]), 700, "and the second it moved moves with it")
+	h.expect(not world.touch_need("abdo", "restlessness", -100, 700), "a need the world does not have is refused")
+	h.expect(not world.touch_need("nobody", "rest", -100, 700), "and so is a resident it does not have")
+
+	var sim := EchoSim.create(&"the_missing_letter", 9, _config)
+	var a: Dictionary = sim.snapshot()
+	var b: Dictionary = a.duplicate(true)
+	var who := String((b["residents"] as Dictionary).keys()[0])
+	var kind := String((b["residents"][who]["needs"] as Dictionary).keys()[0])
+	b["residents"][who]["needs"][kind]["last_update_t"] = int(b["residents"][who]["needs"][kind]["last_update_t"]) + 1
+	h.expect(Snapshot.digest(a) != Snapshot.digest(b), "a need that last moved a second later hashes differently")
+	b["residents"][who]["needs"][kind]["last_update_t"] = int(b["residents"][who]["needs"][kind]["last_update_t"]) - 1
+	h.equal(Snapshot.digest(a), Snapshot.digest(b), "and putting it back restores the hash")
+	var c: Dictionary = a.duplicate(true)
+	var beliefs: Array = c["beliefs"]
+	h.expect(beliefs.size() > 0, "the snapshot carries belief rows")
+	beliefs[0]["confidence_milli"] = int(beliefs[0]["confidence_milli"]) - 1
+	h.expect(Snapshot.digest(a) != Snapshot.digest(c), "a belief a milli less sure hashes differently")
 
 
 func _refusals(h: TestHarness) -> void:

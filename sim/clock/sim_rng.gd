@@ -34,6 +34,16 @@ func draw(stream: String, bound: int) -> int:
 	return _mix(stream, index) % bound
 
 
+## The value the first draw of a stream would return, without consuming it.
+## Retrieval in a beat has to be a pure function of state: a query that reads
+## memories must not move a stream (docs/04 invariant 6), and a save taken mid-beat
+## must restore to the same next retrieval rather than to a shifted one.
+func peek(stream: String, bound: int) -> int:
+	if bound <= 0:
+		return 0
+	return _mix(stream, 0) % bound
+
+
 func draws_taken(stream: String) -> int:
 	return int(_counters.get(stream, 0))
 

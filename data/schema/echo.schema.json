@@ -916,6 +916,10 @@
           "type": "integer",
           "description": "May be negative for authored history before the episode starts; see conventions.time."
         },
+        "last_update_t": {
+          "type": "integer",
+          "description": "the second this belief last changed. It travels with the row because decay needs an age and a confidence alone cannot say how stale it is (docs/04's snapshot shows beliefs with it, the way needs carry last_update_t)."
+        },
         "source": {
           "type": "string",
           "description": "event:<id> | told:<resident>:<event> | inferred:<rule> | authored"
@@ -1993,7 +1997,9 @@
         "notable_floor",
         "pin_ceiling",
         "memory_participant_bonus",
-        "memory"
+        "memory",
+        "notability_belief_updated",
+        "belief"
       ],
       "additionalProperties": false,
       "patternProperties": {
@@ -2112,6 +2118,57 @@
           "minimum": 0,
           "maximum": 1000,
           "description": "salience added when the resident was a participant in the event rather than a bystander (docs/03 section 3: encoding is selective)"
+        },
+        "notability_belief_updated": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000,
+          "description": "notability of belief.updated, the event a resident changing their mind emits. Lower than an absence on purpose: a mind moving is worth the investigation screen showing it, and it is not the day's turn. A first pass, like notable_floor."
+        },
+        "belief": {
+          "type": "object",
+          "description": "the belief store's numbers: how fast evidence fades, how many independent pieces a fact may hold, and the confidence at which a held fact becomes context for memory (docs/03 section 2). Integers only.",
+          "required": [
+            "decay_interval",
+            "decay_shift_milli",
+            "event_threshold_milli",
+            "evidence_cap",
+            "cue_confidence_milli"
+          ],
+          "additionalProperties": false,
+          "patternProperties": {
+            "^_": {}
+          },
+          "properties": {
+            "decay_interval": {
+              "type": "integer",
+              "minimum": 1,
+              "description": "seconds between ageing passes. docs/03 section 2: every six sim-hours"
+            },
+            "decay_shift_milli": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 1000,
+              "description": "how far one pass moves a weight back toward its prior, in thousandths. docs/03 section 2: 15%"
+            },
+            "event_threshold_milli": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 1000,
+              "description": "confidence movement a pass must exceed to be worth a belief.updated event. docs/03 section 2: more than 100 milli"
+            },
+            "evidence_cap": {
+              "type": "integer",
+              "minimum": 1,
+              "description": "independent pieces of evidence one fact may hold. docs/03 section 2: four, and only from different source events"
+            },
+            "cue_confidence_milli": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 1000,
+              "description": "confidence at which a held fact becomes a retrieval cue for memory. The same 600 the goals' satisfied_when lines read, so a resident acts and remembers on one line"
+            }
+          }
         }
       }
     },

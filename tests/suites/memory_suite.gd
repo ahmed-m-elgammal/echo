@@ -9,6 +9,9 @@ const StoreScript := preload("res://sim/cognition/memory_store.gd")
 const ChunkScript := preload("res://sim/cognition/memory_chunk.gd")
 const CueScript := preload("res://sim/cognition/retrieval_cue.gd")
 const PinsScript := preload("res://sim/cognition/pin_ledger.gd")
+const RouterScript := preload("res://sim/cognition/memory_router.gd")
+const BeliefRouterScript := preload("res://sim/cognition/belief_router.gd")
+const ContentFilesScript := preload("res://scripts/content_files.gd")
 
 const TUNING := {
 	"encode_threshold": 400, "offset_span_milli": 2250, "offset_floor_milli": -300, "overlap_bonus_milli": 40,
@@ -23,6 +26,8 @@ func run(h: TestHarness) -> void:
 	_pins(h)
 	_fan_band(h)
 	_document_test(h)
+	_one_retrieval_per_beat(h)
+	_signed_time(h)
 	_approximation(h)
 
 
@@ -156,7 +161,88 @@ func _document_test(h: TestHarness) -> void:
 		"an ordinary memory of the same moment does not surface on its own")
 	h.equal(ordinary.retrieve(CueScript.make([], ["place:store_room"]), 600 + 240, SimRng.new(4)).size(), 1,
 		"but the room brings it back")
-	h.skip("Abdo recalls it only holding the belief", "M2-12 belief supplies the cue; lands with belief")
+
+	# Abdo half. His day fills the store with the store room, so that tag is worth
+	# nothing (the fan effect); the tray is distinctive and only a fact he holds puts
+	# it in the cue. Measured at four hours: -347 uncued, +1693 with the belief.
+	h.suite("memory: the document's own test, Abdo half")
+	var room := _store(120, null, &"abdo")
+	for i in 30:
+		room.encode("ev:%06d" % (100 + i), 600, ["place:store_room", "person:abdo"], 600)
+	var tray: String = room.encode("ev:000999", 400, ["place:store_room", "object:obj_tray"], 600)
+	h.expect(room.activation(tray, [], 840) < 0, "four hours on, the morning does not surface on its own")
+	h.expect(room.activation(tray, ["place:store_room"], 840) < 0, "and standing in the room is not enough: that tag is on everything he did")
+	var beliefs := _belief_router()
+	var without: Array = beliefs.cue_tags("abdo", ["obj_tray"])
+	h.equal(without, [], "not holding the fact, the tray is not part of what he is thinking about")
+	# He comes back to the store room and sees the tray has moved. One look is enough
+	# to overturn the morning he spent not looking, because seeing it is the evidence.
+	beliefs.store().observe("abdo", "f_tray_moved", true, 1000, "ev:000900", 700)
+	var soft: Array = beliefs.cue_tags("abdo", ["obj_tray"])
+	h.equal(soft, ["object:obj_tray"], "holding it, the tray enters the cue")
+	var cued: Array = room.retrieve(CueScript.make([], soft), 840, SimRng.new(4))
+	h.equal(cued.size(), 1, "and the morning comes back")
+	h.equal(cued[0].event_id, "ev:000999", "the memory the belief reached is the tray moment")
+
+
+## One retrieval set per resident per beat: the noise is per beat and the candidate
+## scan is the expensive part, so decisions in one second share one answer.
+func _one_retrieval_per_beat(h: TestHarness) -> void:
+	h.suite("memory: one retrieval per resident per beat")
+	var router: RefCounted = RouterScript.new(PinsScript.new(400), TUNING.duplicate(), 100)
+	router.add("abdo")
+	router.store("abdo").encode("ev:000001", 900, ["place:hall"], 100)
+	var cue: RefCounted = CueScript.make([], ["place:hall"])
+	var first: Array = router.retrieve("abdo", cue, 101, SimRng.new(7))
+	for i in 7:
+		router.retrieve("abdo", cue, 101, SimRng.new(7))
+	h.equal(router.retrievals_run("abdo"), 1, "eight decisions in one beat cost one retrieval")
+	h.equal(router.retrieve("abdo", cue, 101, SimRng.new(7)).size(), first.size(), "and they all get the same answer")
+	h.equal(SimRng.new(7).draws_taken("memory:abdo:101"), 0, "a retrieval does not move the random stream")
+	router.retrieve("abdo", cue, 102, SimRng.new(7))
+	h.equal(router.retrievals_run("abdo"), 2, "the next beat asks again")
+	router.encode_event({"id": "ev:000002", "actor": "abdo", "notability": 800, "t": 102, "spaces": ["hall"]})
+	router.retrieve("abdo", cue, 102, SimRng.new(7))
+	h.equal(router.retrievals_run("abdo"), 3, "an encode inside the beat invalidates it")
+	router.reinforce("abdo", "abdo:m001", 102)
+	router.retrieve("abdo", cue, 102, SimRng.new(7))
+	h.equal(router.retrievals_run("abdo"), 4, "and so does a reinforcement")
+
+
+## A time may be negative, and zero is a real second (docs/01 conventions.time). The
+## cold path used to read "retrieved at 0" as "never retrieved", and the store clock
+## used to start at zero, so a pre-episode memory could never be aged.
+func _signed_time(h: TestHarness) -> void:
+	h.suite("memory: a pre-episode memory, and a retrieval at second zero")
+	var store := _store()
+	var id: String = store.encode("ev:000001", 400, ["place:hall"], -100000)
+	h.equal(store.now_t(), -100000, "the store's clock starts where its earliest chunk does, not at zero")
+	store.reinforce(id, 0)
+	h.equal(int(store.chunk(id).last_retrieved_t), 0, "a retrieval at second zero is a retrieval")
+	var dated: RefCounted = _store()
+	dated.from_list(store.to_list())
+	h.equal(dated.forget("stale", 1440), 0, "so it is not cold a day after it was last used")
+	h.equal(dated.live_count(), 1, "and it stays")
+	var never: RefCounted = _store()
+	never.encode("ev:000001", 400, ["place:hall"], -100000)
+	h.equal(never.forget("stale", 1440), 1, "the same memory never used since is cold, and goes")
+	h.equal(never.cold_count(), 1, "to the cold line")
+
+	var restored: RefCounted = _store()
+	restored.from_list(store.to_list())
+	h.equal(restored.to_list(), store.to_list(), "a pre-episode store restores to the same rows")
+	h.equal(restored.now_t(), store.now_t(), "and the same clock")
+	h.equal(Snapshot.digest({"memories": restored.to_list()}), Snapshot.digest({"memories": store.to_list()}), "so it hashes identically")
+
+
+func _belief_router() -> RefCounted:
+	var files := ContentFilesScript.read_all()
+	var db := ContentDb.new()
+	db.load_from(files, String(files["schema/echo.schema.json"]))
+	var names := {}
+	for row in db.records("resident"):
+		names[String(row["id"])] = String(row["name"])
+	return BeliefRouterScript.new(db, names)
 
 
 ## Petrov's approximation against the exact sum, which is the check that says the

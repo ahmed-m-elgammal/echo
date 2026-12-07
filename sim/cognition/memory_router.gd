@@ -14,6 +14,9 @@ const TAG_PLACE := "place:"
 const TAG_OBJECT := "object:"
 
 var _stores: Dictionary = {}
+var _beat := -1
+var _cache: Dictionary = {}
+var _retrievals: Dictionary = {}
 var _pins: PinLedger
 var _tuning: Dictionary
 var _participant_bonus: int
@@ -41,6 +44,45 @@ func pins() -> PinLedger:
 	return _pins
 
 
+## One retrieval set per resident per beat, reused by every decision that resident
+## makes in that beat. The noise is per beat and the candidate scan is the expensive
+## part, so a resident who thinks eight times in a second pays for one retrieval and
+## the cost tracks residents rather than decisions. It is an optimisation and not
+## state: the answer is a pure function of the store and the second, so the cache is
+## absent from the snapshot and cannot make a restored world diverge.
+func retrieve(resident_id: String, cue: RetrievalCue, t: int, rng: SimRng) -> Array:
+	if not _stores.has(resident_id):
+		return []
+	if t != _beat:
+		_beat = t
+		_cache = {}
+	var key := cue_key(cue)
+	var held: Dictionary = _cache.get(resident_id, {})
+	if held.has("hits") and int(held.get("key", -1)) == key:
+		return (held["hits"] as Array).duplicate(true)
+	var hits: Array = _stores[resident_id].retrieve(cue, t, rng)
+	_cache[resident_id] = {"key": key, "hits": hits.duplicate(true)}
+	_retrievals[resident_id] = int(_retrievals.get(resident_id, 0)) + 1
+	return hits
+
+
+## How many times this resident's store was actually asked, so the test can assert
+## one retrieval per beat instead of trusting the comment.
+func retrievals_run(resident_id: String) -> int:
+	return int(_retrievals.get(resident_id, 0))
+
+
+func reinforce(resident_id: String, memory_id: String, t: int) -> void:
+	if not _stores.has(resident_id):
+		return
+	_stores[resident_id].reinforce(memory_id, t)
+	_cache.erase(resident_id)
+
+
+static func cue_key(cue: RetrievalCue) -> int:
+	return ("|".join(cue.hard_strings()) + "//" + "|".join(cue.soft_strings())).hash()
+
+
 ## Salience is the event's notability plus the participation bonus, which is the
 ## authored half of docs/03's "base salience adjusted by trait and by
 ## participation". The trait half arrives with the modifier vector and is one
@@ -50,7 +92,10 @@ func encode_event(record: Dictionary) -> String:
 	if not _stores.has(who):
 		return ""
 	var salience := clampi(int(record.get("notability", 0)) + _participant_bonus, 0, 1000)
-	return _stores[who].encode(str(record.get("id", "")), salience, tags_of(record), int(record.get("t", 0)))
+	var memory_id: String = _stores[who].encode(str(record.get("id", "")), salience, tags_of(record), int(record.get("t", 0)))
+	if memory_id != "":
+		_cache.erase(who)
+	return memory_id
 
 
 static func tags_of(record: Dictionary) -> Array:

@@ -98,6 +98,8 @@ func tick() -> Dictionary:
 		if not (result is Dictionary) or not result.has("events") or not result.has("notability"):
 			_diagnostics.append("dispatcher gave no events/notability for %s" % id)
 			continue
+		for line in result.get("diagnostics", []):
+			_diagnostics.append(String(line))
 		for event_id in result["events"]:
 			out["events"].append(event_id)
 		if int(result["notability"]) > int(out["notability"]):

@@ -18,7 +18,7 @@ func run(h: TestHarness) -> void:
 	h.skip("4 order independence", "M2-21 builds the intervention ledger")
 	h.skip("5 schedules run", "M2-09 runs the authored day")
 	h.skip("6 knowledge gating", "M2-11 perception and M2-12 belief")
-	h.skip("7 belief gating", "M2-12 perception writes beliefs")
+	h.skip("7 belief gating", "the store answers, but acting only on what a resident believes is the decision layer")
 	_check_8(h)
 	_check_9(h)
 	h.skip("10 compaction safety", "M2-20 compacts the log")

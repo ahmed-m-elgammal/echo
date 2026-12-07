@@ -10,6 +10,7 @@ func run(h: TestHarness) -> void:
 	_edges(h)
 	_ids_are_names(h)
 	_windows(h)
+	_signed_window(h)
 	_performance(h)
 
 
@@ -57,6 +58,19 @@ func _record(t: int, kind: String, direct: Array, notability: int = 100) -> Dict
 		"notability": notability,
 		"text": "a line that says what happened",
 	}
+
+
+## A time may be negative (docs/01 conventions.time), so a filter that carries only a
+## ceiling must still reach the pre-episode range instead of defaulting to -1.
+func _signed_window(h: TestHarness) -> void:
+	h.suite("causal: a filter with only a ceiling reaches pre-episode events")
+	var log: RefCounted = LogScript.new()
+	log.commit(_record(-500, "clock.advanced", []))
+	log.commit(_record(0, "clock.advanced", []))
+	log.commit(_record(500, "clock.advanced", []))
+	h.equal(log.records_matching({"to_t": 0}).size(), 2, "a ceiling of zero keeps the pre-episode range")
+	h.equal(log.records_matching({"to_t": -1}).size(), 1, "a negative ceiling keeps only what happened before it")
+	h.equal(log.records_matching({"from_t": -1000}).size(), 3, "and a floor below every event keeps them all")
 
 
 func _shape(h: TestHarness) -> void:

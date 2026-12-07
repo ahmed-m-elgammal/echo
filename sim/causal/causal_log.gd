@@ -220,7 +220,9 @@ func _candidate_ids(filter: Dictionary) -> Array:
 		for record in _records:
 			ids.append(String(record["id"]))
 		return ids
-	var from_t := int(filter.get("from_t", -1))
+	# Below any authored time, matching the ceiling on the other side: a filter that
+	# carries only to_t must still return the pre-episode range, which is legal.
+	var from_t := int(filter.get("from_t", -(1 << 40)))
 	var to_t := int(filter.get("to_t", 1 << 40))
 	for t in _seconds:
 		if int(t) < from_t:

@@ -1,15 +1,13 @@
 class_name EchoSim
 extends RefCounted
-## The only public surface of the simulation: the eight calls and the nine
-## queries of docs/04, and nothing else. The presentation layer reads through
-## the queries and acts through intervene; a screen that needs different data
-## needs one of these with a different filter, not a new back door.
+## The only public surface of the simulation: the eight calls and the nine queries
+## of docs/04, and nothing else. A screen that needs different data needs one of
+## these with a different filter, not a new back door.
 ##
-## Determinism: a world is a pure function of (content, seed, intervention
-## ledger). The digest is a function of state, not history, so two paths that
-## reach the same world hash the same.
+## Determinism: a world is a pure function of (content, seed, intervention ledger),
+## and the digest is a function of state, not history.
 
-const SAVE_VERSION := 2
+const SAVE_VERSION := 3
 const UNSUPPORTED := "unsupported_intervention"
 
 var _db := ContentDb.new()
@@ -18,6 +16,7 @@ var _log := CausalLog.new()
 var _clock: Clock
 var _rng: SimRng
 var _expectations: Expectations
+var _handlers: QueueHandlers
 var _settle: SettlePass
 var _settlers: Array = []
 var _names: Dictionary = {}
@@ -29,6 +28,7 @@ var _notices: Array = []
 var _closed := false
 var _ledger: Array = []
 var _memory: MemoryRouter
+var _belief: BeliefRouter
 var _tokens := 0
 var _diagnostics: Array = []
 var _notable_floor := 1
@@ -68,9 +68,8 @@ func advance_to_next_notable(min_notability: int) -> Dictionary:
 	return out
 
 
-## M2-21 owns the four mechanics and their legality language. Until then the
-## ledger is real and the answer is a refusal with a code, so the UI has
-## something honest to grey out.
+## M2-21 owns the mechanics and their legality language. Until then the ledger is
+## real and the answer is a refusal with a code, so the UI can grey it out honestly.
 func intervene(req: Dictionary) -> Dictionary:
 	_ledger.append({"t": _clock.now() if not _refused else 0, "request": req.duplicate(true), "accepted": false})
 	return {
@@ -97,6 +96,7 @@ func snapshot() -> Dictionary:
 		"next_event_id": _log.next_event_id(),
 		"log_head": _log.head(),
 		"memories": _memory.to_rows(),
+		"beliefs": _belief.to_rows(),
 		"pins": _memory.pins().to_dict(),
 		"episode_state": {"closed": _closed, "tokens": _tokens, "expectations": _expectations.to_dict()},
 		"interventions": _ledger.duplicate(true),
@@ -129,11 +129,9 @@ func restore(snap: Dictionary) -> void:
 	})
 	_clock.restore(int(clean["t"]), int(clean["seq"]), clean["queue"])
 	_rng.restore_counters(clean["streams"])
-	# The log is history, not state (docs/04 invariant 9): a snapshot carries the
-	# head and the counter, and the records arrive from the save layer when it has
-	# them. A restore with no records is a world with no history, so whatever the
-	# instance held before goes: the alternative leaves one run's events in front of
-	# another run's state, with ids that still resolve.
+	# The log is history, not state (docs/04 invariant 9): a snapshot carries the head
+	# and the counter, and the records arrive from the save layer. Whatever this
+	# instance held before goes, or one run's events sit in front of another's state.
 	if clean.has("log"):
 		_log.load(clean["log"])
 	else:
@@ -141,6 +139,7 @@ func restore(snap: Dictionary) -> void:
 	_log.set_next_event_id(int(clean.get("next_event_id", 1)))
 	_memory.pins().from_dict(clean.get("pins", {}))
 	_memory.restore(clean.get("memories", []), clean["residents"].keys())
+	_belief.restore(clean.get("beliefs", []), clean["residents"].keys())
 	_expectations.from_dict(clean["episode_state"]["expectations"])
 	_closed = bool(clean["episode_state"]["closed"])
 	_tokens = int(clean["episode_state"]["tokens"])
@@ -165,14 +164,18 @@ func q_chain(event_id: String, direction: StringName, depth: int) -> Dictionary:
 	return _log.chain(event_id, String(direction), depth)
 
 
-## The belief store is M2-12. An empty answer here means "not built", never
-## "the resident believes nothing", and the debug view says so.
+## An empty answer means this resident holds no row for that fact, which is a
+## different thing from holding it at zero confidence: the store has no row.
 func q_belief(resident: StringName, fact: StringName) -> Dictionary:
-	return {}
+	if _refused:
+		return {}
+	return _belief.q_belief(String(resident), String(fact))
 
 
 func q_beliefs(resident: StringName) -> Array:
-	return []
+	if _refused:
+		return []
+	return _belief.q_beliefs(String(resident))
 
 
 func q_legality(req: Dictionary) -> Dictionary:
@@ -239,6 +242,9 @@ func _boot(episode_id: String, seed: int, config: Dictionary) -> void:
 	_memory = MemoryRouter.new(PinLedger.new(_db.tuning_int("pin_ceiling")), _db.tuning_block("memory"), _db.tuning_int("memory_participant_bonus"))
 	for resident_id in residents.keys():
 		_memory.add(String(resident_id))
+	_belief = BeliefRouter.new(_db, _names)
+	_belief.arm(_clock, _db.clock_end_t())
+	_handlers = QueueHandlers.new(_log, _clock, _db.clock_end_t(), _expectations, _memory, _belief)
 	_tokens = int(_db.episode()["budget"]["tokens_start"])
 
 
@@ -250,30 +256,11 @@ func _refuse(issues: Array) -> void:
 
 
 func _dispatch(item: Dictionary) -> Dictionary:
-	var payload: Dictionary = item["payload"]
-	match String(payload.get("kind", "")):
-		"expectation_deadline":
-			return _fire_expectation(String(payload["expectation"]), item)
-		_:
-			_diagnostics.append("no handler for queue item kind '%s'" % payload.get("kind", ""))
-			return {"events": [], "notability": 0}
+	return _handlers.dispatch(item)
 
 
-func _fire_expectation(expectation_id: String, item: Dictionary) -> Dictionary:
-	var fields := _expectations.fire(expectation_id, item)
-	if fields.is_empty():
-		return {"events": [], "notability": 0}
-	var event_id := _log.commit(fields)
-	if event_id == "":
-		_diagnostics.append("expectation_failed record was rejected: %s" % _log.rejected()[-1])
-		return {"events": [], "notability": 0}
-	_expectations.note_event(_log.get_event(event_id))
-	_memory.encode_event(_log.get_event(event_id))
-	return {"events": [event_id], "notability": int(fields["notability"])}
-
-
-## No rule engine yet, so the pass is quiescent in one iteration. The cap and
-## the diagnostic are live and unit-tested with synthetic settlers.
+## No rule engine yet, so the pass is quiescent in one iteration; the cap and the
+## diagnostic are live and unit-tested with synthetic settlers.
 func _settle_now(t: int) -> void:
 	if _settlers.is_empty():
 		return

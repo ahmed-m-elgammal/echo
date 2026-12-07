@@ -1,0 +1,135 @@
+class_name BeliefRouter
+extends RefCounted
+## EchoSim's handle on belief: the store, the authored seeds, the cue a held belief
+## hands to memory, and the decay pass that commits `belief.updated`.
+##
+## Decay is a scheduled consequence rather than a read-time adjustment, because
+## docs/03 section 2 says a belief that fades is an event: the investigation screen
+## has to show when someone became unsure, not only what they ended up thinking.
+##
+## The cue bridge is the belief-to-memory crossing (docs/algorithms 5.1). A fact a
+## resident holds firmly names what it is about, and that is the context their memory
+## is retrieved with, so a resident who never learned that the tray mattered has no
+## cue that reaches the morning he carried it.
+
+const TAG_OBJECT := "object:"
+const TAG_PERSON := "person:"
+
+var _store: BeliefStore
+var _t: Dictionary
+var _facts: Dictionary
+var _names: Dictionary
+var _texts: Dictionary
+var _notability := 0
+
+
+func _init(db: ContentDb, names: Dictionary) -> void:
+	_t = db.tuning_block("belief")
+	_notability = db.tuning_int("notability_belief_updated")
+	_names = names
+	_texts = db.event_texts()
+	_facts = {}
+	var canonical := {}
+	for row in db.records("fact"):
+		var fact_id := String(row["id"])
+		canonical[fact_id] = row["value"]
+		_facts[fact_id] = {"claim": String(row["claim"]), "about": String(row["about"])}
+	_store = BeliefStore.new(_t, canonical)
+	for row in db.episode().get("initial_beliefs", []):
+		_store.seed(row)
+
+
+func store() -> BeliefStore:
+	return _store
+
+
+func q_belief(resident: String, fact_id: String) -> Dictionary:
+	return _store.row(resident, fact_id)
+
+
+func q_beliefs(resident: String) -> Array:
+	return _store.rows(resident)
+
+
+func to_rows() -> Array:
+	return _store.to_rows()
+
+
+func restore(rows: Array, resident_ids: Array) -> void:
+	_store.from_rows(rows, resident_ids)
+
+
+## The soft slots a resident's own beliefs supply, limited to what is in front of
+## them: `about` is the objects and people their decision context names, and only a
+## fact they hold at or above the cue line turns one of those into a tag. An
+## episode-scoped fact yields no tag, and a cue built from everything they know
+## would cost every memory a mismatch penalty for each thing it is not about.
+func cue_tags(resident: String, about: Array = []) -> Array:
+	var out: Array = []
+	for fact_id in _store.held_facts(resident, _int("cue_confidence_milli")):
+		var subject := String(_facts.get(fact_id, {}).get("about", ""))
+		if not about.is_empty() and not about.has(subject):
+			continue
+		var tag := _tag_for(subject)
+		if tag != "" and not out.has(tag):
+			out.append(tag)
+	return out
+
+
+func _tag_for(about: String) -> String:
+	if about.begins_with("obj_"):
+		return TAG_OBJECT + about
+	if _names.has(about):
+		return TAG_PERSON + about
+	return ""
+
+
+## One ageing step, returning the records the caller commits. A belief that moved
+## less than the event threshold is state that changed quietly: it is in the digest
+## and not in the log, which is what keeps a fourteen-hour day from emitting a line
+## per cell per pass.
+func decay_pass(t: int) -> Array:
+	var out: Array = []
+	for delta in _store.decay_step(_int("decay_shift_milli"), _int("event_threshold_milli")):
+		out.append(_event_fields(delta, t))
+	return out
+
+
+## The next pass, or nothing when the day ends first. The queue is state, so a save
+## taken between two passes restores the same cadence rather than re-deriving it.
+func arm(clock: Clock, end_t: int) -> void:
+	var interval := _int("decay_interval")
+	if interval <= 0:
+		return
+	var at := clock.now() + interval
+	if at > end_t:
+		return
+	clock.schedule(at, Clock.Phase.CONSEQUENCE, Clock.Band.MAINTENANCE, {"kind": "belief_decay"})
+
+
+func _event_fields(delta: Dictionary, t: int) -> Dictionary:
+	var fact_id := String(delta["fact"])
+	var who := String(delta["resident"])
+	var claim := String(_facts.get(fact_id, {}).get("claim", fact_id))
+	var text := String(_texts.get("belief.updated:changed", ""))
+	text = text.replace("{who}", String(_names.get(who, who)))
+	text = text.replace("{claim}", claim)
+	var direct: Array = []
+	var origin := String(delta["origin"])
+	if EventRecord.is_event_id(origin):
+		direct.append({"event": origin, "kind": "trigger"})
+	return {
+		"t": t, "type": "belief.updated", "actor": who, "target": fact_id,
+		"cause": {"direct": direct}, "effects": [], "notability": _notability, "text": text,
+		"mechanism": "belief_decay@v1",
+		"inputs": {
+			"confidence_before": {"value": int(delta["before"]), "from_event": null},
+			"confidence_after": {"value": int(delta["after"]), "from_event": null},
+			"drift_since_last_line": {"value": int(delta["drift_milli"]), "from_event": null},
+		},
+		"provenance": "inferred", "visibility": "private",
+	}
+
+
+func _int(key: String) -> int:
+	return int(_t.get(key, 0))
