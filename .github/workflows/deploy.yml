@@ -53,10 +53,27 @@ concurrency:
   # question here. Three CI runner readings on nearly the same code on 2026-12-07: 352.54 at
   # 20:33Z, 225.16 at 20:36Z and 347.20 at 20:48Z, a swing of 56 percent between samples of
   # the same workload. The development sandbox recorded 230.24 and 232.88 in the same window,
-  # within about one percent of itself. So the runner is noisy rather than slow, and one
-  # sample compared against a fixed ceiling is measuring variance and calling it performance:
-  # the four thousandths by which the worst tick missed 0.58 is that variance, not a
-  # regression, and the same commit can pass or fail depending on which minute it ran.
+  # within about one percent of itself then, though not later that night; see below. So the
+  # runner is noisy rather than slow, and one sample compared against a fixed ceiling is
+  # measuring variance and calling it performance: the four thousandths by which the worst
+  # tick missed 0.58 is that variance, not a regression, and the same commit can pass or fail
+  # depending on which minute it ran.
+  #
+  # The sandbox is not the quiet box that sentence assumes. On one commit and one day digest
+  # (19f9346e, 50400 of 50400 ticks, 17 events, closed=false), it read 265.89 and 259.23 at
+  # 20:52Z and then 373.71, 370.26, 371.33 and 373.37 at 23:21-23:22Z, the last two taken as
+  # controls after the box restarted and sat idle, so they are not a passing spike. The whole
+  # day went from 13.1 ms of wall time to 18.7 ms, the same forty percent as the per-tick
+  # figure, so the box was slower rather than one metric. It reports one CPU, which is exactly
+  # where a co-tenant or a cold cache costs forty percent and nothing inside the process can
+  # see it. Same commit, same digest, same box, forty percent apart inside half an hour: a
+  # gate that reads the machine as if it were reading the code cannot tell anyone which one
+  # it found.
+  #
+  # That is also why the fix is best of N with the spread printed rather than a tighter
+  # ceiling. A tighter ceiling on a box that swings forty percent in half an hour fails at
+  # random, and a check that fails at random teaches everyone to re-run until it passes, which
+  # is worse than no check at all.
   #
   # The shape that fixes it is daylight work: best of N runs compared against the ceiling with
   # the spread printed beside it, or a ratio against a rolling baseline taken on the same
