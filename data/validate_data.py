@@ -334,9 +334,35 @@ else:
 REL_AXES = {"trust_milli", "affection_milli", "resentment_milli", "respect_milli"}
 ref_errors = []
 
+refs_read = [0]
+effects_read = [0]
+
 def ref(where, field, value, known, what):
+    refs_read[0] += 1
     if value not in known:
         ref_errors.append(f"{where}: {field} '{value}' names no {what}")
+
+def _count_where(text, where):
+    # count(<var> in cast where P) >= n: P is a guard, and the names in it have to resolve like
+    # any other. Scanned by paren depth rather than a regex, because P may itself call a term
+    # that takes brackets (need(r, esteem), has_trait(r, proud)), and a lazy pattern stops at
+    # the first ')' and checks a truncated guard as if it were the whole thing.
+    at = text.find("count(")
+    while at >= 0:
+        depth, i = 0, at + len("count")
+        while i < len(text):
+            if text[i] == "(":
+                depth += 1
+            elif text[i] == ")":
+                depth -= 1
+                if depth == 0:
+                    break
+            i += 1
+        inner = text[at + len("count("):i]
+        cut = inner.find(" where ")
+        if cut >= 0:
+            check_guard(inner[cut + len(" where "):], where + " (count where)")
+        at = text.find("count(", i)
 
 def check_guard(text, where):
     for m in re.finditer(r"(\w+)\.space == (\w+)\.space", text):
@@ -364,6 +390,7 @@ def check_guard(text, where):
         ref(where, "object", m.group(1), objects, "object")
         if m.group(2) not in objects and m.group(2) not in spaces:
             ref_errors.append(f"{where}: object_in container '{m.group(2)}' names no object and no space")
+    _count_where(text, where)
     for m in re.finditer(r"(\w+) in (\w+)", text):
         if m.group(1) in objects:
             ref(where, "object", m.group(1), objects, "object")
@@ -386,6 +413,7 @@ def check_guard(text, where):
         ref(where, "object", m.group(2), objects, "object")
 
 def check_effect(eff, where):
+    effects_read[0] += 1
     e = eff.strip()
     m = re.match(r"move (\w+) to (\S+?)(?: \{container: (\w+)\})?$", e)
     if m:
@@ -396,36 +424,39 @@ def check_effect(eff, where):
         else:
             ref(where, "move space", dest, spaces, "space")
         if m.group(3): ref(where, "move container", m.group(3), objects, "object")
-        return
+        return True
     m = re.match(r"belief\.(?:gain|revise) (\w+) (\w+)", e)
     if m:
         ref(where, "belief resident", m.group(1), residents, "resident")
         ref(where, "belief fact", m.group(2), facts, "fact")
-        return
+        return True
     m = re.match(r"need\.delta (\w+) (\w+)", e)
     if m:
         ref(where, "need.delta resident", m.group(1), residents, "resident")
         ref(where, "need.delta need", m.group(2), needs, "need")
-        return
+        return True
     m = re.match(r"rel\.delta (\w+) (\w+) (\w+)", e)
     if m:
         ref(where, "rel.delta from", m.group(1), residents, "resident")
         ref(where, "rel.delta to", m.group(2), residents, "resident")
         ref(where, "rel.delta axis", m.group(3), REL_AXES, "column in relationships.json")
-        return
+        return True
     m = re.match(r"memory\.(?:encode|retrieve) (\w+)", e)
     if m:
         ref(where, "memory resident", m.group(1), residents, "resident")
-        return
+        return True
     m = re.match(r"schedule\.nudge (\w+)", e)
     if m:
         ref(where, "schedule.nudge resident", m.group(1), residents, "resident")
-        return
+        return True
     m = re.match(r"queue \d+ (\w+)", e)
     if m:
         ref(where, "queued rule", m.group(1), rules, "rule")
-        return
-    m = re.match(r"emit \w+ \{(.*)\}$", e)
+        return True
+    # The event type is dotted (object.moved, conversation.held), so this is [\w.]+ and not \w+:
+    # with \w+ the branch below matched no emit in the file and every emit's names went unread
+    # while the summary line still said every name resolved.
+    m = re.match(r"emit [\w.]+ \{(.*)\}$", e)
     if m:
         for key, val in re.findall(r"(\w+): ([\w.]+)", m.group(1)):
             if key in ("obj", "object"):
@@ -436,24 +467,32 @@ def check_effect(eff, where):
                 ref_errors.append(f"{where}: emit target '{val}' names no resident and no object")
             elif key == "to" and val not in spaces and val not in residents and val not in objects:
                 ref_errors.append(f"{where}: emit to '{val}' names no space, resident or object")
-        return
+        return True
     m = re.match(r"state\.episode\.[\w.]+ = (.*)$", e)
     if m:
         rest = m.group(1)
         at = rest.find(" if ")
-        if at > 0 and rest.rfind(" else ") > at:
-            check_guard(rest[at + 4:rest.rfind(" else ")], where + " (state.if guard)")
-        return
+        if at > 0:
+            # The guard is the same term whether or not the line carries an else, and reading it
+            # only in the two-branch form left the one-branch form's names unchecked.
+            guard = rest[at + 4:]
+            if guard.rfind(" else ") >= 0:
+                guard = guard[:guard.rfind(" else ")]
+            check_guard(guard, where + " (state.if guard)")
+        return True
+    return False
 
 for _r in rule_recs:
     _where = "rule " + _r["id"]
     check_guard(_r["when"], _where)
     for _eff in _r["then"]:
-        check_effect(_eff, _where)
+        if not check_effect(_eff, _where):
+            ref_errors.append(f"{_where}: '{_eff}' is an effect no form here reads, so the names in it were not checked")
 if ref_errors:
     for _e in ref_errors: err(_e)
 else:
-    notes.append(f"ok  referents: every name in {len(rule_recs)} rules resolves to a row or a vocabulary")
+    notes.append(f"ok  referents: {refs_read[0]} names in {len(rule_recs)} rules resolve to a row or a "
+                 f"vocabulary, across {effects_read[0]} effects")
 
 # A belief.gain that names a resident who is authored to hold that fact at least as strongly is a
 # silent downgrade: nothing states whether gain sets or raises, and under the set reading it writes
