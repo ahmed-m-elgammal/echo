@@ -471,6 +471,14 @@ iterations, and forces quiescence with a logged diagnostic if it hits the cap.
 `advance_to(t_max)` loops. `advance_to_next_notable(min_notability)` runs until an event
 whose notability clears the threshold or an episode beat.
 
+**Do not skip ticks for speed.** The whole episode is 50,400 ticks and costs about 2.7 ms at the
+measured 52.84 us per thousand, so a fast-forward that stepped over the ticks the rules live on
+would buy a rounding error and lose the day. Rules are evaluated per tick inside the loop, and the
+settle pass runs on every second the clock processes, so a rule sees sixty opportunities where an
+older design gave it one; the determinism suite in docs/04 is what proves sixty small advances end
+at the same digest as one large one. `advance_to_next_notable` is for a viewer that wants to jump
+between beats, never for running the day.
+
 **Where a simpler approach beats it.** Nothing beats it here. The clock is the one
 place where the named algorithm is load-bearing and must not be simplified: a
 fixed-step update loop would make the world unrewindable, make counterfactuals
