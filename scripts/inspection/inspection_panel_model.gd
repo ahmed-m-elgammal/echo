@@ -86,13 +86,16 @@ func _needs(world: WorldState, resident_id: String) -> Dictionary:
 	var rows: Array = []
 	for kind in kinds:
 		var need: Dictionary = needs[kind]
+		var moved := int(need.get("last_update_t", 0))
 		rows.append(_row(String(kind), "%d / %d" % [int(need.get("value", 0)), NEED_FULL],
-			"last moved at t=%d" % int(need.get("last_update_t", 0))))
+			"unchanged since the day began" if moved == 0 else "last moved at t=%d" % moved))
 	return _section("needs", "truth", "What they need", rows, "the world records no needs for this resident")
 
 
 func _beliefs(sim: EchoSim, resident_id: String) -> Dictionary:
 	var rows: Array = []
+	var at_load := 0
+	var learned := 0
 	for belief in sim.q_beliefs(resident_id):
 		var note := "confidence %d%%" % int(round(float(belief.get("confidence_milli", 0)) / 10.0))
 		var source := String(belief.get("source", ""))
@@ -100,9 +103,21 @@ func _beliefs(sim: EchoSim, resident_id: String) -> Dictionary:
 			note += " · from %s" % source
 		if bool(belief.get("distorted", false)):
 			note += " · the simulation marks this one distorted: it is not what happened"
-		rows.append(_row(String(belief.get("fact", "")), _value_word(belief.get("value", null)), note))
+		# A belief the cast was given at load and a belief a resident came to during the
+		# day are different things to a player, so they are tagged rather than only
+		# described: the second kind is what the day is for.
+		var from_load := source == "authored"
+		if from_load:
+			at_load += 1
+		else:
+			learned += 1
+		var row := _row(String(belief.get("fact", "")), _value_word(belief.get("value", null)), note)
+		row["tag"] = "held at load" if from_load else "learned"
+		rows.append(row)
 	rows.sort_custom(func(a, b): return String(a["label"]) < String(b["label"]))
-	return _section("beliefs", "belief", "What they believe", rows, "holds no beliefs yet")
+	var section := _section("beliefs", "belief", "What they believe", rows, "holds no beliefs yet")
+	section["subtitle"] = "%d held at load, %d learned since the day began" % [at_load, learned]
+	return section
 
 
 func _events(sim: EchoSim, resident_id: String) -> Dictionary:
@@ -133,11 +148,11 @@ func _gaps() -> Array:
 ## `id` is what the section is, `kind` is which side of the wall it belongs to: the
 ## renderer styles by kind, a reader and a test find it by id.
 func _section(id: String, kind: String, title: String, rows: Array, empty_note: String) -> Dictionary:
-	return {"id": id, "kind": kind, "title": title, "rows": rows, "empty_note": empty_note}
+	return {"id": id, "kind": kind, "title": title, "subtitle": "", "rows": rows, "empty_note": empty_note}
 
 
 func _row(label: String, value: String, note: String) -> Dictionary:
-	return {"label": label, "value": value, "note": note}
+	return {"label": label, "value": value, "note": note, "tag": ""}
 
 
 func _value_word(value: Variant) -> String:

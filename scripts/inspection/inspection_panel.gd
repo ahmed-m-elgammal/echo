@@ -29,6 +29,8 @@ const BELIEF_BG := Color(0.21, 0.16, 0.07)
 const TRUTH := Color(0.80, 0.83, 0.87)
 const BELIEF := Color(0.98, 0.76, 0.35)
 const DIM := Color(0.52, 0.55, 0.60)
+const LEARNED := Color(1.00, 0.87, 0.48)
+const AT_LOAD := Color(0.66, 0.57, 0.38)
 const HEAD := Color(0.92, 0.94, 0.97)
 
 var _sim: EchoSim
@@ -37,6 +39,8 @@ var _current := ""
 var _body: VBoxContainer
 var _tabs: HFlowContainer
 var _status: Label
+var _scroll: ScrollContainer
+var _belief_anchor: Control
 
 
 func _ready() -> void:
@@ -94,29 +98,29 @@ func _build_frame() -> void:
 	var column := VBoxContainer.new()
 	column.add_theme_constant_override("separation", 8)
 	margin.add_child(column)
-	column.add_child(_label("Inspection", HEAD, 24))
-	_status = _label("", DIM, 12)
+	column.add_child(_label("Inspection", HEAD, 28))
+	_status = _label("", DIM, 14)
 	column.add_child(_status)
-	column.add_child(_label("Grey is what the world records. Amber is what the resident believes. They are not the same kind of fact, and the panel never shows one as the other.", DIM, 12))
+	column.add_child(_label("Grey is what the world records. Amber is what the resident believes. They are not the same kind of fact, and the panel never shows one as the other.", DIM, 14))
 	_tabs = HFlowContainer.new()
 	_tabs.add_theme_constant_override("h_separation", 6)
 	_tabs.add_theme_constant_override("v_separation", 6)
 	column.add_child(_tabs)
-	var scroll := ScrollContainer.new()
-	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	column.add_child(scroll)
+	_scroll = ScrollContainer.new()
+	_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	column.add_child(_scroll)
 	_body = VBoxContainer.new()
 	_body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_body.add_theme_constant_override("separation", 10)
-	scroll.add_child(_body)
+	_scroll.add_child(_body)
 
 
 func _build_tabs(ids: Array) -> void:
 	for resident_id in ids:
 		var button := Button.new()
 		button.text = String(resident_id)
-		button.add_theme_font_size_override("font_size", 12)
+		button.add_theme_font_size_override("font_size", 15)
 		button.pressed.connect(_select.bind(String(resident_id)))
 		_tabs.add_child(button)
 
@@ -140,7 +144,10 @@ func _render() -> void:
 		_show_problem(String(view.get("reason", "no state")))
 		return
 	for section in view["sections"]:
-		_body.add_child(_section_panel(section))
+		var panel := _section_panel(section)
+		_body.add_child(panel)
+		if String(section["id"]) == "beliefs":
+			_belief_anchor = panel
 	var gaps: VBoxContainer = _gap_block(view["gaps"])
 	_body.add_child(gaps)
 
@@ -166,10 +173,13 @@ func _section_panel(section: Dictionary) -> Control:
 	box.add_theme_constant_override("separation", 4)
 	panel.add_child(box)
 	var title := String(section["title"])
-	box.add_child(_label(("%s believes" % _current) if is_belief else title, colour, 15))
+	box.add_child(_label(("%s believes" % _current) if is_belief else title, colour, 19))
+	var subtitle := String(section.get("subtitle", ""))
+	if subtitle != "":
+		box.add_child(_label(subtitle, DIM, 13))
 	var rows: Array = section["rows"]
 	if rows.is_empty():
-		box.add_child(_label(String(section["empty_note"]), DIM, 12))
+		box.add_child(_label(String(section["empty_note"]), DIM, 14))
 		return panel
 	for row in rows:
 		box.add_child(_row_box(row, colour))
@@ -182,12 +192,27 @@ func _section_panel(section: Dictionary) -> Control:
 func _row_box(row: Dictionary, colour: Color) -> Control:
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override("separation", 0)
-	var label := _label(String(row["label"]), DIM, 12)
+	var label := _label(String(row["label"]), DIM, 15)
 	# Off, not word-smart: an id is one token, and a wrapped id shows its tail while
 	# its head goes missing, which is how "f_abdo_eyes" reads as "abdo_eyes".
 	label.autowrap_mode = TextServer.AUTOWRAP_OFF
 	box.add_child(label)
-	box.add_child(_label(String(row["value"]), colour, 14))
+	# The tag is a second, visible axis: a belief the cast was given at load and one the
+	# day taught them are different, so they are marked in the value line, not only in
+	# a note a reader has to parse.
+	var value_row := HBoxContainer.new()
+	value_row.add_theme_constant_override("separation", 8)
+	var tag := String(row.get("tag", ""))
+	if tag != "":
+		var chip := _label(tag.to_upper(), LEARNED if tag == "learned" else AT_LOAD, 12)
+		# Off: a chip is one short line, and an autowrapping one in a tight row sets
+		# itself one character per line.
+		chip.autowrap_mode = TextServer.AUTOWRAP_OFF
+		value_row.add_child(chip)
+	var value := _label(String(row["value"]), colour, 17)
+	value.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	value_row.add_child(value)
+	box.add_child(value_row)
 	var note := String(row["note"])
 	if note != "":
 		box.add_child(_label(note, DIM, 11))
@@ -197,16 +222,16 @@ func _row_box(row: Dictionary, colour: Color) -> Control:
 func _gap_block(gaps: Array) -> VBoxContainer:
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override("separation", 2)
-	box.add_child(_label("What this panel cannot show, and why", DIM, 13))
+	box.add_child(_label("What this panel cannot show, and why", DIM, 15))
 	for gap in gaps:
-		box.add_child(_label("· %s: %s" % [String(gap["what"]), String(gap["why"])], DIM, 11))
+		box.add_child(_label("· %s: %s" % [String(gap["what"]), String(gap["why"])], DIM, 13))
 	return box
 
 
 func _show_problem(reason: String) -> void:
 	for child in _body.get_children():
 		child.queue_free()
-	_body.add_child(_label(reason, BELIEF, 13))
+	_body.add_child(_label(reason, BELIEF, 16))
 
 
 func _label(text: String, colour: Color, size: int) -> Label:
@@ -218,15 +243,32 @@ func _label(text: String, colour: Color, size: int) -> Label:
 	return label
 
 
+## Two frames: the first settles layout, the second draws it. A second shot scrolls to
+## the belief section, because the split between the world's record and the resident's
+## beliefs is the thing worth looking at and it does not fit above the fold at a size a
+## person can read.
 func _take_shot() -> void:
 	await get_tree().process_frame
 	await get_tree().process_frame
-	var path := OS.get_user_data_dir().path_join("inspection_panel.png")
+	if not _save_shot("inspection_panel.png"):
+		return
+	if _belief_anchor != null and _scroll != null:
+		# ensure_control_visible, not a hand-computed offset: the offset is not laid out
+		# yet at the moment the first frame is drawn.
+		_scroll.ensure_control_visible(_belief_anchor)
+		for i in 3:
+			await get_tree().process_frame
+		_save_shot("inspection_panel_beliefs.png")
+	get_tree().quit(0)
+
+
+func _save_shot(name: String) -> bool:
 	var image := get_viewport().get_texture().get_image()
 	if image == null:
 		printerr("no viewport image: this build cannot render a screenshot")
 		get_tree().quit(1)
-		return
+		return false
+	var path := OS.get_user_data_dir().path_join(name)
 	image.save_png(path)
 	print("shot: %s" % path)
-	get_tree().quit(0)
+	return true
