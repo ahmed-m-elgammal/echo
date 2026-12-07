@@ -8,9 +8,20 @@ var checks := 0
 var failures := 0
 var skips := 0
 var failures_list: Array = []
+var skips_list: Array = []
+var suites := 0
+var _suite := ""
+
+
+## The shortest skip reason that names what the skip is waiting for. A reason
+## like "M2-21" tells a reader nothing about what is missing, so it is a failure
+## rather than a skip: ten unreadable skips are ten silent holes.
+const MIN_SKIP_REASON := 12
 
 
 func suite(name: String) -> void:
+	suites += 1
+	_suite = name
 	print("-- %s" % name)
 
 
@@ -35,10 +46,32 @@ func equal(actual: Variant, wanted: Variant, label: String) -> void:
 
 
 ## Not built yet. Never used to paper over a failure: the reason names the task
-## that will make it runnable.
+## that will make it runnable, in enough words that a reader knows what is
+## missing without opening tasks.md.
 func skip(label: String, reason: String) -> void:
+	if reason.strip_edges().length() < MIN_SKIP_REASON:
+		checks += 1
+		failures += 1
+		var bad := "%s: skip reason \"%s\" does not say what it is waiting for" % [label, reason]
+		failures_list.append(bad)
+		printerr("   FAIL %s" % bad)
+		return
 	skips += 1
+	skips_list.append({"suite": _suite, "label": label, "reason": reason})
 	print("   SKIP %s (%s)" % [label, reason])
+
+
+## Printed at the end of the run, so a skip is never just a line that scrolled
+## past in the middle of two hundred checks.
+func skip_report() -> void:
+	if skips_list.is_empty():
+		print("")
+		print("-- skips: none")
+		return
+	print("")
+	print("-- skips: %d, each naming what it waits for" % skips_list.size())
+	for row in skips_list:
+		print("   %s | %s | waiting for: %s" % [row["suite"], row["label"], row["reason"]])
 
 
 func _same(a: Variant, b: Variant) -> bool:

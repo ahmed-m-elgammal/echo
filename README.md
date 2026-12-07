@@ -45,6 +45,24 @@ Prints one line per check and exits 0 on pass, 1 on failure. It covers
 determinism for a fixed seed, the save round trip, and the save-version guard.
 This runs in CI before the export, so a broken simulation blocks the deploy.
 
+## The gates CI enforces
+
+Every push runs these, in this order, and any one of them fails the build:
+
+- `python3 tests/schema_contract_check.py` and `python3 data/validate_data.py`,
+  `python3 data/validate_network.py`: the data and the interface contract.
+- `./tools/check_code_rules.sh`: the module and style rules from `AGENTS.md`.
+- `godot --headless --path . --script res://tests/run_tests.gd`: the suite. It
+  prints the count of checks passed, the count skipped, and every skip by name
+  with what it is waiting for, so a green run never hides work that is not built.
+  A skip whose reason does not say what it waits for counts as a failure.
+- `godot --headless --path . --script res://tests/perf/run_bench.gd`: the
+  performance budget. It measures encode cost, retrieval cost and the authored
+  timeline, compares each against `tests/perf/budgets.json`, and fails when one is
+  exceeded. Each metric also has a work guard: a measurement that did no work is a
+  failure, because a check that cannot fail is not a check. The budgets are data,
+  so tightening one is an edit to that file, not to code.
+
 ## Export and deploy
 
 CI (`.github/workflows/deploy.yml`, workflow name **Deploy web build to GitHub

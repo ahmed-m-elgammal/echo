@@ -54,6 +54,9 @@ jobs:
       - name: Check the code rules
         run: ./tools/check_code_rules.sh
 
+      - name: Check the performance budget
+        run: godot --headless --path . --script res://tests/perf/run_bench.gd
+
       - name: Export the web build
         run: |
           set -euo pipefail

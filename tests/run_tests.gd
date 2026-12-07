@@ -36,13 +36,26 @@ func _initialize() -> void:
 			harness.expect(false, "%s failed to compile, so none of its checks ran" % path.get_file())
 			continue
 		var suite: RefCounted = script.new()
+		var before_checks: int = harness.checks
+		var before_skips: int = harness.skips
 		suite.run(harness)
-		print("   (%s took %d ms)" % [path.get_file(), Time.get_ticks_msec() - started])
+		print("   (%s: %d checks, %d skipped, %d ms)" % [
+			path.get_file(),
+			harness.checks - before_checks,
+			harness.skips - before_skips,
+			Time.get_ticks_msec() - started,
+		])
+	harness.skip_report()
+	print("")
 	if harness.failures == 0:
-		print("PASS: %d checks, %d skipped" % [harness.checks, harness.skips])
+		print("PASS: %d checks passed, %d skipped, %d checks total, in %d suite files and %d named sections" % [
+			harness.checks, harness.skips, harness.checks + harness.skips, SUITES.size(), harness.suites,
+		])
 		quit(0)
 	else:
-		printerr("FAIL: %d of %d checks failed, %d skipped" % [harness.failures, harness.checks, harness.skips])
+		printerr("FAIL: %d of %d checks failed, %d skipped, in %d suite files and %d named sections" % [
+			harness.failures, harness.checks, harness.skips, SUITES.size(), harness.suites,
+		])
 		for label in harness.failures_list:
 			printerr("  - %s" % label)
 		quit(1)
