@@ -13,6 +13,9 @@ func _init() -> void:
 	var events_total := 0
 	var fired_by_rule := {}
 	var refused_by_op := {}
+	var refused_by_rule := {}
+	var ticks_total := 0
+	var short_days := 0
 	var refused_total := 0
 	var problems := {}
 	for i in SEEDS:
@@ -21,6 +24,9 @@ func _init() -> void:
 		var cfg := {"content": files, "schema": String(files["schema/echo.schema.json"])}
 		var sim = load("res://sim/echo_sim.gd").create(EPISODE, seed_value, cfg)
 		var result: Dictionary = sim.advance_to(86400)
+		ticks_total += int((sim._rule_day.report() as Dictionary)["steps"])
+		if int(sim._clock.next_due()) != -1 or int(sim._clock.now()) != int(sim.q_episode()["clock_end_t"]):
+			short_days += 1
 		events_total += (result["events"] as Array).size()
 		var report: Dictionary = sim._rule_day.report()
 		fired_total += (report["fired"] as Array).size()
@@ -29,6 +35,8 @@ func _init() -> void:
 		for entry in report["refused"]:
 			var op := String((entry as Dictionary)["op"])
 			refused_by_op[op] = int(refused_by_op.get(op, 0)) + 1
+			var pair := "%s -> %s" % [String((entry as Dictionary)["rule"]), op]
+			refused_by_rule[pair] = int(refused_by_rule.get(pair, 0)) + 1
 			refused_total += 1
 		for line in sim._rule_day.problems():
 			problems[String(line)] = true
@@ -36,7 +44,13 @@ func _init() -> void:
 	print("events committed: %d (%.1f per day)" % [events_total, float(events_total) / float(SEEDS)])
 	print("rule fires: %d (%.1f per day), over %d distinct rules" % [fired_total, float(fired_total) / float(SEEDS), fired_by_rule.size()])
 	print("refusals: %d, by op: %s" % [refused_total, refused_by_op])
+	print("queue items processed: %d (%.1f per day); days that did not drain: %d" % [ticks_total, float(ticks_total) / float(SEEDS), short_days])
 	print("problems: %d %s" % [problems.size(), problems.keys()])
+	print("rules that fired: %d" % fired_by_rule.size())
+	var refusers: Array = refused_by_rule.keys()
+	refusers.sort()
+	for pair in refusers:
+		print("  %s refused %d/%d days" % [pair, int(refused_by_rule[pair]), SEEDS])
 	var top: Array = fired_by_rule.keys()
 	top.sort()
 	for rule_id in top:

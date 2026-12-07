@@ -18,6 +18,7 @@ var _belief: BeliefRouter
 var _log: CausalLog
 var _texts: Dictionary
 var _network: EventNetwork
+var _steps: int = 0
 var _fired: Array = []
 var _refused: Array = []
 
@@ -52,12 +53,17 @@ func step(t: int) -> Array:
 		"t": t, "world": _world, "state": _state, "belief": _belief, "moved": {},
 		"log": _log, "texts": _texts, "network": _network,
 	})
+	_steps += 1
 	_fired.append_array(out["fired"])
 	_refused.append_array(out["refused"])
 	return []
 
 
-## Every rule that fired and every rule that refused, with the op each refusal names. The census
-## reads this here rather than through the facade: it is a diagnostic, not a contract call.
+## Every rule that fired and every rule that refused, with the op each refusal names, and the
+## number of queue items the day processed. That last number is the one a census divides by: the
+## clock is event-driven, so it is the count of seconds with something to process, not the count of
+## seconds in the day, and the two are different by design (docs/03: a fixed-step loop would make
+## the world unrewindable). The census reads this here rather than through the facade: it is a
+## diagnostic, not a contract call.
 func report() -> Dictionary:
-	return {"fired": _fired.duplicate(), "refused": _refused.duplicate()}
+	return {"steps": _steps, "fired": _fired.duplicate(), "refused": _refused.duplicate()}

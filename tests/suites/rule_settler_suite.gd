@@ -145,6 +145,13 @@ func _the_day_runs_the_rules(h: TestHarness) -> void:
 		if String((entry as Dictionary)["op"]) == "":
 			unnamed.append(String((entry as Dictionary)["rule"]))
 	h.equal(unnamed, [], "every refusal names the op that refused")
+	# The census divides by this: the loop is event-driven, so the day is the queue's items and
+	# not the day's seconds. What must hold is that every item was processed and none was left.
+	h.expect(int(report["steps"]) > 0, "the day processed items (%d)" % int(report["steps"]))
+	h.expect(int(report["steps"]) < 50400, "and processed items, not every second of the day")
+	h.equal(int(sim._clock.next_due()), -1, "the queue drained")
+	h.equal(int(sim._clock.now()), int(sim.q_episode()["clock_end_t"]),
+		"and the day reached the horizon it declares")
 	var both: Array = []
 	for entry in report["refused"]:
 		if (report["fired"] as Array).has(String((entry as Dictionary)["rule"])):
