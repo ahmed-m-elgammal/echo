@@ -288,36 +288,48 @@ space or be moved into one.
 varies between seeds and is identical within one. That is the whole of controlled
 variation: a designer tuning how often Yusra cracks is changing one integer.
 
-### Known gap: relationships and needs are written and never read
+### Known gap: no rule reads a relationship, and no rule reads a trait
 
-No rule reads a relationship and no rule reads a need. Seven `rel.delta` effects and fifteen
-`need.delta` effects are written across the day and not one of them is read back by any guard,
-so trust, fear, resentment and drives all change and change nothing: the two dimensions the
-cast is supposed to be made of reach the summary as numbers and stop there. That is the same
-class of defect as a flag nothing reads, one level up, and it is larger, because it takes two
-whole dimensions of the cast out of the simulation and leaves the look of them in the result.
+Seven `rel.delta` effects move trust, affection and resentment across the day and not one guard
+reads any of it back, so how two residents feel about each other cannot change what either of
+them does. Traits reach the rules not at all: they are authored on the resident, they carry
+modifiers, and no guard asks about one. That is the same class of defect as a flag nothing
+reads, one level up, because it takes two dimensions of the cast out of the simulation and
+leaves the look of them in the result.
 
-They are one gap rather than two, because they are the same finding. Two entries would invite
-two fixes at two different times, and the second would have no baseline because the first
-moved it.
+Needs are the exception, and they were nearly lost with the other two. Four guards read a need
+and all four wrote it as `yusra.security < 400`. The parser compiles `who.attribute <op> n` to a
+trait test whatever the name is, and no resident has a trait called security, so the four rules
+carrying the spine, the lie, the confrontation, the confidence broken and the confession, would
+have been dead in a way every scan of the file passed. They read `need(yusra, security) < 400`
+now, `validate_guards.py` refuses the attribute form, and the check that let them through was
+the same mistake one level down: it looked the name up in the needs vocabulary instead of
+asking what the parser makes of the term. A vocabulary is checked by parsing it, not by
+searching the text for it.
 
-It is not that nothing in the design reads them. The planner scores goals on need pressure and
-on relationship scalars toward everyone present (docs/03, algorithm 3), so once it is built
-they can move a resident between beats. What they cannot do is change the story: every outcome
-flag is decided by the 26 rules, and no rule reads either one.
+Relationships and traits are one gap rather than two, because they are the same finding. Two
+entries would invite two fixes at two different times, and the second would have no baseline
+because the first moved it.
 
-The fix is not to scatter relationship and need terms into guards now. A term added today
-would move the outcome families before the engine has measured them, and a sweep taken across
-both changes at once could not say which one moved the rate. The shape of it is to gate the
-three places where feeling should decide whether someone does the thing: Nabil confronts Sami
-on his trust in him rather than on his belief alone, Yusra confesses on what she thinks Mariam
-thinks of her, and Rasha goes back for the envelope on her own nerve. Then a day with high
-trust between two of them plays differently from a day with none. That is a content change to
-make with a measured baseline in hand, as the first piece after the intervention set. The
-episode carries the same gap as `_known_gaps`, so the data says it as well as the document.
+It is not that nothing in the design reads them. The planner scores goals on need pressure, on
+relationship scalars toward everyone present and on trait modifiers (docs/03, algorithm 3), so
+once it is built all three can move a resident between beats. What none of them can do is change
+the story: every outcome flag is decided by the 26 rules, and no rule reads a relationship or a
+trait.
 
-Nothing about it is blocked on code: the guard parser already reads `rel(a, b).field <op> n`
-and `need(r, name) <op> n`, so the change is data and a re-measurement, not a language.
+The fix is not to scatter those terms into guards now. A term added today would move the outcome
+families before the engine has measured them, and a sweep taken across both changes at once
+could not say which one moved the rate. The shape of it is to gate the three places where
+feeling should decide whether someone does the thing: Nabil confronts Sami on his trust in him
+rather than on his belief alone, Yusra confesses on what she thinks Mariam thinks of her, and
+Rasha goes back for the envelope on her own nerve. Then a day with high trust between two of
+them plays differently from a day with none. That is a content change to make with a measured
+baseline in hand, as the first piece after the intervention set. The episode carries the same
+gap as `_known_gaps`, so the data says it as well as the document.
+
+Nothing about it is blocked on code: the guard parser already reads `rel(a, b).field <op> n`,
+`need(r, name) <op> n` and trait tests, so the change is data and a re-measurement, not a
+language.
 
 ## resident
 

@@ -146,9 +146,14 @@ for rule in payload:
                                   % (rule["id"], who, attr, attr, who))
             continue
         if attr in needs:
-            if attr not in (residents[who].get("needs") or {}):
-                vocabulary.append("%s: guard reads %s.%s, and %s has no %s value"
-                                  % (rule["id"], who, attr, who, attr))
+            # The parser compiles `who.attr <op> n` to a trait test whatever the name is
+            # (guard_parser.gd, the dotted branch), so a need read in this form is a trait
+            # test on an attribute no resident has: dead in a way every scan passes. Four
+            # guards sat like that until this check was written.
+            vocabulary.append("%s: guard reads %s.%s, but a need is only ever the "
+                              "need(%s, %s) form; in attribute position the parser compiles it "
+                              "as a trait test on an attribute no resident has"
+                              % (rule["id"], who, attr, who, attr))
             continue
         vocabulary.append("%s: guard reads %s.%s, which is neither an attribute a guard may "
                           "read nor a trait or need in the vocabulary; a flag lives under "

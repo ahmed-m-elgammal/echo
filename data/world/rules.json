@@ -50,7 +50,7 @@
   {
    "id": "rule_yusra_lies_to_mariam",
    "summary": "yusra tells Mariam the post has not come",
-   "when": "yusra.space == mariam.space and yusra.believes f_letter_missing and yusra.security < 400",
+   "when": "yusra.space == mariam.space and yusra.believes f_letter_missing and need(yusra, security) < 400",
    "then": [
     "belief.gain mariam f_yusra_lied 700",
     "belief.gain yusra f_yusra_lied 1000",
@@ -119,7 +119,7 @@
   {
    "id": "rule_nabil_confronts_sami",
    "summary": "nabil asks sami what he was doing in the hall",
-   "when": "nabil.believes f_rasha_saw and nabil.security < 350 and nabil.space == sami.space",
+   "when": "nabil.believes f_rasha_saw and need(nabil, security) < 350 and nabil.space == sami.space",
    "then": [
     "emit conversation.asked {topic: the_hall}",
     "rel.delta nabil sami trust -150",
@@ -204,7 +204,7 @@
   {
    "id": "rule_hoda_breaks_confidence",
    "summary": "hoda tells the room what she knows about abdo's sight",
-   "when": "hoda.believes f_abdo_eyes and state.episode.abdo_under_blame == true and hoda.esteem > 200",
+   "when": "hoda.believes f_abdo_eyes and state.episode.abdo_under_blame == true and need(hoda, esteem) > 200",
    "then": [
     "belief.gain room f_abdo_eyes 850",
     "rel.delta abdo hoda trust -300",
@@ -351,7 +351,7 @@
   {
    "id": "rule_yusra_confesses",
    "summary": "yusra tells mariam she lied about the post",
-   "when": "mariam.believes f_letter_content and yusra.space == mariam.space and yusra.security < 300 and not state.episode.yusra_confessed",
+   "when": "mariam.believes f_letter_content and yusra.space == mariam.space and need(yusra, security) < 300 and not state.episode.yusra_confessed",
    "then": [
     "state.episode.yusra_confessed = true",
     "belief.gain mariam f_yusra_lied 1000",
