@@ -22,6 +22,15 @@ concurrency:
   # starting. This workflow only runs on push to main and on demand, so there is no
   # branch whose newer run should ever supersede an older one, and the literal false says
   # that without an expression to get wrong.
+  #
+  # On 2026-12-07 it was cancelled anyway, with the literal false in place: run 47913076988
+  # for 56fb302 started at 20:35:05Z and was cancelled at 20:35:15Z, two seconds after run
+  # 47913105494 for 516e4dd was created at 20:35:13Z. So either the group cancels a running
+  # run when a newer one arrives whatever this setting says, or something other than the
+  # group cancelled it. Unresolved, and written down rather than guessed at: whoever picks
+  # it up has both run ids, the group name and the timestamps. If the comment above is
+  # wrong it should be corrected; if the group really does cancel here, that matters more
+  # than the comment.
   group: pages-${{ github.ref }}
   cancel-in-progress: false
 
