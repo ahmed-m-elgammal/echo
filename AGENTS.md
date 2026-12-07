@@ -10,18 +10,20 @@ section 10.
 two authoritative docs disagree, stop and report the conflict; do not pick a side
 quietly.
 
-**Contracts versus implementation.** `docs/01`-`docs/04` are canonical as contracts for
-planning, review and data from the moment they are written; implementation does not start
-until Ali signs off on the art direction and the five algorithms, which is the gate he
-set.
+**The gate was passed on 7 December 2026.** Ali approved the art direction at 18:44 (flat
+geometry as the base, the paper shader as the target, painted pieces later) and the twelve
+interface decisions in `DECISIONS.md` at 18:45 with "all good". The contracts in
+`docs/01`-`docs/07` are therefore binding on implementation, and implementation is running.
+A later change to one of the twelve decisions goes through `docs/07-interface-divergences.md`
+first, then `DECISIONS.md`, then the code.
 
 **Current state (7 Dec 2026).** `main` holds the pipeline proof (project, the scene, the
 art test scene, headless tests, web export, Pages workflow), `tasks.md`, the three
 algorithm docs under `docs/algorithms/`, the simulation model (`docs/README.md`,
 `docs/01`-`docs/07`, `DECISIONS.md`, `docs/art-direction.md`) and the whole `data/` tree,
 merged as PR #1 at 90b1412. There is no gameplay code: `sim/` holds only the pipeline
-proof's `world_state.gd`. The sign-off gate below is still open, so the docs are
-contracts, not a green light.
+proof's `world_state.gd`. Implementation has started against these contracts (see
+the precedence block above).
 
 ---
 
@@ -373,9 +375,10 @@ not in a code comment.
 Unresolved as of 7 Dec 2026. Do not guess an answer in code: ask, or write the answer
 here first.
 
-1. **The GDD is not in the repo.** The most authoritative doc lives only in chat
-   attachments. Does it go to `docs/gdd.md`, and does the versioned copy replace the
-   attachment?
+1. **The GDD is not in the repo, and stays out by default.** This repo is public, so the
+   GDD is not committed unless Ali says he wants it published. Agents receive it as an
+   attachment instead. If it is ever committed, it goes to `docs/gdd.md` and that copy
+   replaces the attachment as the version of record.
 2. **Tuning constants are open by design.** `docs/README.md` names three model questions
    still open (does the planner search or only validate authored templates; does the
    posterior run for every fact or only the four that are the mystery; the value of every
