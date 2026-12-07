@@ -13,7 +13,7 @@ Three properties, all from docs/01 and docs/02:
     `state.episode.<path>` test needs a `then` op that sets it, because a flag no rule
     sets is a guard no rule can satisfy;
   * the episode's `pre_clock.state` is the other producer: it authors any dotted path into
-    world state before the first tick, which is what lets the seed read
+    world state before the first step, which is what lets the seed read
     `episode.weather.floor_wet`;
   * a `state.<group>...` test that neither a rule nor `pre_clock` produces has no producer
     at all, and the rule can never fire.
@@ -734,7 +734,7 @@ else:
             print("  %s: %s" % (label, "; ".join(constant_buckets[label])))
 print("presence: %d of %d guards name a space or a move nobody makes when the rule could fire"
       % (len(no_presence), len(payload)))
-print("reach: %d of %d rules have a tick at which every term it evaluates can be true at once"
+print("reach: %d of %d rules have a step at which every term it evaluates can be true at once"
       % (len(satisfiable), len(payload)))
 print("reach scope: time, belief, flag, space and transition terms are evaluated; every other "
       "term is assumed true, so this line does not vouch for a trait, a relationship, a held "
