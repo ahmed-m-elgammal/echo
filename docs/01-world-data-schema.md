@@ -398,6 +398,10 @@ because a schedule that stops at noon still looks finished: every block is plaus
 every reference resolves, and only the clock shows the missing afternoon. A resident who
 genuinely does nothing for part of the day gets a block that says so, not a gap.
 
+Crossing from one block to the next is derived by the scheduler, not authored, and it
+commits no event: docs/02, "A schedule boundary is not an event", says why and what a
+boundary is allowed to do.
+
 Sami's ladder block is the one that matters: a ten-minute errand at 09:30 with ten
 minutes of flex, and the only reason a nineteen-year-old is inside the hall yard when
 the letter is one metre away. Remove that block and the episode cannot happen. No

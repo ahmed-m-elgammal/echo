@@ -430,6 +430,9 @@ This is the sequence the world state manager runs, and the only place all five m
    in the scheduled band. This is a queue item and not a poll: the clock is event-stepped,
    so a director that only checks on ticks some other system caused will never notice the
    beats nobody else is around for, and the day ends when the queue runs dry.
+   The scheduler also queues each block boundary, in the maintenance band. A boundary
+   writes presence and commits nothing: it is derived from the authored day, so it has no
+   cause the network can carry (docs/02).
 
 The order is not arbitrary. Beliefs come before decisions, because a resident who
 learns something this minute should be able to act on it this minute. Memory comes

@@ -47,6 +47,26 @@ node because the authored event network in `data/episodes/the_missing_letter.eve
 forbids any path from an event to `relationship.changed` that skips it. That rule is
 checked in CI by `data/validate_network.py`.
 
+## A schedule boundary is not an event
+
+A resident's day is authored as blocks in `data/world/schedules.json`, and the boundary
+between two blocks is derived by the scheduler: computed from the authored times, never
+authored itself. The event network cannot hold it either, because its nodes are event
+*types* and not instances, and the type a boundary would use, `resident.moved`, has exactly
+one authored cause in this episode: `resident.decided`. A move logged at a boundary would be
+an explanation the episode cannot produce, and the investigation screen would offer a why
+with nothing behind it. `validate_network.py` holds that rule, `a_move_follows_a_decision`.
+
+So a boundary does three things and no more. It is a queued maintenance item at its
+`from_t`, so the clock reaches the horizon and presence is correct at the tick any event
+looks. It writes presence, `residents[].space`, which is state and therefore in the snapshot
+and in the digest. It commits no event and no memory: nobody remembers that someone changed
+rooms, and the log makes no causal claim the network cannot support.
+
+A designer who wants a boundary visible in the timeline authors a beat, which is a queue
+item that commits an event of its own type. That is the line: beats are authored and fire
+events; boundaries are derived and move people.
+
 ## A real event, field by field
 
 The moment Sami takes the envelope, at 09:41, is the best example in the MVP because it

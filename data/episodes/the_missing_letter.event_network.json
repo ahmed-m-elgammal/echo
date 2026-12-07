@@ -578,6 +578,22 @@
         "meeting.opened",
         "expectation.failed"
       ]
+    },
+    {
+      "id": "a_move_follows_a_decision",
+      "statement": "A resident moves because they decided to, so a schedule boundary cannot be logged as a move: a move with no decision behind it is an explanation this episode cannot produce.",
+      "to": "resident.moved",
+      "via_any": [
+        "resident.decided"
+      ]
+    },
+    {
+      "id": "a_departure_follows_a_decision",
+      "statement": "The same for leaving a space. The authored cause is a decision, not a block ending.",
+      "to": "resident.left",
+      "via_any": [
+        "resident.decided"
+      ]
     }
   ]
 }
