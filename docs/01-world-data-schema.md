@@ -50,10 +50,11 @@ would fail at runtime fails in CI instead.
 Three files carry numbers and words rather than records, and each owns exactly one thing.
 
 - **`data/world/tuning.json`** owns the behaviour-changing numbers that must not live in
-  a `.gd` file: the tick's event budget, the settle-pass iteration cap, and the notability
-  of a failed expectation, and the notability floor at which a tick flags an event as
-  notable. One object, four integer keys, `$defs.tuning`. Adding a number here is a content
-  change; adding one to code is a review failure.
+  a `.gd` file: the tick's event budget, the settle-pass iteration cap, the notability of a
+  failed expectation, the notability floor at which a tick flags an event as notable, the
+  pin ceiling, and a closed `memory` block of ten numbers for the ACT-R store. One object,
+  `$defs.tuning`, seven keys, every one of them required and every one an integer. Adding a
+  number here is a content change; adding one to code is a review failure.
 - **`data/world/event_text.json`** owns the one legible line every event renders as, keyed
   by event type and then by the subject token the mechanism carries, `$defs.event_text`.
   It is the render-template lint docs/02 asks for, in file form: an authored expectation

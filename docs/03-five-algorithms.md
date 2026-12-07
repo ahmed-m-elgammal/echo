@@ -191,15 +191,26 @@ the result, and reinforcement when a memory is used.
   with the same memory should sometimes recall it and sometimes not.
 - Store a memory for every event. Selective encoding is the whole point.
 
-**The MVP-honest version.** Base-level activation plus tag overlap, with the ACT-R
-decay term, in integers:
+**The MVP-honest version.** Activation in integers on one scale: thousandths of an
+activation unit, so ACT-R's `tau = -2.0` is `2000` here. **Every number in this section is
+a key in `data/world/tuning.json`, not a constant in code**, so tuning what a resident
+remembers is a content edit and not a review of a `.gd` file.
 
-`activation_milli = 1000 * ln( sum over retrievals of (t - t_j)^-0.5 ) + 40 * overlap - 900`
+The base-level term is ACT-R's own, `1000 * ln(sum over retrievals of (t - t_j)^-0.5)`,
+and a chunk's salience at encode time earns a positive offset up to `offset_span_milli`
+(1500). Recall is then decided on the activation scale: `retrieval_threshold_milli` (2000)
+is `tau = -2.0`; an association can add up to `association_max_milli` (2000) before the fan
+term divides it; each matching tag adds `overlap_bonus_milli` (40); a soft slot that does
+not match costs `mismatch_penalty_milli` (1000); and the attempt is perturbed by
+`+/- noise_milli` (250) drawn once from the stream `memory:<resident>:<t>`. Retrieval
+returns the top `top_k` (3) above the threshold, ordered by activation.
 
-where `overlap` is the number of matching context tags (0-5) and the `-900` is the
-retrieval threshold, expressed as an offset so a positive result means "recalled".
-Noise is `+/- 250` from the stream `memory:<resident>:<t>`. Retrieval returns the top
-three above threshold, ordered by activation.
+This section used to state a smaller form with a `-900` threshold and no spreading term.
+The store computes on the activation scale instead, because the spreading term is the one
+that makes a witness genuinely unsure rather than nominally unsure, and on that scale the
+threshold is 2000. The approved divergence is recorded here rather than in the schema, and
+the schema's `retrieval_threshold_milli` describes the scale it is on, not the argument
+about which scale to use.
 
 > **Amended: the shipped threshold is `tau = -2.0`, 2000 milli, not `-900`.** The
 > spreading term this store also computes (`S = 2.0` minus `ln fan`, from
@@ -211,9 +222,11 @@ three above threshold, ordered by activation.
 > and `sim/cognition/memory_store.gd` is the code that reads it.
 
 Encoding is selective and authored: an event is encoded only if its salience for that
-resident clears 400, where salience is the event's base salience adjusted by trait
-(`watchful` and `meticulous` add, `restless` subtracts) and by whether the resident was
-a participant rather than a bystander.
+resident clears `encode_threshold` (400), where salience is the event's base salience
+adjusted by trait (`watchful` and `meticulous` add, `restless` subtracts) and by
+`memory_participant_bonus` (100) when the resident was a participant rather than a
+bystander. The store holds `live_cap` (120) chunks per resident and `cold_cap` (200)
+summary lines.
 
 **Where a simpler approach beats it.** For most of the cast, a plain salience-ranked
 list with no activation function would look the same: the player cannot see the

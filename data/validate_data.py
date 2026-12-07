@@ -130,15 +130,29 @@ for rid in ep["cast"]:
 
 # --- tuning, event text and plans (docs/01) ---------------------------
 tuning = load("data/world/tuning.json")["payload"]
-for k in ("tick_budget", "settle_iteration_cap", "notability_expectation_failed", "notable_floor"):
-    if k not in tuning:
-        err(f"tuning: {k} is missing")
-    elif not isinstance(tuning[k], int) or isinstance(tuning[k], bool):
-        err(f"tuning: {k} must be an integer, got {type(tuning[k]).__name__}")
-    elif not (0 <= tuning[k] <= 1000):
-        err(f"tuning: {k} is {tuning[k]}, outside the 0..1000 scale")
-    else:
-        notes.append(f"ok  tuning {k}: {tuning[k]}")
+SCHEMA = load("data/schema/echo.schema.json")["$defs"]["tuning"]
+def check_tuning(prefix, obj, spec):
+    for k in spec.get("required", []):
+        path = f"{prefix}{k}"
+        if k not in obj:
+            err(f"tuning: {path} is missing")
+            continue
+        v = obj[k]
+        sub = spec.get("properties", {}).get(k, {})
+        if sub.get("type") == "object":
+            if not isinstance(v, dict): err(f"tuning: {path} must be an object")
+            else: check_tuning(path + ".", v, sub)
+            continue
+        if not isinstance(v, int) or isinstance(v, bool):
+            err(f"tuning: {path} must be an integer, got {type(v).__name__}")
+            continue
+        if "minimum" in sub and v < sub["minimum"]: err(f"tuning: {path} is {v}, below {sub['minimum']}")
+        if "maximum" in sub and v > sub["maximum"]: err(f"tuning: {path} is {v}, above {sub['maximum']}")
+    extra = set(obj) - set(spec.get("properties", {})) - {k for k in obj if k.startswith("_")}
+    if spec.get("additionalProperties") is False and extra:
+        err(f"tuning: {prefix}has keys the schema does not define: {sorted(extra)}")
+check_tuning("", tuning, SCHEMA)
+notes.append(f"ok  tuning: {len(tuning)} keys validate against $defs.tuning, memory block included")
 
 texts = load("data/world/event_text.json")["payload"]
 text_keys = set()

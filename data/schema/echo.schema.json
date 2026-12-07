@@ -1919,7 +1919,10 @@
         "tick_budget",
         "settle_iteration_cap",
         "notability_expectation_failed",
-        "notable_floor"
+        "notable_floor",
+        "pin_ceiling",
+        "memory_participant_bonus",
+        "memory"
       ],
       "additionalProperties": false,
       "patternProperties": {
@@ -1959,7 +1962,7 @@
           "patternProperties": {
             "^_": {}
           },
-          "description": "the memory store's numbers: ACT-R activation, retrieval and the chunk ceilings (belief-and-memory section 8). Nothing here may be a float; the activation arithmetic quantises to thousandths before it leaves the store.",
+          "description": "the memory store's numbers: ACT-R activation, retrieval, and the chunk ceilings. Integers only; the activation arithmetic quantises to thousandths before it leaves the store (docs/03 section 3, belief-and-memory section 8).",
           "properties": {
             "encode_threshold": {
               "type": "integer",
@@ -1980,7 +1983,7 @@
             "retrieval_threshold_milli": {
               "type": "integer",
               "minimum": 0,
-              "description": "the retrieval threshold as a positive subtraction: a non-negative score means recalled. belief-and-memory 4.6 puts tau at -2.0 activation units, and the spreading term (S = 2.0) is on that scale; docs/03 section 3 writes -900 in its simpler no-spreading form. The algorithm document's scale is the one this store computes in, so 2000 here is tau = -2.0, and docs/03's divergence is recorded rather than averaged."
+              "description": "the retrieval threshold on the activation scale, as a positive subtraction: a score at or above it is recalled. 2000 is tau = -2.0 activation units, the scale the store computes in (docs/03 section 3)."
             },
             "noise_milli": {
               "type": "integer",
@@ -2012,7 +2015,19 @@
               "minimum": 1,
               "description": "how many memories one retrieval returns (docs/03 section 3: three)"
             }
-          }
+          },
+          "required": [
+            "association_max_milli",
+            "cold_cap",
+            "encode_threshold",
+            "live_cap",
+            "mismatch_penalty_milli",
+            "noise_milli",
+            "offset_span_milli",
+            "overlap_bonus_milli",
+            "retrieval_threshold_milli",
+            "top_k"
+          ]
         },
         "memory_participant_bonus": {
           "type": "integer",
