@@ -140,7 +140,7 @@ The seed event is the log's first record, at a negative t, with an empty `cause.
 authored `state` cause naming the wet floor. That is the exemption check 8 grants, and it is
 the only one in this episode.
 
-The wet floor then stays in state for the whole day, because nothing in the twenty reads
+The wet floor then stays in state for the whole day, because nothing in the twenty-three reads
 `episode.weather.floor_wet` after the seed. That is deliberate, and it is the honest shape: the floor
 was wet on Wednesday, the state says so, and no rule consults it on Thursday. If a daytime
 rule ever reads it, that rule's author owes a transition at the moment the floor dried, and

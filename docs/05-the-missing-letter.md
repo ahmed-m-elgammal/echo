@@ -27,6 +27,7 @@ That is all. The player is told what Mariam expects, not what happened.
 | Thu 09:41 | Sami comes for the ladder, sees the envelope, takes it | Sami |
 | Thu 09:41 | Rasha, awake at her window, sees a young man leave with something flat | Rasha |
 | Thu 11:30 | Rasha mentions it in the shop. Nabil hears a different story | Rasha, Nabil |
+| Thu 12:30 | Sami asks Abdo about the tray. Abdo remembers moving it | Sami, Abdo |
 | Thu 17:00 | If Nabil has confronted him, Sami hides the letter behind the crates | Sami |
 | Thu 19:00 | The meeting opens on the roof quote | everyone |
 | Thu 19:00 | Mariam asks the room where her brother's letter is. The loss stops being private | Mariam |

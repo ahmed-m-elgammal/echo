@@ -139,7 +139,7 @@ one engine is how a threshold quietly stops meaning anything.
 
 ## D6. The authored event network is a new artifact and I want it
 
-I have a closed event-type vocabulary and 19 rules. I do not have a static, authored,
+I have a closed event-type vocabulary and 23 rules. I do not have a static, authored,
 type-level network with `allows(from, to, kind)`, a transitive-closure check in CI, and
 design rules encoded as forbidden paths.
 

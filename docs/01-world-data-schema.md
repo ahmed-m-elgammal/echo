@@ -45,11 +45,13 @@ Vocabulary first, then world truth, then geography, then cast, then behaviour, t
 the episode. `validate_data.py` checks that every reference resolves, so a load that
 would fail at runtime fails in CI instead.
 
-Two validators run without Godot and are expected to be green before anything is pushed:
-`validate_data.py` for references and MVP counts, and `validate_schema.py`, which checks
-every authored record against the same schema subset `sim/content/schema_check.gd`
-implements, so a bound that would refuse a real record fails here rather than in the
-engine.
+Four validators run without Godot and are expected to be green before anything is pushed:
+`validate_data.py` for references, MVP counts and the pre-clock tick; `validate_schema.py`,
+which checks every authored record against the same schema subset
+`sim/content/schema_check.gd` implements, so a bound that would refuse a real record fails
+here rather than in the engine; `validate_network.py` for the event network; and
+`validate_guards.py`, which refuses a guard term nothing can produce, a flag nothing reads
+and a belief nothing grants, then reports how many rules can fire from the authored start.
 
 ## tuning, event text and plans
 
@@ -221,7 +223,7 @@ and the actions stay put.
 
 ## rule
 
-A rule is the only thing in the data that reacts. Twenty of them carry the episode's
+A rule is the only thing in the data that reacts. Twenty-three of them carry the episode's
 causal spine, and each one names the beat it exists for in `beat_ref`. That reference has
 to resolve to a beat in the episode, so a rule pointing at a beat that was renamed or cut
 fails the load rather than sitting there looking alive. The check runs the other way too:
@@ -232,9 +234,9 @@ Which beat a rule serves is a judgement wherever the rule has no moment of its o
 the judgement is recorded in `_authored_for_note`: why this beat and not the one next to
 it. The note is never the only record of which beat a rule serves; `beat_ref` is, because
 a sentence cannot be checked and a reference can. The mapping as it stands puts one rule on the
-opening beat, two on the empty tray, one each on the take and the witness, one on the
-rumour, two on the backgammon hour, two on Hoda's coffee, three on the crate room, six
-on the meeting and one on the close.
+opening beat, two on the empty tray, one on the take, two on the witness, one on the rumour,
+three on the backgammon hour, two on Hoda's coffee, three on the crate room, seven on the
+meeting and one on the close.
 
 ```
 {
@@ -265,6 +267,16 @@ one seed rule: neither is expressible alone. A seed rule's `p_permille` must be 
 the pre-clock pass has no random stream to draw from. `pre_clock.at_t` has to name the same tick as
 the rule, which is checked, because a block twenty minutes away from the rule it exists for
 reads as correct. docs/02 has the pass itself.
+
+A guard may read a resident's `believes`, `space`, `holds` and `transition`, a trait and a
+need, and nothing else about them. Everything else it needs is a flag under `state.episode`,
+which is the only mutable namespace there is: effects write it and `pre_clock` writes it, and
+no effect can write a resident attribute. That is why a guard reads
+`state.episode.abdo_was_asked` and not `abdo.was_asked`. The distinction is not stylistic:
+an attribute nothing can write is a guard that can never be true, and four of them once sat
+in this file switching off most of the back half of the day while every check passed.
+`validate_guards.py` refuses both halves of that: a term with no producer, and a flag with no
+reader.
 
 `p_permille` below 1000 draws from the stream named after the rule, so the outcome
 varies between seeds and is identical within one. That is the whole of controlled

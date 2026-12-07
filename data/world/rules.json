@@ -1,5 +1,5 @@
 {
- "_note": "Twenty authored rules carry the episode's causal spine. Every rule names the beat it exists for in beat_ref, which must resolve to a beat in the episode; a rule whose beat_ref does not resolve fails the build, and a beat no rule names is a moment nothing reacts at. p_permille below 1000 draws from the stream 'rule:<id>:<tick>' so replay is exact.",
+ "_note": "Twenty-three authored rules carry the episode's causal spine. Every rule names the beat it exists for in beat_ref, which must resolve to a beat in the episode; a rule whose beat_ref does not resolve fails the build, and a beat no rule names is a moment nothing reacts at. p_permille below 1000 draws from the stream 'rule:<id>:<tick>' so replay is exact.",
  "schema_version": "1.0.0",
  "kind": "manifest",
  "payload": [
@@ -50,7 +50,7 @@
   {
    "id": "rule_yusra_lies_to_mariam",
    "summary": "yusra tells Mariam the post has not come",
-   "when": "yusra.space == mariam.space and yusra.believes f_letter_missing and yusra.conflict_avoid > 0",
+   "when": "yusra.space == mariam.space and yusra.believes f_letter_missing and yusra.security < 400",
    "then": [
     "belief.gain mariam f_yusra_lied 700",
     "belief.gain yusra f_yusra_lied 1000",
@@ -60,7 +60,7 @@
    "p_permille": 700,
    "priority": 750,
    "beat_ref": "b_meeting",
-   "_authored_for_note": "the lie has no beat of its own: it is spent at the meeting, the one place the day collects what people withheld."
+   "_authored_for_note": "the lie has no beat of its own: it is spent at the meeting, the one place the day collects what people withheld. The disposition term this rule used to read, conflict_avoid, was not in the trait vocabulary and had no value on any resident, so it could never be true; her security is the number that does exist and that the day actually moves, and 400 is above her authored 320 and below the 350 that turns Nabil."
   },
   {
    "id": "rule_sami_takes_letter",
@@ -78,9 +78,21 @@
    "_authored_for_note": "the ten-second bad decision at 161 s, in the yard for the ladder."
   },
   {
+   "id": "rule_rasha_is_awake",
+   "summary": "rasha is awake at her window, which is the only place the yard can be seen from",
+   "when": "t >= 161 and not state.episode.rasha_awake",
+   "then": [
+    "state.episode.rasha_awake = true"
+   ],
+   "p_permille": 1000,
+   "priority": 700,
+   "beat_ref": "b_witness",
+   "_authored_for_note": "the witness beat says she is awake at her window; this is the flag that says so, because a beat is narrative structure and commits no state. Her window is the only place the yard can be seen from, so without it the witness rule has nothing to read."
+  },
+  {
    "id": "rule_rasha_sees_sami",
    "summary": "rasha sees a young man leave the hall yard with something flat",
-   "when": "sami.transition hall_yard->shop_front and rasha.space == 'rasha_flat' and rasha.awake",
+   "when": "sami.transition hall_yard->shop_front and rasha.space == 'rasha_flat' and state.episode.rasha_awake",
    "then": [
     "belief.gain rasha f_rasha_saw 700",
     "memory.encode rasha salience 600"
@@ -111,7 +123,8 @@
    "then": [
     "emit conversation.asked {topic: the_hall}",
     "rel.delta nabil sami trust -150",
-    "need.delta sami security -250"
+    "need.delta sami security -250",
+    "state.episode.sami_was_asked_about_the_hall = true"
    ],
    "p_permille": 900,
    "priority": 800,
@@ -121,7 +134,7 @@
   {
    "id": "rule_sami_hides_letter",
    "summary": "sami moves the envelope from the ledger to the crates",
-   "when": "sami.was_asked_about_the_hall and sami.believes f_sami_took",
+   "when": "state.episode.sami_was_asked_about_the_hall and sami.believes f_sami_took",
    "then": [
     "move obj_letter to shop_back {container: crates}",
     "memory.encode sami salience 800",
@@ -133,13 +146,29 @@
    "_authored_for_note": "the second displacement, behind the crates the setup beat moves at 600 s."
   },
   {
+   "id": "rule_sami_asks_abdo",
+   "summary": "sami asks abdo about the tray, and the tray becomes important",
+   "when": "t >= 330 and sami.space == abdo.space and sami.believes f_sami_took and not state.episode.abdo_was_asked",
+   "then": [
+    "state.episode.abdo_was_asked = true",
+    "belief.gain abdo f_tray_important 900",
+    "emit conversation.asked {topic: the_tray}",
+    "memory.encode sami salience 500"
+   ],
+   "p_permille": 1000,
+   "priority": 700,
+   "beat_ref": "b_backgammon",
+   "_authored_for_note": "the backgammon hour is the only time the two of them are alone. Sami is the one with a reason to ask, because the letter he took was not where the post should have been, so the question is him chasing his own problem. Asking is what makes the tray important to Abdo, which is a truer mechanism than a narrator deciding it matters, and it is what sets the recall going."
+  },
+  {
    "id": "rule_abdo_remembers_tray",
    "summary": "abdo remembers moving the tray",
    "when": "abdo.space == 'hall_store' and abdo.believes f_tray_important",
    "then": [
     "belief.gain abdo f_tray_moved 900",
     "emit resident.recalled {resident: abdo, what: the_tray}",
-    "memory.retrieve abdo tags [tray, store_room]"
+    "memory.retrieve abdo tags [tray, store_room]",
+    "state.episode.abdo_recalled_tray = true"
    ],
    "p_permille": 1000,
    "priority": 850,
@@ -149,7 +178,7 @@
   {
    "id": "rule_abdo_says_he_moved_it",
    "summary": "abdo says he moved the tray on Wednesday",
-   "when": "abdo.believes f_tray_moved and abdo.was_asked",
+   "when": "abdo.believes f_tray_moved and state.episode.abdo_was_asked and state.episode.abdo_recalled_tray",
    "then": [
     "belief.gain asker f_tray_moved 900",
     "need.delta abdo esteem -100",
@@ -163,7 +192,7 @@
   {
    "id": "rule_hoda_keeps_confidence",
    "summary": "hoda says nothing about abdo's eyes",
-   "when": "hoda.believes f_abdo_eyes and abdo.under_blame == false",
+   "when": "hoda.believes f_abdo_eyes and state.episode.abdo_under_blame == false",
    "then": [
     "memory.encode hoda salience 400"
    ],
@@ -175,7 +204,7 @@
   {
    "id": "rule_hoda_breaks_confidence",
    "summary": "hoda tells the room what she knows about abdo's sight",
-   "when": "hoda.believes f_abdo_eyes and abdo.under_blame == true and hoda.esteem > 200",
+   "when": "hoda.believes f_abdo_eyes and state.episode.abdo_under_blame == true and hoda.esteem > 200",
    "then": [
     "belief.gain room f_abdo_eyes 850",
     "rel.delta abdo hoda trust -300",
@@ -263,6 +292,9 @@
    "when": "state.episode.meeting.open and not mariam.believes f_letter_content and not state.episode.letter_missing_public",
    "then": [
     "state.episode.letter_missing_public = true",
+    "state.episode.abdo_under_blame = true",
+    "emit conversation.accused {target: abdo}",
+    "need.delta abdo esteem -200",
     "belief.gain mariam f_letter_missing 900",
     "belief.gain room f_letter_missing 800",
     "need.delta yusra security -200",
@@ -272,12 +304,28 @@
    "p_permille": 1000,
    "priority": 950,
    "beat_ref": "b_meeting",
-   "_authored_for_note": "the meeting is where the hall's business is said out loud. Mariam asks, in the room, where her brother's letter is, which is the moment the loss stops being private; before it, only Yusra knew and only Yusra could be blamed for it. Priority 950 puts it ahead of rule_blame_lands_on_yusra (900) so the blame can land in the same second, since rules fire in priority order (docs/03)."
+   "_authored_for_note": "the meeting is where the hall's business is said out loud. Mariam asks, in the room, where her brother's letter is, which is the moment the loss stops being private; before it, only Yusra knew and only Yusra could be blamed for it. Priority 950 puts it ahead of rule_blame_lands_on_yusra (900) so the blame can land in the same second, since rules fire in priority order (docs/03). The same second turns the room to Abdo, because he is the last person known to have touched the tray; that is what gives Hoda's secret a price, and the blame then moves to Yusra in the same tick because she is the one who signed for it."
+  },
+  {
+   "id": "rule_yusra_confesses",
+   "summary": "yusra tells mariam she lied about the post",
+   "when": "mariam.believes f_letter_content and yusra.space == mariam.space and yusra.security < 300 and not state.episode.yusra_confessed",
+   "then": [
+    "state.episode.yusra_confessed = true",
+    "belief.gain mariam f_yusra_lied 1000",
+    "rel.delta yusra mariam trust 150",
+    "need.delta yusra esteem -200",
+    "emit conversation.held {topic: the_post}"
+   ],
+   "p_permille": 1000,
+   "priority": 920,
+   "beat_ref": "b_meeting",
+   "_authored_for_note": "the honest end of a lie, and it needs the letter in someone's hands: once Mariam has read it, the lie has nowhere to stand, and if Yusra is with her and her security has already dropped she says so. It can fire before the meeting, which is the point; priority 920 puts it ahead of the blame at 900 so a confession in the same second pre-empts the accusation."
   },
   {
    "id": "rule_blame_lands_on_yusra",
    "summary": "the room works out who signed for the letter",
-   "when": "state.episode.meeting.open and state.episode.letter_missing_public and not yusra.confessed",
+   "when": "state.episode.meeting.open and state.episode.letter_missing_public and not state.episode.yusra_confessed",
    "then": [
     "state.episode.blame.yusra = true",
     "need.delta yusra esteem -350",

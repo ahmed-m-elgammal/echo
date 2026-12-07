@@ -296,10 +296,32 @@
     },
     {
      "from": 150,
-     "to": 180,
+     "to": 156,
      "space": "hall_yard",
      "activity": "borrowing the hall ladder for the awning",
-     "flex_minutes": 10,
+     "flex_minutes": 0,
+     "interruptible": true,
+     "needs_served": [
+      "duty"
+     ]
+    },
+    {
+     "from": 156,
+     "to": 172,
+     "space": "hall_store",
+     "activity": "the store room, hauling the ladder out",
+     "flex_minutes": 0,
+     "interruptible": true,
+     "needs_served": [
+      "duty"
+     ]
+    },
+    {
+     "from": 172,
+     "to": 180,
+     "space": "hall_yard",
+     "activity": "the ladder across the yard",
+     "flex_minutes": 0,
      "interruptible": true,
      "needs_served": [
       "duty"
@@ -420,6 +442,28 @@
     },
     {
      "from": 390,
+     "to": 402,
+     "space": "hall_main",
+     "activity": "sitting in the back chair, the door propped",
+     "flex_minutes": 0,
+     "interruptible": true,
+     "needs_served": [
+      "duty"
+     ]
+    },
+    {
+     "from": 402,
+     "to": 414,
+     "space": "hall_store",
+     "activity": "the store room, looking at the shelf where the tray used to be",
+     "flex_minutes": 0,
+     "interruptible": true,
+     "needs_served": [
+      "duty"
+     ]
+    },
+    {
+     "from": 414,
      "to": 480,
      "space": "hall_main",
      "activity": "sitting in the back chair, the door propped",
