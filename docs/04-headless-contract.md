@@ -187,7 +187,7 @@ for the simulation, and they map onto section 29's acceptance criteria.
 | 5 | schedules run | with no interventions, every resident's space at each minute matches their schedule block |
 | 6 | knowledge gating | no resident ever acts on a fact absent from their belief store; assert by scanning every event's `knowledge_used` against the belief snapshot at that tick |
 | 7 | belief gating | a resident who was not a perceiver and was not told never gains a belief about an event |
-| 8 | chain completeness | every event with a non-null `cause.rule` has at least one `cause.direct` entry or is an episode seed |
+| 8 | chain completeness | every event with a non-null `cause.rule` has at least one `cause.direct` entry or comes from a rule marked `episode_seed: true`, which only a rule firing before the clock start may be |
 | 9 | chain resolution | `q_chain` from any event returns a graph with no dangling ids, before and after compaction |
 | 10 | compaction safety | run 30 sim-days, force compaction at every tick boundary: digest unchanged versus no compaction |
 | 11 | log bound | after 30 sim-days, retained records under the cap, and the pin set is non-empty |

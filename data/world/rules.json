@@ -1,5 +1,5 @@
 {
- "_note": "Nineteen authored rules carry the episode's causal spine. Every rule names the beat it exists for; a rule without authored_for is dead weight and should be deleted. p_permille below 1000 draws from the stream 'rule:<id>:<tick>' so replay is exact.",
+ "_note": "Nineteen authored rules carry the episode's causal spine. Every rule names the beat it exists for in beat_ref, which must resolve to a beat in the episode; a rule whose beat_ref does not resolve fails the build, and a beat no rule names is a moment nothing reacts at. p_permille below 1000 draws from the stream 'rule:<id>:<tick>' so replay is exact.",
  "schema_version": "1.0.0",
  "kind": "manifest",
  "payload": [
@@ -14,7 +14,9 @@
    ],
    "p_permille": 1000,
    "priority": 900,
-   "authored_for": "episode seed: the first link in the chain, before the player exists"
+   "beat_ref": "b_open",
+   "_authored_for_note": "fires at -720, before the clock starts: it is what makes the opening true, since the letter arrived and is not where Yusra will look for it. The empty tray is found at b_tray_empty.",
+   "episode_seed": true
   },
   {
    "id": "rule_yusra_tray_empty",
@@ -28,7 +30,8 @@
    ],
    "p_permille": 1000,
    "priority": 800,
-   "authored_for": "opening incident, t=70"
+   "beat_ref": "b_tray_empty",
+   "_authored_for_note": "the incident itself: the tray is checked at 70 s and the letter is not in it."
   },
   {
    "id": "rule_yusra_phones_courier",
@@ -41,7 +44,8 @@
    ],
    "p_permille": 1000,
    "priority": 700,
-   "authored_for": "the moment concealment becomes a choice"
+   "beat_ref": "b_tray_empty",
+   "_authored_for_note": "queued 40 s after the tray is found, while Yusra is in the hall. No beat of its own: it belongs to the incident that queued it, and it is what turns a missing letter into a fact she could conceal."
   },
   {
    "id": "rule_yusra_lies_to_mariam",
@@ -55,7 +59,8 @@
    ],
    "p_permille": 700,
    "priority": 750,
-   "authored_for": "the lie of omission that becomes the wound"
+   "beat_ref": "b_meeting",
+   "_authored_for_note": "the lie has no beat of its own: it is spent at the meeting, the one place the day collects what people withheld."
   },
   {
    "id": "rule_sami_takes_letter",
@@ -69,7 +74,8 @@
    ],
    "p_permille": 1000,
    "priority": 850,
-   "authored_for": "the ten-second bad decision"
+   "beat_ref": "b_take",
+   "_authored_for_note": "the ten-second bad decision at 161 s, in the yard for the ladder."
   },
   {
    "id": "rule_rasha_sees_sami",
@@ -81,7 +87,8 @@
    ],
    "p_permille": 1000,
    "priority": 600,
-   "authored_for": "the witness who is not sure of the hour"
+   "beat_ref": "b_witness",
+   "_authored_for_note": "the witness beat is the only place the yard can be seen from; this rule is what makes the window see something."
   },
   {
    "id": "rule_rasha_mentions_it",
@@ -94,7 +101,8 @@
    ],
    "p_permille": 900,
    "priority": 700,
-   "authored_for": "the rumor that points at the wrong thing"
+   "beat_ref": "b_rumor",
+   "_authored_for_note": "the rumour beat at 270 s, in the shop, with Nabil at the counter."
   },
   {
    "id": "rule_nabil_confronts_sami",
@@ -107,7 +115,8 @@
    ],
    "p_permille": 900,
    "priority": 800,
-   "authored_for": "the confrontation that makes the boy lie"
+   "beat_ref": "b_setup",
+   "_authored_for_note": "the rumour reaches Nabil at 270 s. The confrontation has no beat of its own, and it is what puts the letter in the crates the setup beat has Nabil moving."
   },
   {
    "id": "rule_sami_hides_letter",
@@ -120,7 +129,8 @@
    ],
    "p_permille": 1000,
    "priority": 750,
-   "authored_for": "the second displacement, worse than the first"
+   "beat_ref": "b_setup",
+   "_authored_for_note": "the second displacement, behind the crates the setup beat moves at 600 s."
   },
   {
    "id": "rule_abdo_remembers_tray",
@@ -133,7 +143,8 @@
    ],
    "p_permille": 1000,
    "priority": 850,
-   "authored_for": "ACT-R earning its keep: a belief unlocks a memory"
+   "beat_ref": "b_backgammon",
+   "_authored_for_note": "the recall itself happens in the store room whenever the belief is planted; it exists for the backgammon hour, where Abdo has someone to tell."
   },
   {
    "id": "rule_abdo_says_he_moved_it",
@@ -146,7 +157,8 @@
    ],
    "p_permille": 1000,
    "priority": 800,
-   "authored_for": "the one honest answer in the episode"
+   "beat_ref": "b_backgammon",
+   "_authored_for_note": "the one honest answer. The backgammon hour is the only time Abdo and Sami are alone together, so it is the only time the man who moved the tray can be asked without a crowd."
   },
   {
    "id": "rule_hoda_keeps_confidence",
@@ -157,7 +169,8 @@
    ],
    "p_permille": 1000,
    "priority": 500,
-   "authored_for": "privacy as an active choice, not an absence"
+   "beat_ref": "b_coffee",
+   "_authored_for_note": "Hoda's coffee is the only hour she is alone and facing the street. Saying nothing is a choice made there, not an absence of one."
   },
   {
    "id": "rule_hoda_breaks_confidence",
@@ -170,7 +183,8 @@
    ],
    "p_permille": 800,
    "priority": 900,
-   "authored_for": "the second secret, spent to save an old man"
+   "beat_ref": "b_coffee",
+   "_authored_for_note": "the same hour, the other choice: she spends Abdo's secret to save him."
   },
   {
    "id": "rule_mariam_reads_letter",
@@ -185,7 +199,8 @@
    ],
    "p_permille": 1000,
    "priority": 950,
-   "authored_for": "the outcome the player is probably aiming at"
+   "beat_ref": "b_meeting",
+   "_authored_for_note": "the outcome the player is probably aiming at, and the meeting is where holding it matters: whoever holds what speaks, or does not."
   },
   {
    "id": "rule_mariam_withdraws",
@@ -198,7 +213,8 @@
    ],
    "p_permille": 1000,
    "priority": 700,
-   "authored_for": "the null attractor's second half"
+   "beat_ref": "b_aftermath",
+   "_authored_for_note": "fires at 690 s if the letter is still unread; it exists for the close, where the episode scores a Mariam who stopped asking."
   },
   {
    "id": "rule_rasha_reads_letter",
@@ -212,7 +228,8 @@
    ],
    "p_permille": 800,
    "priority": 900,
-   "authored_for": "the third outcome family's door"
+   "beat_ref": "b_setup",
+   "_authored_for_note": "the door to the third outcome family, in the back room behind the crates."
   },
   {
    "id": "rule_meeting_opens",
@@ -224,7 +241,8 @@
    ],
    "p_permille": 1000,
    "priority": 1000,
-   "authored_for": "the deadline the whole day runs toward"
+   "beat_ref": "b_meeting",
+   "_authored_for_note": "the deadline the day runs toward: the meeting opens at 720 s."
   },
   {
    "id": "rule_roof_vote",
@@ -236,7 +254,8 @@
    ],
    "p_permille": 1000,
    "priority": 950,
-   "authored_for": "the thing Yusra has been afraid of losing all day"
+   "beat_ref": "b_meeting",
+   "_authored_for_note": "inside the meeting, at 780 s: the item Yusra has been afraid of losing all day."
   },
   {
    "id": "rule_blame_lands_on_yusra",
@@ -250,7 +269,8 @@
    ],
    "p_permille": 1000,
    "priority": 900,
-   "authored_for": "blame without proof, which is how it actually happens"
+   "beat_ref": "b_meeting",
+   "_authored_for_note": "at the meeting, where a room with no proof still picks someone."
   }
  ]
 }

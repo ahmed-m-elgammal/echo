@@ -5,7 +5,7 @@ Checks the things a JSON Schema validator would not: that every id a file
 points at actually exists, and that the MVP content counts are what section 24
 asks for. Run: python3 data/validate_data.py
 """
-import json, os, sys, glob
+import json, os, re, sys, glob
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
 def load(rel):
@@ -222,6 +222,34 @@ else:
             f"{horizon - last_beat} minutes carry no authored beat")
     notes.append(f"ok  declared day: every schedule covers 0..{horizon} minutes with no gap, "
                  f"and the last beat is at {last_beat}")
+
+# --- rules name their beat (docs/01 rule, docs/04 check 8) -----------
+# beat_ref is the only machine-readable record of which beat a rule exists for, so it has
+# to resolve; and every beat has to be named by some rule, because a beat no rule names is
+# a moment in the timeline that nothing reacts at, which is Appendix B applied to the beats.
+rule_recs = load("data/world/rules.json")["payload"]
+beat_ids = [b["id"] for b in beats]
+named = {}
+for r in rule_recs:
+    ref = r.get("beat_ref")
+    if not ref:
+        err(f"rule {r['id']}: no beat_ref, so nothing in the data says which beat it exists for")
+    elif ref not in beat_ids:
+        err(f"rule {r['id']}: beat_ref {ref} is not a beat in the episode ({', '.join(beat_ids)})")
+    else:
+        named.setdefault(ref, []).append(r["id"])
+    early = re.search(r"\bt\s*==\s*-\d+", str(r.get("when", "")))
+    if r.get("episode_seed") and not early:
+        err(f"rule {r['id']}: marked episode_seed but its when does not fire before the clock starts, "
+            f"which is the only thing that exemption is for")
+    if early and not r.get("episode_seed"):
+        err(f"rule {r['id']}: fires before the clock starts but is not marked episode_seed, so check 8 "
+            f"would demand a cause.direct entry for an event that cannot have one")
+for b in beats:
+    if b["id"] not in named:
+        err(f"beat {b['id']}: no rule names it, so the timeline has a moment nothing reacts at")
+notes.append(f"ok  rules: {len(rule_recs)} rules name a beat, and all {len(beat_ids)} beats are named "
+             f"by at least one rule")
 
 print("\n".join(notes))
 if errors:

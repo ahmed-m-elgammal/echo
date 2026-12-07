@@ -1062,7 +1062,8 @@
         "id",
         "when",
         "then",
-        "p_permille"
+        "p_permille",
+        "beat_ref"
       ],
       "additionalProperties": false,
       "patternProperties": {
@@ -1098,9 +1099,17 @@
           "minimum": 0,
           "maximum": 1000
         },
-        "authored_for": {
+        "beat_ref": {
+          "$ref": "#/$defs/Id",
+          "description": "the episode beat this rule exists for. It must resolve to a beat in the episode, checked at load; a rule whose beat_ref does not resolve fails the build. docs/01"
+        },
+        "episode_seed": {
+          "type": "boolean",
+          "description": "true on a rule that fires before the clock starts, which is why its event may have no cause.direct entry. docs/04 check 8"
+        },
+        "_authored_for_note": {
           "type": "string",
-          "description": "which episode beat or system this rule exists for. Rules with no owner are dead weight."
+          "description": "why this beat, where picking it was a judgement. Never the only record of which beat a rule serves; beat_ref is."
         }
       }
     },

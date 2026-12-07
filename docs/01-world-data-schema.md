@@ -222,8 +222,19 @@ and the actions stay put.
 ## rule
 
 A rule is the only thing in the data that reacts. Nineteen of them carry the episode's
-causal spine, and each names the beat it exists for. A rule with no `authored_for` is
-dead weight and should be deleted, which is Appendix B applied to the data layer.
+causal spine, and each one names the beat it exists for in `beat_ref`. That reference has
+to resolve to a beat in the episode, so a rule pointing at a beat that was renamed or cut
+fails the load rather than sitting there looking alive. The check runs the other way too:
+a beat no rule names fails the build, because a beat nothing reacts at is a moment on the
+timeline with no mechanism behind it. That is Appendix B applied to the beats.
+
+Which beat a rule serves is a judgement wherever the rule has no moment of its own, and
+the judgement is recorded in `_authored_for_note`: why this beat and not the one next to
+it. The note is never the only record of which beat a rule serves; `beat_ref` is, because
+a sentence cannot be checked and a reference can. Tonight's mapping puts one rule on the
+opening beat, two on the empty tray, one each on the take and the witness, one on the
+rumour, two on the backgammon hour, two on Hoda's coffee, three on the crate room, five
+on the meeting and one on the close.
 
 ```
 {
@@ -238,9 +249,16 @@ dead weight and should be deleted, which is Appendix B applied to the data layer
   ],
   "p_permille": 1000,
   "priority": 850,
-  "authored_for": "the ten-second bad decision"
+  "beat_ref": "b_take",
+  "_authored_for_note": "the ten-second bad decision at 161 s, in the yard for the ladder."
 }
 ```
+
+`episode_seed` is true on the one rule that fires before the clock starts,
+`rule_abdo_moves_tray` at t = -720, which is why its event has no cause of its own. The
+flag exists so that exemption is a fact the loader and the validator can check: a rule
+that fires before the clock without the flag fails, and so does a rule that carries the
+flag without firing before the clock. docs/04 check 8 is the check that needs it.
 
 `p_permille` below 1000 draws from the stream named after the rule, so the outcome
 varies between seeds and is identical within one. That is the whole of controlled
