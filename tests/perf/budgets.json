@@ -1,7 +1,7 @@
 {
-  "_note": "Ceilings for tests/perf/run_bench.gd, one per metric. Calibrated on 2026-12-07 from two machines: the CI runner measured encode 304.6 us, retrieve 0.672 ms and the authored day 0.342 ms; the development sandbox measured 440 us, 1.06 ms and 0.51 ms. Each ceiling sits at roughly three to four times the slower of the two, which leaves room for runner noise while still failing on a real regression such as an accidental O(n^2) or a store that scans instead of indexing. Tightening one is an edit here, not in code, and every run prints measured against budget so drift is visible before it trips. One exception: tick_ms_per_sim_day was calibrated on a half-run day (see _baseline_half_run). The director does not queue the authored beats yet, so the clock stops at the last authored expectation deadline, t=18000 of the declared 50400, and the measurement is normalised to a fixed 18000-tick day. It is a placeholder, not a measurement of the real day. Recalibrate it and this note when a run reaches clock_end_t.",
+  "_note": "Ceilings for tests/perf/run_bench.gd, one per metric. Calibrated on 2026-12-07 from two machines: the CI runner measured encode 304.6 us, retrieve 0.672 ms and the authored day 0.342 ms; the development sandbox measured 440 us, 1.06 ms and 0.51 ms. Each ceiling sits at roughly three to four times the slower of the two, which leaves room for runner noise while still failing on a real regression such as an accidental O(n^2) or a store that scans instead of indexing. Tightening one is an edit here, not in code, and every run prints measured against budget so drift is visible before it trips. Two of them need saying out loud. tick_ms_per_sim_day was calibrated on a partial day (see _baseline_half_run): the queue is fed only by the authored expectation deadlines and the belief decay cadence, so the clock runs dry before clock_end_t, and the measurement is normalised to a fixed 18000-tick day. It is a placeholder, not a measurement of the real day. worst_tick_ms is the heaviest single second of that same run, kept beside the averages because a daily mean cannot see a pass that lands all of its cost in one tick. Today the heaviest second is an expectation deadline at t=7200, because nothing creates belief cells yet; when perception does, the decay pass will land its 4.7 ms inside one second and this ceiling will fail the build. That is the gate working: the fix is a cheaper or a spread-out pass, not a larger number here.",
   "_baseline_half_run": {
-    "_note": "A half-run day, not the real day. The clock stops at t=18000 because nothing in sim/ queues the authored beats or block boundaries: expectations.gd:37 is the only clock.schedule call in the tree, so advance_to returns as soon as the last authored expectation deadline fires and the afternoon is never simulated. Recorded so a later run can be compared against it. A full-day run reaches 50400 with the episode closing and will have a different digest, which is expected; the comparison is the point.",
+    "_note": "A half-run day, not the real day. The clock stops at t=18000 because nothing in sim/ queues the authored beats or block boundaries: expectations.gd:37 was the only clock.schedule call in the tree, so advance_to returned as soon as the last authored expectation deadline fired and the afternoon was never simulated. Kept until the beats land, then retired in the commit that regenerates it.",
     "commit": "9b3d3c28604ecc123b47b72e46f8c400d9847abf",
     "episode": "the_missing_letter",
     "seed": 4242,
@@ -11,7 +11,21 @@
     "episode_closed": false,
     "digest": "8a65f916a92a025101a9ea744a17179635ae4f914914223b2675eebf8c5899cf"
   },
+  "_baseline_after_belief": {
+    "_note": "The same run after belief landed. belief_router.gd:107 arms a decay pass every 21600 s, so the queue now carries work at 21600 and 43200 and the clock gets two hours further before it runs dry. The next pass would be 64800, past clock_end_t. Still a partial day and the episode still does not close, so this is the baseline to compare against, not a full day: when the beats are queued a run reaches 50400, closes, and its digest will differ again.",
+    "commit": "1ad766ffcede1326188f84f78a2dcdf9bbac0d52",
+    "episode": "the_missing_letter",
+    "seed": 4242,
+    "ticks_reached": 43200,
+    "declared_clock_end_t": 50400,
+    "events": 7,
+    "episode_closed": false,
+    "digest": "631021187952130c00cb0beab907af505a4a7f05f9ec1982512fc855beae70c3"
+  },
   "encode_us_per_event": 1200.0,
   "retrieval_ms_per_attempt": 2.5,
-  "tick_ms_per_sim_day": 1.2
+  "tick_ms_per_sim_day": 1.2,
+  "belief_update_us_per_update": 200.0,
+  "belief_decay_us_per_pass": 20000.0,
+  "worst_tick_ms": 5.0
 }
