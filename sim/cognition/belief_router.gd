@@ -100,7 +100,8 @@ func restore(rows: Array, resident_ids: Array) -> void:
 ## `already` says the rule concluded something the resident already held from that same rule.
 ## That is a real answer and not a failure: the evidence is deduplicated by origin, and a
 ## second identical conclusion is not a second piece of evidence.
-func gain(resident: String, fact_id: String, confidence_milli: int, rule_id: String, t: int) -> Dictionary:
+func gain(resident: String, fact_id: String, confidence_milli: int, rule_id: String, t: int,
+		event_id: String = "") -> Dictionary:
 	if not _names.has(resident):
 		return {"problem": "no such resident: %s" % resident, "confidence_milli": 0, "already": false}
 	if not _facts.has(fact_id):
@@ -114,7 +115,7 @@ func gain(resident: String, fact_id: String, confidence_milli: int, rule_id: Str
 	var value: Variant = _store.canonical(fact_id)
 	var origin := "rule:%s" % rule_id
 	var delta: Dictionary = _store.infer(resident, fact_id, value, confidence_milli, origin,
-		origin, t)
+		event_id if event_id != "" else origin, t)
 	var reason := String(delta.get("reason", ""))
 	if not bool(delta["applied"]) and reason != "already counted":
 		return {"problem": "belief.gain %s %s: %s" % [resident, fact_id, reason],
@@ -197,6 +198,13 @@ func _event_fields(delta: Dictionary, t: int) -> Dictionary:
 	var origin := String(delta["origin"])
 	if EventRecord.is_event_id(origin):
 		direct.append({"event": origin, "kind": "trigger"})
+	else:
+		# A rule's belief names the rule as its origin and the event the rule committed as its
+		# source. The decay of that belief followed from that event, and an event with a
+		# mechanism and no parent is an orphan the log exists to prevent.
+		var source := String(delta.get("source", ""))
+		if EventRecord.is_event_id(source):
+			direct.append({"event": source, "kind": "trigger"})
 	return {
 		"t": t, "type": "belief.updated", "actor": who, "target": fact_id,
 		"cause": {"direct": direct}, "effects": [], "notability": _notability, "text": text,

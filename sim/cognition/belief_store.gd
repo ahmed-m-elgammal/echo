@@ -153,6 +153,11 @@ func decay_slice(shift_milli: int, threshold_milli: int, from_index: int, take: 
 		if cell.trail.is_empty():
 			continue
 		var delta := cell.decay(shift_milli)
+		# The event that last moved this belief travels with the line, so the decay can name
+		# what it followed from. The row's origin stays the rule, because the evidence is
+		# deduplicated by origin and a rule that concludes the same thing twice is one piece
+		# of evidence; the source is the event, which is what a cause edge can cite.
+		delta["source"] = cell.source
 		if int(delta["drift_milli"]) < threshold_milli:
 			continue
 		cell.mark_logged()

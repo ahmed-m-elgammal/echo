@@ -206,7 +206,7 @@ static func _belief(effect: Dictionary, ctx: Dictionary) -> Dictionary:
 	var who := String(effect["who"])
 	var fact := String(effect["fact"])
 	var out: Dictionary = (belief as BeliefRouter).gain(who, fact, int(effect["confidence_milli"]),
-		String(ctx.get("rule_id", "")), int(ctx["t"]))
+		String(ctx.get("rule_id", "")), int(ctx["t"]), String(ctx.get("event_id", "")))
 	if String(out["problem"]) != "":
 		return {"record": {}, "problem": String(out["problem"])}
 	var record := {"op": "belief_gain", "path": "%s:%s" % [who, fact],
