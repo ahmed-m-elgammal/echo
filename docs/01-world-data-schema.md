@@ -98,7 +98,8 @@ or a goal without touching code, because the grammar already covers what they ne
 | `r.believes f_id` | belief exists with confidence above 600 |
 | `r.belief(f_id).confidence_milli >= n` | numeric belief test |
 | `r.believes f_id == value` | belief holds a specific value |
-| `r.attribute <op> n` | resident trait test: the attribute is a trait id from traits.json, never a need id; a need is only ever `need(r, n)` |
+| `has_trait(r, name)` | membership: the resident carries that trait id from traits.json |
+| `modifier(r, name) <op> n` | the sum of that modifier over the resident's traits, from traits.json; the names are the modifier keys traits.json already holds |
 | `object_in(a, b)` | object a is inside container b |
 | `object_visible(o)` | object o is in a space the resident can see |
 | `r.holds o` | the resident is carrying that object: it is in their inventory, which is not a space |
@@ -288,12 +289,13 @@ space or be moved into one.
 varies between seeds and is identical within one. That is the whole of controlled
 variation: a designer tuning how often Yusra cracks is changing one integer.
 
-### Known gap: no rule reads a relationship, and no rule reads a trait
+### Known gap: no rule reads a relationship, a trait, or a modifier
 
 Seven `rel.delta` effects move trust, affection and resentment across the day and not one guard
 reads any of it back, so how two residents feel about each other cannot change what either of
-them does. Traits reach the rules not at all: they are authored on the resident, they carry
-modifiers, and no guard asks about one. That is the same class of defect as a flag nothing
+them does. Traits reach the rules not at all: membership is authored on the resident, the modifier
+numbers in traits.json are declared, and no guard asks about either. A resident's disposition is
+a description rather than a cause, and the modifiers are the third dimension in the same state. That is the same class of defect as a flag nothing
 reads, one level up, because it takes two dimensions of the cast out of the simulation and
 leaves the look of them in the result.
 
@@ -328,7 +330,8 @@ baseline in hand, as the first piece after the intervention set. The episode car
 gap as `_known_gaps`, so the data says it as well as the document.
 
 Nothing about it is blocked on code: the guard parser already reads `rel(a, b).field <op> n`,
-`need(r, name) <op> n` and trait tests, so the change is data and a re-measurement, not a
+`need(r, name) <op> n`, `has_trait(r, name)` and `modifier(r, name) <op> n`, so the change is
+data and a re-measurement, not a
 language.
 
 ## resident

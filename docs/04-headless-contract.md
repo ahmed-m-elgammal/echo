@@ -246,3 +246,25 @@ under `--require-dump`, a missing dump is an error: the authority is absent and 
 be a claim nobody checked. Locally it prints that the checks below are text-level only and exits
 on what it did check, so a developer without a Godot build is not blocked by the absence. The
 override is `CONTRACT_DUMP=<path>` for a dump written somewhere else.
+
+## Where a guard string is read
+
+Four readers today, and each is a place where one sentence is interpreted. The bug that started
+this was two of them disagreeing while both passed.
+
+| Reader | Reads | Decides |
+|---|---|---|
+| `sim/rules/guard_parser.gd` | the whole guard | the term the evaluator sees. The authority, and the dump is its output |
+| `data/validate_guards.py` | guard and effect text: twenty-five regular expressions, twelve of them over guards | a lint: producers, vocabulary, presence, possession, reach, need reachability |
+| `data/validate_data.py` | `t == -N`, in two places | whether a rule is a pre-clock seed rule |
+| `sim/content/reference_check.gd` | the same `t == -N` pattern, as a constant | whether the engine treats the rule as firing before the clock |
+
+The direction is one reader: anything that needs to know what a term means asks the dump, and
+anything that reads the text is a lint that cannot be the authority. The two `t == -N` readers and
+the twelve guard patterns in the validator are the queue.
+
+The sharp edge is the unit. The parser's time term is in ticks, so `t == -740` comes back as
+`value: -44400` with `authored_minutes: -740` beside it. The other three readers see `-740`, the
+number the author wrote. A test written from a validator's reading would encode minutes as the
+truth and then disagree with the engine it was written to pin, so a test that touches a time term
+reads the dump rather than the sentence.

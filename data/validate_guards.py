@@ -228,24 +228,13 @@ for rule in payload:
         who, attr = m.group(1), m.group(2)
         if who not in residents or attr in READABLE:
             continue
-        if attr in traits:
-            if attr not in (residents[who].get("traits") or []):
-                vocabulary.append("%s: guard reads %s.%s, and %s is not one of %s's traits"
-                                  % (rule["id"], who, attr, attr, who))
-            continue
-        if attr in needs:
-            # The parser compiles `who.attr <op> n` to a trait test whatever the name is
-            # (guard_parser.gd, the dotted branch), so a need read in this form is a trait
-            # test on an attribute no resident has: dead in a way every scan passes. Four
-            # guards sat like that until this check was written.
-            vocabulary.append("%s: guard reads %s.%s, but a need is only ever the "
-                              "need(%s, %s) form; in attribute position the parser compiles it "
-                              "as a trait test on an attribute no resident has"
-                              % (rule["id"], who, attr, who, attr))
-            continue
-        vocabulary.append("%s: guard reads %s.%s, which is neither an attribute a guard may "
-                          "read nor a trait or need in the vocabulary; a flag lives under "
-                          "state.episode (docs/01)" % (rule["id"], who, attr))
+        # `who.attribute <op> n` is gone: no store holds a number for a trait id, so the form
+        # meant one thing to the parser and another to everyone reading the sentence. Membership
+        # and numbers have their own forms now, and this refuses the old one by name.
+        vocabulary.append(
+            "%s: guard reads %s.%s, and that form is gone. Use has_trait(%s, %s) for membership, "
+            "modifier(%s, %s) <op> n for a number from traits.json, or need(%s, %s) <op> n for a "
+            "need" % (rule["id"], who, attr, who, attr, who, attr, who, attr))
 errors.extend(vocabulary)
 
 # --- a need term can reach the number it asks for -------------------------
@@ -642,7 +631,7 @@ print("state: %d paths declared, %d written by a rule or pre_clock"
       % (len(declared_paths), len(wrote_paths)))
 print("possession: %d hands a guard reads, %d moves into a hand, %d objects placed (%d pending)"
       % (len(hand_reads), len(hand_writes), len(placed | moved), len(possession_pending_seen)))
-print("vocabulary: %d trait or need names a guard reads that the resident does not have"
+print("vocabulary: %d guards read a resident attribute, the form the grammar deleted"
       % len(vocabulary))
 print("need terms: %d read by a rule, %d of them reachable from the authored value and the "
       "deltas the day applies" % (len(need_terms), len(need_terms) - len(unreachable_needs)))
@@ -654,8 +643,8 @@ print("presence: %d of %d guards name a space or a move nobody makes when the ru
 print("reach: %d of %d rules have a tick at which every term it evaluates can be true at once"
       % (len(satisfiable), len(payload)))
 print("reach scope: time, belief, flag, space and transition terms are evaluated; every other "
-      "term is assumed true, so this line does not vouch for a need, a trait, a relationship, "
-      "a held object or a visibility test")
+      "term is assumed true, so this line does not vouch for a trait, a relationship, a held "
+      "object or a visibility test (need terms are checked on the line above)")
 for rid in blocked:
     rule = [r for r in payload if r["id"] == rid][0]
     ok, why = presence_ok(rule)
