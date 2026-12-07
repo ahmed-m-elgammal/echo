@@ -46,7 +46,7 @@ step of the chosen plan. It does not move the resident, change beliefs, or touch
   important line in this document: it is what makes section 22.3's "characters only
   act on information they plausibly know" true rather than aspirational.
 - Score against a need it cannot feel. No global utility terms.
-- Re-plan every tick. A plan survives until invalidated or completed.
+- Re-plan every step. A plan survives until invalidated or completed.
 - Let a trait be an unnamed bonus. If a trait moves a decision, the trace says which
   term and by how much.
 
@@ -54,7 +54,7 @@ Two of those four are enforced by construction rather than by discipline, and th
 which, because a rule nobody can check is a wish.
 
 The first is enforced by what the decision system is handed. Not a world handle and not the
-belief store alone: a **perceived view**, built for one resident at one tick, holding their
+belief store alone: a **perceived view**, built for one resident at one step, holding their
 own row, the space they are in, the objects and residents in it, and the belief store. The
 view has no field for a fact's value and no row for anything the resident cannot perceive,
 so a planner that wants the letter's location has to ask the belief store for it, and
@@ -95,7 +95,7 @@ Two separate steps, and the second one is deliberately dumb.
   search yet, and this paragraph does not claim one: when the planner lands, its number
   goes in `tests/perf/budgets.json` beside the other two and this line points at it. If no
   plan exists the goal is marked `unplannable` and demoted for `unplannable_demote_t`
-  (1800 seconds) rather than retried every tick.
+  (1800 seconds) rather than retried every step.
 
 **Where a simpler approach beats it.** At MVP scale, with ten actions and two goals
 per resident, a flat scored-action table would produce almost the same behaviour for a
@@ -137,7 +137,7 @@ to make.
 
 An event invalidates a plan when it could change the answer to one of those four questions
 for that resident: it happened inside their view, or it changed a belief they hold. Anything
-else is not their problem, and asking every resident on every tick is the cost this rule
+else is not their problem, and asking every resident on every step is the cost this rule
 exists to avoid.
 
 **Failure mode to watch.** A resident who is deciding but visibly dithering: walking
@@ -212,13 +212,13 @@ prior for that topic. A belief you have not thought about since breakfast is wea
 dinner, which is how a witness becomes unsure without anyone lying to them.
 
 The pass is a scheduled consequence, not a read-time adjustment: a belief that fades is an
-event, so it is committed at the tick it happens and not when someone looks at the cell.
+event, so it is committed at the step it happens and not when someone looks at the cell.
 It runs every `decay_interval` (six sim-hours) and may spread its work across at most
 `decay_window_ticks` after that mark, so the oldest cell ages at the interval and the
 newest at the interval plus the window. The window is in the contract because the budget
-is per tick: a pass over the whole store is one queue item, and one item can cost more
+is per step: a pass over the whole store is one queue item, and one item can cost more
 than `tick_budget`, which the item limit below does not prevent. A minute of window out of
-six hours is nothing a player can see; a tick that blows its budget is a hitch.
+six hours is nothing a player can see; a step that blows its budget is a hitch.
 
 **Where a simpler approach beats it.** For 24 of the 29 facts, a three-valued belief
 (unknown, true, false) with an integer confidence and a fixed per-channel cap is
@@ -431,6 +431,14 @@ vanished, with `first_divergence_t` at the second the rule would have fired.
 
 ## 5. Discrete event simulation
 
+**Two words, one thing each.** A **second** is the unit of simulated time: `t` counts them
+and the day is 50,400 of them. A **step** is one advance of the clock to the next second
+with something due, processing everything due there: a step is a moment the world moved, an
+empty second is not one, and this day has 84 of them. `clock.advanced` is emitted once per
+step, and it is structural, so it never counts as a story event (docs/02). The code's
+identifiers still say tick where this doc says step, `tick()`, `tick_budget`, `TickResult`,
+`decay_window_ticks`, and a name that says tick means a step.
+
 **Owns.** The clock, the queue of scheduled things, and the order in which everything
 happens. It is the only thing that advances time.
 
@@ -438,7 +446,7 @@ happens. It is the only thing that advances time.
 queued by the decision system, and the player's advance commands.
 
 **Writes.** The current `t`, the event queue, and a `TickResult` naming what was
-processed. It emits `clock.advanced` once per tick, and that line is structural: it is the
+processed. It emits `clock.advanced` once per step, and that line is structural: it is the
 clock recording that it ran, so it is bounded by the day's length and it never counts as a
 story event. docs/02's bounding-the-log section defines the two kinds and carries the
 numbers.
@@ -446,27 +454,27 @@ numbers.
 **Must never.**
 - Iterate a frame loop. There is no per-frame update in the simulation, and the
   headless build has no frames at all.
-- Mutate needs every tick. Needs are a pure function of time and the last write, so
+- Mutate needs every step. Needs are a pure function of time and the last write, so
   decay is computed when a need is read, not when the clock moves. This is what keeps the
   day's story events bounded by what happens rather than by how long the day is; docs/02's
   bounding-the-log section carries the numbers and defines what a structural event is.
 - Tie-break by insertion accident. Ordering is `(t, phase, priority, seq)`, a total
   order where `seq` is a monotonic counter, so two events at the same second always
   resolve the same way and a replay reproduces the order exactly.
-- Let a tick do unbounded work. A tick processes at most 500 due items and then yields
+- Let a step do unbounded work. A step processes at most 500 due items and then yields
   with `more_pending`, so the renderer never stalls. The item limit is not the work limit:
   one item that loops over the whole store can cost more than `tick_budget` on its own, so
-  work that scales with state is sliced across ticks inside its own window (section 2's
+  work that scales with state is sliced across steps inside its own window (section 2's
   decay pass) rather than done in one.
 
 **The unit of time is one simulated second, stored as `int`** (docs/07 D1). Day 1
-00:00:00 is tick 0. Content is authored in minutes and the compiler multiplies by 60, so
-a designer never types a large number, and a minute tick cannot express the difference
+00:00:00 is second 0. Content is authored in minutes and the compiler multiplies by 60, so
+a designer never types a large number, and a whole second cannot express the difference
 between 09:18:10 and 09:18:40 without falling back on insertion order.
 
 **The MVP-honest version.** A binary min-heap keyed on `(t, phase, priority, seq)`.
-`phase` is the coarse stage inside a tick: 0 perceive, 1 decide, 2 act, 3 consequence, so
-everyone perceives a tick's outcomes before anyone decides on them. `priority` is the
+`phase` is the coarse stage inside a step: 0 perceive, 1 decide, 2 act, 3 consequence, so
+everyone perceives a step's outcomes before anyone decides on them. `priority` is the
 authored band inside the phase: 0 cancellation and invalidation, 1 scheduled activities,
 2 reactions, 3 decay and maintenance. `tick()` pops everything due at the earliest time
 and runs the settle pass, which fires conditional rules until quiescent, capped at 32
@@ -474,9 +482,11 @@ iterations, and forces quiescence with a logged diagnostic if it hits the cap.
 `advance_to(t_max)` loops. `advance_to_next_notable(min_notability)` runs until an event
 whose notability clears the threshold or an episode beat.
 
-**Do not skip ticks for speed.** The whole episode is 50,400 ticks and costs about 2.7 ms at the
-measured 52.84 us per thousand, so a fast-forward that stepped over the ticks the rules live on
-would buy a rounding error and lose the day. Rules are evaluated per tick inside the loop, and the
+**Do not skip steps for speed.** The whole episode is 50,400 simulated seconds and costs about
+2.7 ms, which is the measured 52.84 us per thousand simulated seconds: a per-second cost, not
+a count of processed events, since the clock reaches the end of the day in 84 steps. A
+fast-forward that stepped over a step the rules live on would buy a rounding error and lose the
+day. Rules are evaluated at every step inside the loop, and the
 settle pass runs on every second the clock processes, so a rule sees sixty opportunities where an
 older design gave it one; the determinism suite in docs/04 is what proves sixty small advances end
 at the same digest as one large one. `advance_to_next_notable` is for a viewer that wants to jump
@@ -489,8 +499,8 @@ impossible, and cost a hundred times the work. If anything is cut for time, cut 
 the other four.
 
 **Failure mode to watch.** An event that schedules itself and re-queues in the same
-tick, producing an infinite loop the player experiences as a freeze. Every rule that
-queues a reaction must queue it at least one tick later, and the tick budget is the
+second, producing an infinite loop the player experiences as a freeze. Every rule that
+queues a reaction must queue it at least one step later, and the step budget is the
 safety net.
 
 **Second failure mode.** A queue that runs dry before the declared horizon. Nothing in
@@ -515,12 +525,12 @@ func pending_count() -> int
 ```
 
 **Test.** Advance a full day with no interventions and assert the event count stays
-under five thousand, the log ends at the same digest on two runs, and no single tick
+under five thousand, the log ends at the same digest on two runs, and no single step
 processed more than its budget.
 
 ---
 
-## How the five compose in one tick
+## How the five compose in one step
 
 This is the sequence the world state manager runs, and the only place all five meet.
 
@@ -540,7 +550,7 @@ This is the sequence the world state manager runs, and the only place all five m
 8. The episode director fires the beat that is due, commits `beat.fired`, checks outcome
    predicates, and may close the episode. Every authored beat is queued at its `at_t` when
    the episode opens, in the scheduled band. This is a queue item and not a poll: the clock is event-stepped,
-   so a director that only checks on ticks some other system caused will never notice the
+   so a director that only checks on steps some other system caused will never notice the
    beats nobody else is around for, and the day ends when the queue runs dry.
    The scheduler also queues each block boundary, in the maintenance band. A boundary
    writes presence and commits nothing: it is derived from the authored day, so it has no

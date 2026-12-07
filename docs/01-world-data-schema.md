@@ -46,7 +46,7 @@ the episode. `validate_data.py` checks that every reference resolves, so a load 
 would fail at runtime fails in CI instead.
 
 Four validators run without Godot and are expected to be green before anything is pushed:
-`validate_data.py` for references, MVP counts and the pre-clock tick; `validate_schema.py`,
+`validate_data.py` for references, MVP counts and the pre-clock block; `validate_schema.py`,
 which checks every authored record against the same schema subset
 `sim/content/schema_check.gd` implements, so a bound that would refuse a real record fails
 here rather than in the engine; `validate_network.py` for the event network; and
@@ -58,8 +58,8 @@ and a belief nothing grants, then reports how many rules can fire from the autho
 Three files carry numbers and words rather than records, and each owns exactly one thing.
 
 - **`data/world/tuning.json`** owns the behaviour-changing numbers that must not live in
-  a `.gd` file: the tick's event budget, the settle-pass iteration cap, the notability of a
-  failed expectation, the notability floor at which a tick flags an event as notable, the
+  a `.gd` file: the step's event budget, the settle-pass iteration cap, the notability of a
+  failed expectation, the notability floor at which a step flags an event as notable, the
   pin ceiling, and a closed `memory` block of eleven numbers for the ACT-R store. One object,
   `$defs.tuning`, seven keys, every one of them required and every one an integer. Adding a
   number here is a content change; adding one to code is a review failure.
@@ -202,7 +202,7 @@ Nothing else in the MVP is allowed to be a meter.
 }
 ```
 
-Clock needs are never mutated per tick. A need's value at time `t` is computed from its
+Clock needs are never mutated per step. A need's value at time `t` is computed from its
 value at `last_update_t` and the elapsed minutes, which is why the day's event count is
 bounded by what happens rather than by how long it lasts. docs/02's bounding-the-log section
 carries the numbers, in one place, so this file does not repeat them.
@@ -242,7 +242,7 @@ a beat no rule names fails the build, because a beat nothing reacts at is a mome
 timeline with no mechanism behind it. That is Appendix B applied to the beats.
 
 `beat_ref` names the beat a rule exists for. It does not constrain when the rule fires: a rule
-fires at the first tick its guard holds, which can be long after its beat and is sometimes a whole
+fires at the first step its guard holds, which can be long after its beat and is sometimes a whole
 scene later. Hoda's break names the meeting because it needs the blame to have landed there, and
 the largest gap in the episode today is seventy-two minutes, on the two rules that wait for Abdo to
 walk into the store room. The distribution of rules over beats is not written down here because it
@@ -280,7 +280,7 @@ the flag without firing before the clock. docs/04 check 8 is the check that need
 
 A seed rule also requires the episode's `pre_clock` block, and the block requires at least
 one seed rule: neither is expressible alone. A seed rule's `p_permille` must be 1000, because
-the pre-clock pass has no random stream to draw from. `pre_clock.at_t` has to name the same tick as
+the pre-clock pass has no random stream to draw from. `pre_clock.at_t` has to name the same second as
 the rule, which is checked, because a block twenty minutes away from the rule it exists for
 reads as correct. docs/02 has the pass itself.
 
@@ -313,9 +313,9 @@ nothing read them yet, which is the same shape as a guard term with no producer 
 `validate_data.py` reads every field the grammar defines and names the field and the value, and
 docs/04 check 17 makes the loader refuse the same names at load.
 
-`p_permille` below 1000 draws once per opportunity, an opportunity being the tick the guard becomes
-true, from a stream named `rule:<id>`. Per rule and not per tick: a rule whose guard persists does
-not fire every tick, and a stream that carried the tick would make retuning one rule shift that
+`p_permille` below 1000 draws once per opportunity, an opportunity being the step the guard becomes
+true, from a stream named `rule:<id>`. Per rule and not per step: a rule whose guard persists does
+not fire every step, and a stream that carried the step would make retuning one rule shift that
 rule's later draws, so the number the author wrote would stop meaning what they meant. 1000 draws
 nothing, and the outcome varies between seeds and is identical within one. That is the whole of
 controlled variation: a designer tuning how often Yusra cracks is changing one integer.
@@ -573,7 +573,7 @@ token cost, and a trace describing what residue it leaves and who could find it.
 
 See the episode document for both.
 
-The episode also carries `pre_clock`, the world at the tick before the clock starts, which is
+The episode also carries `pre_clock`, the world at the second before the clock starts, which is
 where an `episode_seed` rule fires. It is optional, and an episode whose first event happens
 at t=0 has none.
 
@@ -585,7 +585,7 @@ at t=0 has none.
 }
 ```
 
-`at_t` is negative minutes. `spaces` is presence at that tick. `state` is a map from a dotted
+`at_t` is negative minutes. `spaces` is presence at that second. `state` is a map from a dotted
 state path to a scalar, applied as-is into world state so a guard reads it the way it reads
 state a rule wrote; the paths live under `episode.`, which is the namespace rule effects
 write, so `pre_clock` is a second writer of that namespace rather than a namespace of its

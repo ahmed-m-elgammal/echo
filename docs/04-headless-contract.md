@@ -84,13 +84,13 @@ can grey out what cannot be done and explain why, without ever applying anything
 2. **No wall clock.** `t` only moves when the layer asks it to.
 3. **No OS calls.** No file IO, no `Time`, no `OS`, no `Input`. The sim reads its data
    from dictionaries the layer hands it in `create`, and emits dictionaries.
-4. **Tick is monotone.** `t` never decreases, and `tick()` never returns events with a
-   time before the previous tick's.
+4. **Time is monotone.** `t` never decreases, and `tick()` never returns events with a
+   time before the previous step's.
 5. **Ids are stable and never reused.** An event id refers to the same event forever,
    including after compaction, which is why tombstones exist.
 6. **Queries are pure.** Calling any `q_` function a thousand times changes nothing,
    including the RNG streams.
-7. **A snapshot is complete.** `restore(snapshot())` at any tick produces a simulation
+7. **A snapshot is complete.** `restore(snapshot())` at any step produces a simulation
    that emits the same subsequent events as the original, and the same `digest()`.
 8. **`digest()` is a function of state, not of history.** Two paths that reach the same
    state have the same digest. This is the test that catches accidental history
@@ -133,7 +133,7 @@ can grey out what cannot be done and explain why, without ever applying anything
 ```
 
 `residents[].plan` is the chosen plan as the resident holds it: the goal it serves, the
-plan template id, the remaining steps, and the tick it was chosen. Its writer is named so
+plan template id, the remaining steps, and the second it was chosen. Its writer is named so
 it has one: the decision system emits the plan inside the `resident.decided` event's
 `effects`, and the world state manager applies it, which is the only path that writes a
 resident's row (docs/03 rule 2). It is bounded by `plan_depth_cap`, so a plan cannot grow
@@ -183,18 +183,18 @@ for the simulation, and they map onto section 29's acceptance criteria.
 | 1 | determinism | two runs, same seed, no interventions: identical digest at every beat |
 | 2 | restore | snapshot at t=18000 (five hours in), restore, run both to 50400: identical digest and event ids |
 | 3 | intervention determinism | same seed plus the same intervention list, in order: identical digest |
-| 4 | order independence | two interventions at different ticks produce the same digest regardless of the order the layer submits them, when their targets are disjoint |
+| 4 | order independence | two interventions at different times produce the same digest regardless of the order the layer submits them, when their targets are disjoint |
 | 5 | schedules run | with no interventions, every resident's space at each minute matches their schedule block |
-| 6 | knowledge gating | no resident ever acts on a fact absent from their belief store; assert by scanning every event's `knowledge_used` against the belief snapshot at that tick |
+| 6 | knowledge gating | no resident ever acts on a fact absent from their belief store; assert by scanning every event's `knowledge_used` against the belief snapshot at that step |
 | 7 | belief gating | a resident who was not a perceiver and was not told never gains a belief about an event |
 | 8 | chain completeness | every event with a non-null `cause.rule` has at least one `cause.direct` entry or comes from a rule marked `episode_seed: true`, which only a rule firing before the clock start may be |
 | 9 | chain resolution | `q_chain` from any event returns a graph with no dangling ids, before and after compaction |
-| 10 | compaction safety | run 30 sim-days, force compaction at every tick boundary: digest unchanged versus no compaction |
+| 10 | compaction safety | run 30 sim-days, force compaction at every step boundary: digest unchanged versus no compaction |
 | 11 | log bound | after 30 sim-days, retained records under the cap, and the pin set is non-empty |
 | 12 | four interventions | each of the four player-facing types changes at least one outcome predicate versus the no-intervention run |
 | 13 | three families | at least three outcome families are reachable by some intervention sequence, and none is reachable only by one specific sequence |
-| 14 | save round trip | save, quit, load, and the next tick emits the same event ids as the run without the save |
-| 15 | pre-clock pass | with the episode's `pre_clock` block the `episode_seed` rule fires at that tick and its presence and state are in the world at t=0; with the block removed the day starts clean at 0; and a block whose `at_t` disagrees with the seed rule, a seed rule with no block, a block with no seed rule, and a seed rule with `p_permille` below 1000 are each refused at load |
+| 14 | save round trip | save, quit, load, and the next step emits the same event ids as the run without the save |
+| 15 | pre-clock pass | with the episode's `pre_clock` block the `episode_seed` rule fires at that second and its presence and state are in the world at t=0; with the block removed the day starts clean at 0; and a block whose `at_t` disagrees with the seed rule, a seed rule with no block, a block with no seed rule, and a seed rule with `p_permille` below 1000 are each refused at load |
 | 16 | content dump | `tests/dump_guards.gd` loads the content with no world and prints one row per guard term with the parser's own kind and fields; the dump exits non-zero when any guard fails to parse, and `data/validate_guards.py` refuses a dump that is stale, that names a rule the file does not have, that leaves a rule without a term, or that carries a kind no store can answer |
 | 17 | referents | every name a rule uses resolves at load, and a name with no row is refused with the field and the value rather than the rule alone: a move's object, space and container; the resident and the fact in a belief; the resident and the need in a `need.delta`; both ends and the axis of a `rel.delta`; the rule a `queue` names; and in a guard every resident, space, object, fact, need, trait and relationship axis. `data/validate_data.py` is the content-side twin and reads the same fields |
 
@@ -265,7 +265,7 @@ anything that reads the text is a lint that cannot be the authority. The two `t 
 the patterns in the validator are the queue. The validator carries no count of its own patterns:
 that number changes with every edit and would be stale by the next one.
 
-The sharp edge is the unit. The parser's time term is in ticks, so `t == -740` comes back as
+The sharp edge is the unit. The parser's time term is in seconds, so `t == -740` comes back as
 `value: -44400` with `authored_minutes: -740` beside it. The other three readers see `-740`, the
 number the author wrote. A test written from a validator's reading would encode minutes as the
 truth and then disagree with the engine it was written to pin, so a test that touches a time term

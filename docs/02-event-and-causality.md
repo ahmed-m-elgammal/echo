@@ -84,12 +84,12 @@ future beat does cause something, the edge gets authored then, with the rule tha
 
 ## Before the clock starts
 
-The episode opens at Thursday 07:00 and the clock's first tick is t=0, but the first link in
+The episode opens at Thursday 07:00 and the clock's first second is t=0, but the first link in
 the chain happened the evening before: Abdo moved the mail tray into the cupboard on
 Wednesday because the floor was wet, and the day is a consequence of that. The event cannot
 be produced by the day, because nothing in the day precedes it.
 
-So the episode carries a `pre_clock` block: the tick, the presence, and the state the world
+So the episode carries a `pre_clock` block: the second, the presence, and the state the world
 has at it.
 
 ```
@@ -102,16 +102,16 @@ has at it.
 
 The state lives under `state.episode`, the namespace rule effects write, so `pre_clock` is a
 second writer of it rather than an exception to it: `episode.weather.floor_wet` is ordinary
-world state from that tick onward.
+world state from that second onward.
 
 `at_t` is minutes before the clock starts, so it is negative: -740 is Wednesday 18:40. The
-engine evaluates rules once at that tick, and it evaluates only the rules marked
+engine evaluates rules once at that second, and it evaluates only the rules marked
 `episode_seed`. No ordinary rule runs there, however its guard reads. Then the clock starts
 at 0 with whatever the seed left behind.
 
 Five things about that pass are fixed rather than left to the implementation.
 
-**One tick, not a window.** A window would let a condition-only rule fire before the day, and
+**One second, not a window.** A window would let a condition-only rule fire before the day, and
 it would make the exemption in check 8 unbounded, because every rule that fired in it would
 need a cause it cannot have.
 
@@ -121,19 +121,19 @@ is no different: the placed space holds until the schedule's own first boundary 
 at t=0, and that boundary is authored in `schedules.json`, which is the only thing allowed to
 move a person into the day.
 
-**The block and the rule name the same tick.** `pre_clock.at_t` has to equal the `t` in the
+**The block and the rule name the same second.** `pre_clock.at_t` has to equal the `t` in the
 `episode_seed` rule's guard, and `validate_data.py` refuses a disagreement. The data carried
 -720, which is 19:00, against a documented 18:40, and nothing noticed until the sweep that
 found it. That is what the check is for.
 
-**Both directions are required.** A seed rule with no `pre_clock` block has no tick to fire
+**Both directions are required.** A seed rule with no `pre_clock` block has no second to fire at
 at, and a `pre_clock` block with no seed rule is a world nothing runs in. Both fail the
 build.
 
 **The seed is certain.** A seed rule's `p_permille` must be 1000, and the validator refuses
 any other value. The pre-clock pass has no random stream, and it must not need one: if a seed
 could fire on a probability, the day's first draw would depend on whether a pre-clock rule
-fired, which branches determinism before tick 0. Every digest, every seeded test and every
+fired, which branches determinism before second 0. Every digest, every seeded test and every
 recorded day would then depend on a coin flip that happened before the day started.
 
 The seed event is the log's first record, at a negative t, with an empty `cause.direct` and an
@@ -157,7 +157,7 @@ an explanation the episode cannot produce, and the investigation screen would of
 with nothing behind it. `validate_network.py` holds that rule, `a_move_follows_a_decision`.
 
 So a boundary does three things and no more. It is a queued maintenance item at its
-`from_t`, so presence is correct at the tick any event looks. The last block's **end** is
+`from_t`, so presence is correct at the second an event looks at. The last block's **end** is
 queued as a boundary as well, and it moves nobody: no block starts there, so it changes no
 presence. It exists so the clock reaches the declared horizon instead of stopping at the last
 block that began, which is the difference between a day that ends because the episode says so
@@ -332,14 +332,14 @@ So the rules, and each one is checkable:
   something used to be there, which is what a tombstone is for.
 - **Compaction does not renumber.** A digest is a new record with its own id, and it
   points at the ids it summarises through `cites`. It never renumbers what it replaces.
-- **A tombstone keeps five things and nothing else:** the id, the tick, the type, the
+- **A tombstone keeps five things and nothing else:** the id, the second, the type, the
   actor, and the location, plus a summary key that renders as a sentence. The id because
   that is what an edge cites; the type and the actor because they choose the sentence; the
-  tick and the place because a player needs to know when and where. It keeps no `inputs`,
+  second and the place because a player needs to know when and where. It keeps no `inputs`,
   no `outcome`, no `causes` and no `text`. Those are precisely what a tombstone is the
   absence of, and a tombstone that kept them would be the record it replaced.
 
-The contract test that guards this is docs/04's restore test: snapshot at a tick, restore,
+The contract test that guards this is docs/04's restore test: snapshot at a step, restore,
 run both to the end, and require the same digest and the same event ids.
 
 ## Time is signed everywhere
@@ -388,9 +388,10 @@ does, and no field can do that walk's job. The decay pass is the reason it matte
 commits `belief.updated` with the belief's own origin as a `cause.direct` trigger, so an
 origin holding a distant root would make the chain cite an event two or three steps back
 and skip the step that changed the belief, which is exactly the step a counterfactual walk
-has to pass through. Two people who had the same claim from the same source therefore no
-longer share an origin, so evidence cannot be deduplicated by origin alone; the trail keeps
-every step, and that is what still shows the shared source.
+has to pass through. Two people told the same thing by one speaker are two tellings and so
+two pieces of evidence, which is the more accurate count rather than the less. What the dedup
+has to stop is one event applied twice to one belief, and the immediate origin still does
+that.
 
 The investigation screen joins them at render time. That is what lets it show a
 confirmed fact and a character's assumption in the same timeline without lying about
@@ -456,7 +457,7 @@ first, then lowest salience, then oldest. This episode never approaches the cap 
 single session; across a long sandbox session it evicts about 60 records per sim-day.
 
 **Determinism of compaction.** Compaction is a pure function of the log and the pin
-set, and it runs only at a tick boundary. Two runs of the same seed compact
+set, and it runs only at a step boundary. Two runs of the same seed compact
 identically. That is only safe because of the write-only rule at the top.
 
 ## What the investigation screen reads

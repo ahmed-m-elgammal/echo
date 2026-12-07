@@ -58,8 +58,12 @@ func observe(actor: String, fact_id: String, value: Variant, clarity_milli: int,
 
 
 ## Testimony. kappa is trust times the speaker's own certainty times the channel
-## (docs/algorithms 3.3), so a speaker who is guessing passes on a weak claim, and
-## the origin is the root event the claim traces to, not the speaker.
+## (docs/algorithms 3.3), so a speaker who is guessing passes on a weak claim. The
+## origin the listener records is the event that changed their belief, which is the
+## telling and neither the speaker nor the root: the root is reached by walking
+## cause.direct back (docs/02). The line below still hands over the cell's earliest
+## evidence, so until the belief stores the event that changed it, a listener's
+## origin is the root and the chain cites a step too far back.
 func tell(speaker: String, listener: String, fact_id: String, trust_milli: int,
 		channel_milli: int, t: int) -> Dictionary:
 	var said := belief(speaker, fact_id)

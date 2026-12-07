@@ -33,17 +33,17 @@ Read in full before writing this: `docs/algorithms/utility-ai-goap.md` (1144 lin
 loop event-driven so a quiet night costs nothing. My `docs/03` §5 chose one minute.
 
 Their argument is better and my reason for minutes was wrong. I picked minutes because
-content is authored in minutes and because a coarser tick is cheaper. But the loop never
-iterates ticks, so a finer unit costs no work at all, and the content compiler can
+content is authored in minutes and because a coarser unit is cheaper. But the loop never
+visits every second, so a finer unit costs no work at all, and the content compiler can
 multiply minutes by 60. What minutes cost is expressiveness exactly where this episode
 lives: Hala's round passes at 09:00, she finds the tray empty at 09:05, Mariam gives up
 at 09:40. Inside a minute, two events at 09:18:10 and 09:18:40 can only be ordered by
 `seq`, which is insertion order and therefore arbitrary. A second is a real ordering that
 a designer can reason about; `seq` is a fact about the queue.
 
-So: **tick = 1 simulated second, `int`**, day 1 00:00:00 is tick 0. `docs/03` §5 and
+So: **the unit is 1 simulated second, `int`**, day 1 00:00:00 is second 0. `docs/03` §5 and
 `docs/02` are amended. Everything else in my discrete-event section stands: event-stepped,
-`(t, phase, priority, seq)` total order, a per-tick work budget, `advance_to_next_notable`.
+`(t, phase, priority, seq)` total order, a per-step work budget, `advance_to_next_notable`.
 
 ## D2. The utility document's 10-second tick is not a clock, it is a cadence
 

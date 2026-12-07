@@ -13,9 +13,12 @@ extends RefCounted
 ## section 2, "Must never"). The cap is a ceiling on what is reported, not a floor:
 ## a capped cell that later sees the thing itself can still climb.
 ##
-## Evidence is deduplicated by origin and capped at four. An origin is the root
-## event a claim traces to, so two people who both had it from Rasha are one piece
-## of evidence, not two, and the trace names the shared source.
+## Evidence is deduplicated by origin and capped at four. An origin is the event
+## that changed the belief: the sighting, the telling, the rule that fired. It is
+## the immediate cause and not the root, which is reached by walking cause.direct
+## back rather than by reading a field (docs/02). Two people told the same thing by
+## one speaker are two tellings and so two pieces of evidence, which is the more
+## accurate count; what the dedup stops is one event applied twice to one belief.
 
 const CLAMP := 3000
 const CAP_OWN := 1000
