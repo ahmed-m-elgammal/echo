@@ -9,9 +9,9 @@ extends RefCounted
 ## direction.
 
 const CONDITIONAL := {
-	# Waits on the player: no authored block puts Rasha in shop_back, so only an
-	# intervention gets her there inside the rule's window.
-	"rule_rasha_reads_letter": "needs the player to move Rasha to shop_back, which no authored block does",
+	# Nothing here today. An entry is a rule the reference day cannot reach, with the
+	# condition named; the stale check fails when one becomes reachable, so this list
+	# emptying is the goal, not a tidy-up.
 }
 
 var _config: Dictionary = {}
