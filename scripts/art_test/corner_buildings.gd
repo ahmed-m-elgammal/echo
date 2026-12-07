@@ -58,6 +58,12 @@ static func _apartment(iso: IsoBuilder, layer: Node2D, night: bool) -> void:
 static func _shop(iso: IsoBuilder, layer: Node2D, night: bool) -> void:
 	iso.add_box(APT_X1, SHOP_Y0, 0.0, 0.0, 0.0, SHOP_H, ArtPalette.SHOP_WALL, true, ArtPalette.ROOF_SHOP)
 	iso.add_box(APT_X1 - 0.08, SHOP_Y0 - 0.08, SHOP_H, 0.08, 0.08, SHOP_H + 0.24, ArtPalette.SHOP_WALL, false, ArtPalette.ROOF_SHOP)
+	# The shop roof is the largest single plane in the frame, so it gets an edge
+	# and something standing on it. Structure, not noise.
+	iso.add_box(-1.5, -0.12, SHOP_H, 0.06, 0.06, SHOP_H + 0.2, ArtPalette.BRICK_SHADE)
+	iso.add_box(-0.12, SHOP_Y0, SHOP_H, 0.06, 0.06, SHOP_H + 0.2, ArtPalette.BRICK_SHADE)
+	iso.add_box(-1.06, -1.26, SHOP_H, -0.62, -0.84, SHOP_H + 0.36, ArtPalette.TRIM, true, ArtPalette.JOINERY)
+	iso.add_box(-1.36, -0.66, SHOP_H, -1.14, -0.44, SHOP_H + 0.52, ArtPalette.BRICK)
 	iso.add_poly(iso.wall_y(-0.01, -1.44, -0.78, 0.45, 2.25), ArtPalette.GLASS)
 	iso.add_poly(iso.wall_y(-0.02, -1.4, -0.82, 0.55, 2.15), ArtPalette.WINDOW_WARM)
 	iso.add_poly(iso.wall_y(-0.01, -0.66, -0.12, 0.0, 2.3), ArtPalette.DOOR)
@@ -68,6 +74,34 @@ static func _shop(iso: IsoBuilder, layer: Node2D, night: bool) -> void:
 	iso.add_poly(iso.wall_x(-0.02, -1.55, -0.95, 0.55, 2.1), ArtPalette.WINDOW_WARM)
 	_awning(iso, layer, 0.0, -1.52, 0.04, 3.12, 0.72, 2.78, ArtPalette.AWNING, ArtPalette.AWNING_DARK, true)
 	_awning(iso, layer, 0.0, -1.62, 0.04, 3.12, 0.72, 2.78, ArtPalette.AWNING, ArtPalette.AWNING_DARK, false)
+	# Structure on the shop front. The wall above the awning was one flat green
+	# face and it made the whole scene read flat: a shadow line where the awning
+	# meets the wall, a painted fascia with a word on it, a cornice, and a door
+	# frame standing proud so the doorway reads as recessed.
+	var under := iso.shade(ArtPalette.JOINERY, 0.62)
+	iso.add_poly(iso.wall_y(-0.03, -1.5, 0.0, 2.74, 3.02), under)
+	iso.add_poly(iso.wall_x(-0.03, -1.7, 0.0, 2.74, 3.02), under)
+	# a poster panel on the side wall, so the right face is not one green plane
+	iso.add_poly(iso.wall_x(-0.035, -1.56, -1.22, 1.2, 2.05), ArtPalette.TRIM)
+	iso.add_poly(iso.wall_x(-0.04, -1.52, -1.26, 1.7, 1.94), ArtPalette.JOINERY)
+	iso.add_poly(iso.wall_x(-0.04, -1.5, -1.28, 1.28, 1.6), ArtPalette.BRICK_SHADE)
+	iso.add_poly(iso.wall_y(-0.035, -1.44, -0.06, 3.08, 3.56), ArtPalette.TRIM)
+	var lx := -1.32
+	while lx < -0.2:
+		iso.add_poly(iso.wall_y(-0.04, lx, lx + 0.1, 3.18, 3.44), ArtPalette.JOINERY)
+		lx += 0.19
+	iso.add_box(-1.5, 0.0, 3.56, 0.04, 0.12, 3.66, ArtPalette.TRIM)
+	iso.add_box(-0.76, 0.0, 0.0, -0.66, 0.14, 2.4, ArtPalette.TRIM)
+	iso.add_box(-0.12, 0.0, 0.0, -0.02, 0.14, 2.4, ArtPalette.TRIM)
+	iso.add_box(-0.8, 0.0, 2.3, 0.02, 0.16, 2.46, ArtPalette.TRIM)
+	iso.add_box(-0.78, 0.0, 0.0, 0.0, 0.26, 0.07, ArtPalette.STONE)
+	# a produce stall against the base, so the ground floor has something to read
+	iso.add_box(-1.46, 0.0, 0.0, -0.94, 0.34, 0.7, ArtPalette.BRICK_SHADE)
+	iso.add_box(-1.5, 0.0, 0.66, -0.9, 0.4, 0.74, ArtPalette.BRICK)
+	iso.add_line(PackedVector2Array([iso.pt(-1.5, 0.4, 0.74), iso.pt(-0.9, 0.4, 0.74)]), ArtPalette.TRIM, 4.0, layer)
+	iso.disc(iso.pt(-1.34, 0.18, 0.88), 0.095 * iso.unit, ArtPalette.PRODUCE_ORANGE, 12, layer)
+	iso.disc(iso.pt(-1.17, 0.18, 0.88), 0.095 * iso.unit, ArtPalette.PRODUCE_RED, 12, layer)
+	iso.disc(iso.pt(-1.0, 0.2, 0.88), 0.095 * iso.unit, ArtPalette.PRODUCE_GREEN, 12, layer)
 
 
 static func _cafe(iso: IsoBuilder, layer: Node2D, night: bool) -> void:

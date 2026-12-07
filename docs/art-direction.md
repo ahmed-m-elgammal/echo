@@ -86,6 +86,14 @@ vertically, so:
 - interior detail is limited to one value change per garment. Two tones on a coat is a
   close-up detail, not a phone detail.
 
+**Recorded deviation (art test, December 2026).** The residents in
+`scenes/art_test.tscn` carry 9 to 13 polygon parts each, over this budget, on purpose.
+The budget was written before the figures existed at 390 pt wide. At the framing this
+doc asks for, a resident is about 19% of frame height, and at that size the apron, bag,
+tray and hair are what make the figures legible and their three silhouettes distinct.
+Legibility at phone width wins over the part count. Do not cut these back to six parts
+without looking at the exported build first.
+
 **Distinctness test.** Fill all residents with one colour, screenshot at 390x844, look at
 it for three seconds. If any two are confusable, change an outline, not a colour.
 

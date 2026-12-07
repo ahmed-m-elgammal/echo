@@ -123,8 +123,11 @@ static func _sitter(u: float) -> ResidentFigure:
 	]), ArtPalette.JACKET)
 	f.disc_part(f.torso, Vector2(0.24 * u, -0.78 * u), 0.05 * u, ArtPalette.SKIN, 12)
 	f.box_part(f.torso, Vector2(0.3 * u, -0.8 * u), 0.11 * u, 0.16 * u, ArtPalette.DOOR)
-	f.disc_part(f.torso, Vector2(0.12 * u, -1.14 * u), 0.12 * u, ArtPalette.SKIN, 20)
-	f.disc_part(f.torso, Vector2(0.08 * u, -1.19 * u), 0.13 * u, ArtPalette.HAIR, 20)
+	# A narrow neck under a lifted head: the notch is what keeps the head from
+	# merging into the shoulder line in silhouette.
+	f.box_part(f.torso, Vector2(0.08 * u, -1.16 * u), 0.08 * u, 0.3 * u, ArtPalette.SKIN)
+	f.disc_part(f.torso, Vector2(0.1 * u, -1.44 * u), 0.11 * u, ArtPalette.SKIN, 20)
+	f.disc_part(f.torso, Vector2(0.06 * u, -1.49 * u), 0.12 * u, ArtPalette.HAIR, 20)
 	return f
 
 
