@@ -106,6 +106,9 @@ static func _signature(iso: IsoBuilder, layer: Node2D, s: Dictionary) -> void:
 				z -= 0.42
 				k += 1
 			iso.add_box(x1 - 0.6, 0.55, 0.0, x1 - 0.25, 0.85, 1.0, ArtPalette.BRICK_SHADE)
+			# rim and slat line, so it is a crate and not a plain cube
+			iso.add_box(x1 - 0.64, 0.51, 1.0, x1 - 0.21, 0.89, 1.06, ArtPalette.BRICK)
+			iso.add_box(x1 - 0.62, 0.53, 0.44, x1 - 0.23, 0.87, 0.49, ArtPalette.BRICK)
 		"awning_crates":
 			var inner := PackedVector2Array([iso.pt(x0 + 0.1, 0.0, 2.95), iso.pt(x1 - 0.1, 0.0, 2.95)])
 			var outer := PackedVector2Array([iso.pt(x1 - 0.1, 0.75, 2.5), iso.pt(x0 + 0.1, 0.75, 2.5)])
@@ -115,6 +118,8 @@ static func _signature(iso: IsoBuilder, layer: Node2D, s: Dictionary) -> void:
 			var cx := x0 + 0.15
 			while cx < x1 - 0.45:
 				iso.add_box(cx, 0.15, 0.0, cx + 0.55, 0.62, 0.42, ArtPalette.BRICK_SHADE)
+				iso.add_box(cx - 0.03, 0.12, 0.42, cx + 0.58, 0.65, 0.47, ArtPalette.BRICK)
+				iso.add_box(cx - 0.01, 0.14, 0.16, cx + 0.56, 0.63, 0.20, ArtPalette.BRICK)
 				# a heap, not a row: two layers, offset, three colours
 				iso.disc(iso.pt(cx + 0.13, 0.3, 0.5), 0.105 * iso.unit, ArtPalette.PRODUCE_ORANGE, 12, layer)
 				iso.disc(iso.pt(cx + 0.3, 0.28, 0.5), 0.105 * iso.unit, ArtPalette.PRODUCE_RED, 12, layer)

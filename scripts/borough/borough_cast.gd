@@ -61,6 +61,16 @@ func _disc(fig: Node2D, c: Vector2, r: float, color: Color, seg := 16) -> void:
 	_poly(fig, pts, color)
 
 
+func _arc(fig: Node2D, c: Vector2, r: float, a0: float, a1: float, seg: int, color: Color) -> void:
+	var pts: Array = [c]
+	var i := 0
+	while i <= seg:
+		var a := a0 + (a1 - a0) * float(i) / float(seg)
+		pts.append(c + Vector2(cos(a), sin(a)) * r)
+		i += 1
+	_poly(fig, pts, color)
+
+
 func _rect(fig: Node2D, c: Vector2, w: float, hh: float, color: Color) -> void:
 	_poly(fig, [c + Vector2(-w * 0.5, -hh * 0.5), c + Vector2(w * 0.5, -hh * 0.5),
 		c + Vector2(w * 0.5, hh * 0.5), c + Vector2(-w * 0.5, hh * 0.5)], color)
@@ -100,6 +110,11 @@ func _arms(fig: Node2D, cloth: Color, pose: String) -> void:
 		_poly(fig, [p(-w, 0.83), p(-w + 0.045, 0.83), p(-0.02, 0.62), p(-0.06, 0.6)], cloth)
 		_poly(fig, [p(w - 0.045, 0.83), p(w, 0.83), p(0.12, 0.62), p(0.08, 0.6)], cloth)
 		return
+	if pose == "text":
+		# both hands in front of the chest: someone looking down at a phone
+		_poly(fig, [p(-w, 0.83), p(-w + 0.045, 0.83), p(-0.005, 0.645), p(-0.05, 0.615)], cloth)
+		_poly(fig, [p(w - 0.045, 0.83), p(w, 0.83), p(0.115, 0.645), p(0.07, 0.615)], cloth)
+		return
 	if pose == "hips":
 		_poly(fig, [p(-0.08, 0.83), p(-0.16, 0.62), p(-0.1, 0.56), p(-0.06, 0.68)], cloth)
 		_poly(fig, [p(0.08, 0.83), p(0.16, 0.62), p(0.1, 0.56), p(0.06, 0.68)], cloth)
@@ -119,11 +134,13 @@ func _head(fig: Node2D, wear: String, accent: Color) -> void:
 			_disc(fig, p(0.005, 0.93), 0.06 * h * u, ArtPalette.SKIN, 16)
 			_poly(fig, [p(-0.11, 0.85), p(-0.05, 0.83), p(-0.055, 0.6), p(-0.115, 0.65)], accent)
 		"cap":
-			_disc(fig, p(0.0, 0.96), 0.075 * h * u, accent, 16)
-			_poly(fig, [p(0.02, 0.96), p(0.15, 0.95), p(0.15, 0.92), p(0.02, 0.93)], accent)
+			# a crown over the top of the head, not a disc instead of the head
+			_arc(fig, p(0.0, 0.94), 0.077 * h * u, PI, TAU, 8, accent)
+			_poly(fig, [p(-0.01, 0.947), p(0.15, 0.939), p(0.15, 0.916), p(-0.01, 0.911)], accent)
 		"flatcap":
-			_disc(fig, p(0.0, 0.955), 0.085 * h * u, accent, 16)
-			_poly(fig, [p(0.0, 0.95), p(0.13, 0.945), p(0.13, 0.925), p(0.0, 0.93)], accent)
+			# low crown and a short brim, both overlapping the head so nothing floats
+			_arc(fig, p(0.0, 0.935), 0.079 * h * u, PI, TAU, 8, accent)
+			_poly(fig, [p(-0.02, 0.945), p(0.155, 0.936), p(0.155, 0.914), p(-0.02, 0.906)], accent)
 		"bun":
 			_disc(fig, p(-0.005, 0.955), 0.078 * h * u, accent, 16)
 			_disc(fig, p(-0.075, 0.99), 0.042 * h * u, accent, 12)
@@ -161,11 +178,18 @@ func _prop(fig: Node2D, kind: String, accent: Color, pose: String) -> void:
 			_poly(fig, [p(0.06, 0.82), p(0.1, 0.82), p(0.16, 0.66), p(0.12, 0.64)], ArtPalette.SKIN)
 			_poly(fig, [p(-0.04, 0.8), p(0.04, 0.8), p(0.03, 0.62), p(-0.03, 0.62)], ArtPalette.JOINERY)
 		"phone":
-			# forearm up to the ear, so the pose reads as a person on a phone
-			_poly(fig, [p(0.06, 0.82), p(0.13, 0.83), p(0.115, 0.95), p(0.05, 0.93)], ArtPalette.SKIN)
-			_rect(fig, p(0.1, 0.97), 0.042 * h * u, 0.075 * h * u, ArtPalette.JOINERY)
-			# a lit screen: at this size a bright small rectangle reads as a phone
-			_rect(fig, p(0.1, 0.975), 0.03 * h * u, 0.052 * h * u, ArtPalette.WARM_LIGHT)
+			if pose == "text":
+				# held in both hands at the chest: the phone is a shape against the
+				# body, so the look reads even when the screen cannot
+				_rect(fig, p(0.055, 0.655), 0.055 * h * u, 0.09 * h * u, ArtPalette.TRIM)
+				_rect(fig, p(0.055, 0.662), 0.042 * h * u, 0.07 * h * u, ArtPalette.WARM_LIGHT)
+				_disc(fig, p(-0.005, 0.615), 0.026 * h * u, ArtPalette.SKIN, 10)
+				_disc(fig, p(0.115, 0.615), 0.026 * h * u, ArtPalette.SKIN, 10)
+			else:
+				# forearm up to the ear, for a resident who is not looking down
+				_poly(fig, [p(0.06, 0.82), p(0.13, 0.83), p(0.115, 0.95), p(0.05, 0.93)], ArtPalette.SKIN)
+				_rect(fig, p(0.1, 0.97), 0.042 * h * u, 0.075 * h * u, ArtPalette.JOINERY)
+				_rect(fig, p(0.1, 0.975), 0.03 * h * u, 0.052 * h * u, ArtPalette.WARM_LIGHT)
 
 
 func _chair(fig: Node2D, accent: Color) -> void:
