@@ -36,7 +36,7 @@ func run(h: TestHarness) -> void:
 	h.equal(db.minutes_to_ticks(161), 9660, "content minutes compile to ticks")
 	h.expect(not db.by_id("resident", "mariam").is_empty(), "a record is reachable by id")
 	h.expect(db.by_id("resident", "nobody").is_empty(), "an unknown id resolves to nothing")
-	h.expect(db.notices().size() == 1, "one notice: plans.json has no schema definition")
+	h.expect(db.notices().is_empty(), "no notice: every content file has a schema definition")
 	h.expect(db.event_text("expectation_failed", "letter_arrives") != "", "the event text lint found a template")
 
 	h.suite("content: a bad value names the file and the line")
@@ -67,7 +67,8 @@ func run(h: TestHarness) -> void:
 	h.equal(check.validate_def("Id", "good_id").size(), 0, "a valid id passes")
 	h.equal(check.validate_def("Id", "Bad").size(), 1, "an invalid id fails once")
 	h.equal(check.validate_def("scheduleBlock", {}).size(), 6, "six missing required fields are six errors")
-	h.expect(not check.has_def("plan"), "the schema has no plan definition, which is the notice plans.json carries")
+	h.expect(check.has_def("plan"), "the schema defines a plan, so plans.json is validated like the rest")
+	h.equal(db.records("plan").size(), 14, "fourteen plan templates, validated")
 
 
 func _variant(file: String, from: String, to: String, replace: bool = true) -> Dictionary:

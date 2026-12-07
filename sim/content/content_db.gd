@@ -24,11 +24,13 @@ const WORLD_FILES := [
 	{"file": "world/goals.json", "def": "goal"},
 	{"file": "world/relationships.json", "def": "relationship"},
 	{"file": "world/schedules.json", "def": "schedule"},
+	{"file": "world/plans.json", "def": "plan"},
 	{"file": "world/rules.json", "def": "rule"},
 ]
 ## Files the schema has no $defs entry for. Loaded and indexed anyway, and named
-## in the notices: the gap is a content bug to fix, not a reason to stop.
-const UNSCHEMAED_FILES := ["world/plans.json"]
+## in the notices: the gap is a content bug to fix, not a reason to stop. Empty
+## since $defs.plan landed; the mechanism stays so the next gap is visible.
+const UNSCHEMAED_FILES: Array = []
 const TUNING_FILE := "world/tuning.json"
 const TUNING_KEYS := ["tick_budget", "settle_iteration_cap", "notability_expectation_failed"]
 const EVENT_TEXT_FILE := "world/event_text.json"
