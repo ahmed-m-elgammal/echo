@@ -48,6 +48,22 @@ concurrency:
   # Deadline, so it does not sit silently: if the day target is not settled by the time the
   # effect ops land and the census is re-run, the coupling becomes a decision for the person
   # who owns the site rather than something discovered to have been blocked for a week.
+  #
+  # The perf step also measures variance more than it measures code, which is the third open
+  # question here. Three CI runner readings on nearly the same code on 2026-12-07: 352.54 at
+  # 20:33Z, 225.16 at 20:36Z and 347.20 at 20:48Z, a swing of 56 percent between samples of
+  # the same workload. The development sandbox recorded 230.24 and 232.88 in the same window,
+  # within about one percent of itself. So the runner is noisy rather than slow, and one
+  # sample compared against a fixed ceiling is measuring variance and calling it performance:
+  # the four thousandths by which the worst tick missed 0.58 is that variance, not a
+  # regression, and the same commit can pass or fail depending on which minute it ran.
+  #
+  # The shape that fixes it is daylight work: best of N runs compared against the ceiling with
+  # the spread printed beside it, or a ratio against a rolling baseline taken on the same
+  # machine at the same time. Either way the number shown to a person should be the best with
+  # its spread, and pass or fail should come off that rather than off a single sample. Until
+  # then, read a red perf step as "this minute was slow" before reading it as "the code got
+  # slower".
   group: pages-${{ github.ref }}
   cancel-in-progress: false
 
