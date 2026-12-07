@@ -11,6 +11,8 @@ var failures_list: Array = []
 var skips_list: Array = []
 var suites := 0
 var _suite := ""
+var _section_checks := 0
+var _section_suite := ""
 
 
 ## The shortest skip reason that names what the skip is waiting for. A reason
@@ -19,14 +21,37 @@ var _suite := ""
 const MIN_SKIP_REASON := 12
 
 
+## A section is closed by the next one, and the close is a check: a section that recorded
+## nothing is a section whose body never ran, and the run used to stay green over it while
+## the only trace was a SCRIPT ERROR line during another suite. A section with no checks is
+## now a failure that names it.
 func suite(name: String) -> void:
+	_close_section()
 	suites += 1
 	_suite = name
+	_section_suite = name
+	_section_checks = 0
 	print("-- %s" % name)
+
+
+func close() -> void:
+	_close_section()
+
+
+func _close_section() -> void:
+	if _section_suite == "" or _section_checks > 0:
+		return
+	checks += 1
+	failures += 1
+	var bad := "section '%s' recorded no checks, so it never ran" % _section_suite
+	failures_list.append(bad)
+	printerr("   FAIL %s" % bad)
+	_section_suite = ""
 
 
 func expect(condition: bool, label: String) -> void:
 	checks += 1
+	_section_checks += 1
 	if condition:
 		print("   ok   %s" % label)
 	else:
@@ -37,6 +62,7 @@ func expect(condition: bool, label: String) -> void:
 
 func equal(actual: Variant, wanted: Variant, label: String) -> void:
 	checks += 1
+	_section_checks += 1
 	if _same(actual, wanted):
 		print("   ok   %s" % label)
 	else:
@@ -57,6 +83,7 @@ func skip(label: String, reason: String) -> void:
 		printerr("   FAIL %s" % bad)
 		return
 	skips += 1
+	_section_checks += 1
 	skips_list.append({"suite": _suite, "label": label, "reason": reason})
 	print("   SKIP %s (%s)" % [label, reason])
 

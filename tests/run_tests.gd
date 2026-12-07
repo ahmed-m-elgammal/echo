@@ -42,6 +42,7 @@ func _initialize() -> void:
 	# says how many, so a reader can tell quiet from absent.
 	Refusals.quiet = true
 	_check_pipeline_proof(harness)
+	_check_empty_section_proof(harness)
 	for path in SUITES:
 		var started := Time.get_ticks_msec()
 		var script: GDScript = load(path)
@@ -63,6 +64,7 @@ func _initialize() -> void:
 			Refusals.count - before_refusals,
 			Time.get_ticks_msec() - started,
 		])
+	harness.close()
 	harness.skip_report()
 	print("")
 	if harness.failures == 0:
@@ -82,6 +84,21 @@ func _initialize() -> void:
 
 ## The M0 pipeline proof still runs: the seam between simulation and
 ## presentation is what every later system stands on.
+## The empty-section rule is itself checked, because a rule that never fires is the same
+## false green one layer up: a harness with a section that records nothing must fail, and
+## one whose sections all record something must not.
+func _check_empty_section_proof(harness: TestHarness) -> void:
+	harness.suite("harness: a section with no checks fails")
+	var probe := TestHarness.new()
+	probe.suite("a section that runs nothing")
+	probe.suite("a section that runs one check")
+	probe.expect(true, "this section has a check")
+	probe.close()
+	harness.expect(probe.failures == 1, "the empty section is one failure")
+	harness.expect(probe.failures_list[0].contains("a section that runs nothing"),
+		"and the failure names the section that never ran")
+
+
 func _check_pipeline_proof(harness: TestHarness) -> void:
 	harness.suite("pipeline proof")
 	var a: RefCounted = WorldStateScript.new(4242)
