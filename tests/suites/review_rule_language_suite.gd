@@ -14,7 +14,6 @@ func run(h: TestHarness) -> void:
 	_a_refusal_says_what_was_expected(h)
 	_a_term_names_what_it_holds(h)
 	_a_visibility_test_names_its_eyes(h)
-	_the_draw_is_not_built(h)
 
 
 func _parse(text: String) -> Dictionary:
@@ -206,27 +205,3 @@ func _a_visibility_test_names_its_eyes(h: TestHarness) -> void:
 	var good: Dictionary = (_parse("object_visible(rasha, obj_letter)")["terms"] as Array)[0]
 	h.equal(String(good["who"]), "rasha", "the two-argument form carries the resident")
 	h.equal(String(good["object"]), "obj_letter", "and the object")
-
-
-## The probability draw, as four properties that have to hold together, none of which the
-## engine has yet. They are named skips rather than a red main because nothing fires a rule
-## in a day yet, and a rule that cannot fire cannot draw; the reason on each one is the
-## measurement, and each unskips in the commit that lands the piece it describes.
-func _the_draw_is_not_built(h: TestHarness) -> void:
-	h.suite("rules: the probability draw, when it lands")
-	h.skip("a p below 1000 draws once per opportunity, not once per tick",
-		"nothing in sim/ reads p_permille: grep finds it only in reference_check's seed rule. "
-		+ "The engine's once-only guarantee is per rule per tick (rule_engine.gd:84-89), so a "
-		+ "rule whose guard persists fires on every tick and every authored p is decoration")
-	h.skip("a second opportunity needs the guard to go false and true again",
-		"same: with no opportunity state there is no way to tell a guard that has held for two "
-		+ "hundred ticks from one that just turned true")
-	h.skip("each rule draws from its own stream",
-		"SimRng.draw takes a stream name and sim/clock/sim_rng.gd has the machinery, but no rule "
-		+ "names one. The content's own note says the stream is 'rule:<id>:<tick>', which is per "
-		+ "tick, so retuning one rule's p would shift every later draw in that rule and no other")
-	h.skip("the draw state survives a snapshot and a restore",
-		"RuleEngine has no to_dict or from_dict, so its fired set and any opportunity state are "
-		+ "lost on restore. The world's rng_state does survive (world_state.gd:57), so the draws "
-		+ "themselves replay, but the bookkeeping does not: a restored day hands the rule a fresh "
-		+ "opportunity it has already had, which is the decay cursor's shape again")
