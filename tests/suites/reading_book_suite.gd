@@ -18,11 +18,15 @@ func run(h: TestHarness) -> void:
 	_a_regression_is_not_a_reading(h)
 	_the_ceiling_asks_about_the_worst_day(h)
 	_the_two_referents_disagree_on_purpose(h)
+	_recording_is_a_decision(h)
 
 
-func _book(rows: Dictionary) -> RefCounted:
+## A book that adopts what it measures, which is what the gate gets when it was run with
+## --adopt-reading. The default is the other way round and is held below.
+func _book(rows: Dictionary, adopt := true) -> RefCounted:
 	var book: RefCounted = BookScript.new({"x": 1.0})
 	book.readings = rows
+	book.adopting = adopt
 	return book
 
 
@@ -100,3 +104,27 @@ func _the_two_referents_disagree_on_purpose(h: TestHarness) -> void:
 	book.watch("metric", 10.0, "x", "10.0 us", "us", 600.0, "600.0 us")
 	h.expect(book.warnings.is_empty(),
 		"a ceiling sixty times the best but six times the worst is quiet, because the ceiling answers to the worst")
+
+
+## The gate used to write a new worst into budgets.json the moment a run measured one, which
+## let the thing being measured move its own goalposts and left no way to tell a re-record
+## someone decided from a run that happened. A run without the flag now reports and writes
+## nothing, and the line it prints names the flag that would adopt the reading.
+func _recording_is_a_decision(h: TestHarness) -> void:
+	h.suite("readings: without the flag a run reports what it would record and writes nothing")
+	var book := _book(_seeded(100.0, 120.0), false)
+	book.watch("metric", 200.0, "x", "200.0 us", "us", 5000.0, "5000.0 us")
+	var row: Dictionary = book.readings["x"][book.machine()]
+	h.equal(float(row["worst"]), 120.0, "a worse day leaves the baseline where it was")
+	h.equal(float(row["best"]), 100.0, "and the best with it")
+	var named := false
+	for line in book.lines:
+		if String(line).contains("--adopt-reading"):
+			named = true
+	h.expect(named, "and the line it prints says the reading was not written and names the flag")
+	var fresh := _book({}, false)
+	fresh.watch("metric", 42.0, "x", "42.0 us", "us", 200.0, "200.0 us")
+	h.expect(fresh.readings.is_empty(), "a machine with no reading records none without the flag")
+	h.equal(fresh.warnings.size(), 1, "and is told once that it has no reading")
+	h.expect(String(fresh.warnings[0]).contains("--adopt-reading"),
+		"in words that name the flag rather than a recording that did not happen")

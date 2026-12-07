@@ -1,11 +1,18 @@
 extends SceneTree
 ## Headless performance budget gate.
 ##   godot --headless --path . --script res://tests/perf/run_bench.gd
+##   godot --headless --path . --script res://tests/perf/run_bench.gd -- --adopt-reading
 ##
 ## Measures the numbers the design leans on, compares each against a budget in
 ## tests/perf/budgets.json, and exits 1 when one is exceeded. CI runs it after the test
 ## suite, so a budget is a thing that fails a build rather than a number someone has to
 ## remember.
+##
+## A run writes nothing to budgets.json: it prints what it measured and what it would
+## record, and leaves the file alone. --adopt-reading after the `--` is how a reading
+## becomes this machine's baseline, and it exists because a measurement must not move the
+## baseline it is measured against on its own. Adopting is a decision someone makes and
+## commits; a run that adopts says so in its first line of output.
 ##
 ## This file is the driver: the memory numbers are here, the belief numbers are in
 ## belief_bench.gd and the day numbers are in day_bench.gd, each held to the 300-line
@@ -22,10 +29,9 @@ extends SceneTree
 ## pass. A check that cannot fail is not a check.
 ##
 ## Each metric also keeps a best and a worst reading per machine under _readings in
-## budgets.json, and ReadingBook is what decides what they mean.
-## and the gate compares this run against the reading for the machine it is running on. A
-## ceiling says what is unacceptable and is set from the slowest machine; a reading says
-## what this machine did last time. Comparing the two different things is what let a ceiling
+## budgets.json, and ReadingBook is what decides what they mean. The gate compares this run
+## against the reading for the machine it is running on. A ceiling says what is unacceptable
+## and is set from the slowest machine; a reading says what this machine did last time. Comparing the two different things is what let a ceiling
 ## rot to eight times the real cost unnoticed, and it is why CI, the machine that gates
 ## merges, has to be looking too.
 
@@ -83,6 +89,8 @@ func _initialize() -> void:
 	day.measure(db, config)
 	_collect(day)
 	_book.save()
+	if _book.adopting:
+		print("   --adopt-reading: this run's readings are being adopted as the %s's baseline, so commit the diff" % _book.machine())
 	for line in _book.lines:
 		print(line)
 	_warnings.append_array(_book.warnings)
@@ -118,6 +126,7 @@ func _load_budgets() -> bool:
 		return false
 	_budgets = parsed
 	_book = ReadingBookScript.new(_budgets)
+	_book.adopting = "--adopt-reading" in OS.get_cmdline_user_args()
 	return true
 
 

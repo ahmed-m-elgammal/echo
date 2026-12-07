@@ -16,9 +16,16 @@ extends RefCounted
 ## nor a bad one can rewrite the other. A machine with no reading records its first run as
 ## both and says so, so a new box cannot inherit a baseline it never earned.
 ##
-## CI discards the checkout, so a reading recorded there is announced in the log and only
-## reaches the file when a person commits it. That is deliberate: a job that commits to
-## main can commit a bad baseline with nobody reading it.
+## Recording is a decision, not a side effect. A run prints what it measured and what it
+## would record, and writes nothing; the gate sets `adopting` only when it was asked to with
+## --adopt-reading, whose help says the reading is being adopted as this machine's baseline
+## on purpose. A tool that silently moves the baseline it measures against can move its own
+## goalposts, and afterwards nobody reading the file can tell a re-record someone decided
+## from a run that just happened.
+##
+## CI discards the checkout, so a reading announced in the log only reaches the file when a
+## person commits it, and CI never passes the flag. That is deliberate: a job that commits
+## to main can commit a bad baseline with nobody reading it.
 
 const BUDGETS_PATH := "res://tests/perf/budgets.json"
 const CALIBRATION_RATIO := 4.0
@@ -37,6 +44,10 @@ var lines: Array = []
 var warnings: Array = []
 var _budgets: Dictionary = {}
 var _dirty := false
+## Whether this run may adopt its readings as the machine's baseline. False unless the gate
+## was run with --adopt-reading: a run that records nothing still says what it would have
+## recorded, so the number is not lost, only left for a person to adopt.
+var adopting := false
 
 
 func _init(budgets: Dictionary) -> void:
@@ -56,28 +67,37 @@ func watch(name: String, measured: float, key: String, shown: String, unit: Stri
 	var per_key: Dictionary = readings.get(key, {})
 	var mine: Variant = per_key.get(here, null)
 	if mine == null:
-		_record(key, here, measured)
-		warnings.append("%s: no reading was recorded for the %s, so this run recorded %s as its first reading, both best and worst, as of %s. From now on this machine is measured against itself." % [name, here, shown, _today()])
+		if adopting:
+			_record(key, here, measured)
+			warnings.append("%s: no reading was recorded for the %s, so this run adopted %s as its first reading, both best and worst, as of %s. From now on this machine is measured against itself." % [name, here, shown, _today()])
+		else:
+			warnings.append("%s: no reading was recorded for the %s. This run measured %s, which would be its first reading, both best and worst, as of %s, and nothing was written: adopting a reading is a decision, so run the gate with --adopt-reading if this run should be the %s's baseline." % [name, here, shown, _today(), here])
 	else:
 		var best := float(mine.get("best", 0.0))
 		var worst := float(mine.get("worst", 0.0))
 		if measured < best:
-			_record(key, here, measured)
-			lines.append("   best on the %s improved: %s was %s, now %s" % [here, name, _fmt(best, unit), shown])
+			if adopting:
+				_record(key, here, measured)
+				lines.append("   best on the %s improved: %s was %s, now %s" % [here, name, _fmt(best, unit), shown])
+			else:
+				lines.append("   best on the %s would improve: %s was %s, this run %s, not written because adopting a reading is a decision (--adopt-reading)" % [here, name, _fmt(best, unit), shown])
 		elif best > 0.0 and measured / best > REGRESSION_ALERT_RATIO:
 			warnings.append("%s measured %s on the %s, %.1f times the best this machine has recorded (%s, %s): same box, so that is a regression rather than a slower machine. The best is kept, so a slow day cannot quietly rewrite it; look at what changed and then either fix it or re-record the reading with the date in the note." % [name, shown, here, measured / best, _fmt(best, unit), String(mine.get("best_date", "an earlier run"))])
 		if measured > worst:
-			_record(key, here, measured)
-			lines.append("   worst on the %s is now %s, was %s: a slower day than this machine has had, recorded so the ceiling is judged against it" % [here, shown, _fmt(worst, unit)])
+			if adopting:
+				_record(key, here, measured)
+				lines.append("   worst on the %s is now %s, was %s: a slower day than this machine has had, adopted so the ceiling is judged against it" % [here, shown, _fmt(worst, unit)])
+			else:
+				lines.append("   worst on the %s would move: %s was %s, this run %s, not written because adopting a reading is a decision (--adopt-reading)" % [here, shown, _fmt(worst, unit), shown])
 	var slowest := _slowest_worst(key)
 	var slow_value := float(slowest.get("worst", 0.0))
 	if slow_value > 0.0 and budget / slow_value > DRIFT_ALERT_RATIO:
 		warnings.append("%s has a ceiling of %s, which is %.1f times the worst reading any machine has recorded for it (%s on the %s): every ceiling here is set at about %.0f times the slower machine, so this one has drifted and can no longer catch a regression. Tighten it in %s." % [name, budget_shown, budget / slow_value, _fmt(slow_value, unit), String(slowest.get("machine", "unknown")), CALIBRATION_RATIO, BUDGETS_PATH])
 
 
-## Written back only when a reading is recorded, so a normal run leaves the file alone.
-## Locally the change shows up as a diff, which is the point: a reading is a fact about a
-## machine and it is committed deliberately.
+## Written back only when a reading was adopted with --adopt-reading, so a normal run leaves
+## the file alone. Locally the change shows up as a diff, which is the point: a reading is a
+## fact about a machine and it is adopted and committed deliberately.
 func save() -> void:
 	if not _dirty:
 		return
