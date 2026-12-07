@@ -1,0 +1,96 @@
+# Echo Worlds
+
+A consequence-simulation game. This repository currently holds the **pipeline
+proof**: a Godot 4.7.2 project that builds, runs, exports to the web and deploys
+itself, plus the seam where the simulation will live.
+
+It is deliberately not a game yet. No gameplay systems are written here.
+
+## What is in the repo
+
+```
+project.godot            Godot 4.7.2 project, GL Compatibility renderer (needed for WebGL2)
+scenes/main.tscn         one screen: renders, takes a tap or a click, shows text
+scripts/main.gd          presentation only; forwards taps into the world state
+sim/world_state.gd       pure simulation state: no Node, no scene, no rendering
+tests/run_tests.gd       headless test runner for the simulation
+export_presets.cfg       the "Web" export preset (threads off - see below)
+.github/workflows/deploy.yml   export + deploy to GitHub Pages on every push to main
+```
+
+`sim/` is the important part for the team. It has no dependency on a scene, so
+the world can be built, stepped and tested with no window open, which is what
+section 22 of the design document asks for. `scripts/main.gd` only reads a world
+state and draws it.
+
+## Run it locally
+
+Install Godot 4.7.2 (standard build, not .NET) and its export templates, then:
+
+```bash
+godot --path .            # run the game
+godot -e --path .         # open the editor
+```
+
+Tap or click anywhere: the tap count, the world tick and the checksum change,
+and the background colour follows the tick.
+
+## Test the simulation headless
+
+```bash
+godot --headless --path . --script res://tests/run_tests.gd
+```
+
+Prints one line per check and exits 0 on pass, 1 on failure. It covers
+determinism for a fixed seed, the save round trip, and the save-version guard.
+This runs in CI before the export, so a broken simulation blocks the deploy.
+
+## Export and deploy
+
+CI (`.github/workflows/deploy.yml`, workflow name **Deploy web build to GitHub
+Pages**) runs on every push to `main` and on demand. It installs Godot 4.7.2 and
+the export templates, imports the project, runs the headless tests, exports the
+web build, and deploys `build/web` to Pages.
+
+Reproduce the deploy locally with one command:
+
+```bash
+godot --headless --path . --export-release "Web" build/web/index.html
+```
+
+That writes the exact bundle CI uploads to `build/web/`. Serve it to check it
+(web builds must be served over HTTP, not opened as a file):
+
+```bash
+python3 -m http.server 8099 --directory build/web
+```
+
+To re-run the deploy in CI without a new commit:
+
+```bash
+gh workflow run "Deploy web build to GitHub Pages"
+```
+
+### One-time repository setting
+
+Pages must be switched on once for this repo: **Settings > Pages > Build and
+deployment > Source = "GitHub Actions"**. Without it the `deploy` job fails with
+`Get Pages site failed`.
+
+## Web export limits, and what this project does about them
+
+- **Threads.** The threaded web build needs `SharedArrayBuffer`, which needs the
+  `Cross-Origin-Opener-Policy` and `Cross-Origin-Embedder-Policy` headers. GitHub
+  Pages cannot send custom headers, so this project exports with
+  `variant/thread_support=false` in `export_presets.cfg`. The result is a
+  single-threaded build that runs on Pages with no header tricks. The console
+  says `Build configuration: ... single-threaded`. If you ever turn threads on,
+  you must host on something that can send COOP/COEP headers.
+- **Renderer.** GL Compatibility only; Forward+ needs a graphics API the browser
+  does not have.
+- **Audio.** Browsers block audio until a user gesture. Anything that plays sound
+  must start after the first tap.
+- **Payload.** The release wasm is about 39 MB uncompressed. Expect a slow first
+  load on mobile data; it is cached afterwards.
+- **Save data.** `user://` in a web build lives in the browser's IndexedDB, per
+  browser and per origin. Clearing site data wipes the save.

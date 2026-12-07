@@ -1,0 +1,7 @@
+# Godot 4 editor cache and imports (regenerated on open / in CI)
+.godot/
+# Local export output
+build/
+# OS noise
+.DS_Store
+Thumbs.db
