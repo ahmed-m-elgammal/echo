@@ -11,6 +11,10 @@ run/main_scene="res://scenes/borough.tscn"
 config/features=PackedStringArray("4.7", "GL Compatibility")
 config/icon="res://icon.svg"
 
+[autoload]
+
+InspectionOverlay="*res://scripts/inspection/inspection_overlay.gd"
+
 [display]
 
 window/size/viewport_width=720
