@@ -213,6 +213,29 @@ So the rules, and each one is checkable:
 The contract test that guards this is docs/04's restore test: snapshot at a tick, restore,
 run both to the end, and require the same digest and the same event ids.
 
+## Time is signed everywhere
+
+Times inside the simulation are integer seconds from episode start, and they may be
+negative: a belief acquired before the episode carries a negative `t` (schema
+`conventions.time`). Nothing may assume time begins at zero. That holds for comparisons,
+sorts, hash inputs and filter bounds alike.
+
+- A comparison or sort on `t` uses the signed integer. A lag is computed with a floor, as
+  `maxi(now - at, MIN_LAG)`, so it clamps instead of going negative under a square root.
+- A filter that omits a bound uses a sentinel wider than any authored time, not `-1` and
+  not `0`. A `from_t` defaulting to `-1` silently drops every event at or before it, which
+  is the whole pre-episode range.
+- A field meaning "has not happened yet" does not borrow a time value as its flag.
+  "Never retrieved" and "retrieved at t = 0" are different states, so the flag is a
+  separate boolean or a sentinel no real time can equal, and the code tests that exact
+  value rather than a range.
+- The digest is taken over canonical JSON, so an integer hashes as its decimal text and
+  the sign is part of the hash. Two platforms that agree on the integer agree on the
+  digest.
+
+Where a field means "never", the schema says so in its description and the code tests
+that value.
+
 ## What is deliberately not in the event
 
 Section 11 of the GDD asks the event record to contain character interpretation and
