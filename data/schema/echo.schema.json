@@ -5,7 +5,7 @@
   "description": "Single source of truth for authored world data and for the runtime records the headless simulation emits. Keys beginning with an underscore are notes for humans and are ignored by loaders.",
   "version": "1.0.0",
   "conventions": {
-    "time": "t = integer minutes since episode clock start. No wall clock, no floats, no timezones inside the simulation.",
+    "time": "Authored times are integer minutes: schedule block from/to, beat at_t, flex_minutes, clock_end_t. The loader compiles every authored time to integer seconds, so inside the simulation t is integer seconds from episode start (docs/07 D1) while a designer keeps writing minutes (docs/01). No wall clock, no floats, no timezones inside the simulation.",
     "scaled": "Every continuous quantity is an integer in thousandths. 1000 == 1.0. Fields end in _milli.",
     "probability": "Probabilities are integer per-mille, 0..1000. Fields end in _permille.",
     "salience": "Integer 0..1000. Drives memory encoding and log retention.",
@@ -1784,7 +1784,7 @@
         },
         "what": {
           "type": "string",
-          "description": "closed vocabulary: letter_arrives, hala_round, shop_opens, meeting_starts"
+          "description": "Episode-scoped snake_case id for what was expected, authored in the episode's expectations[] (for example letter_arrives, tray_holds_letter, meeting_opens_on_time). Not a global enum: the episode owns the vocabulary, and on_met names the event type that cancels it. docs/07 D7"
         },
         "subject": {
           "type": [
