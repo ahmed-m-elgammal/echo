@@ -181,7 +181,7 @@ for the simulation, and they map onto section 29's acceptance criteria.
 | # | Test | Passes when |
 |---|---|---|
 | 1 | determinism | two runs, same seed, no interventions: identical digest at every beat |
-| 2 | restore | snapshot at t=300, restore, run both to 840: identical digest and event ids |
+| 2 | restore | snapshot at t=18000 (five hours in), restore, run both to 50400: identical digest and event ids |
 | 3 | intervention determinism | same seed plus the same intervention list, in order: identical digest |
 | 4 | order independence | two interventions at different ticks produce the same digest regardless of the order the layer submits them, when their targets are disjoint |
 | 5 | schedules run | with no interventions, every resident's space at each minute matches their schedule block |

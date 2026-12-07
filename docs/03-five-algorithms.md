@@ -444,8 +444,9 @@ processed. It emits `clock.advanced` once per tick.
 - Iterate a frame loop. There is no per-frame update in the simulation, and the
   headless build has no frames at all.
 - Mutate needs every tick. Needs are a pure function of time and the last write, so
-  decay is computed when a need is read, not when the clock moves. This is what keeps a
-  fourteen-hour day to a few thousand events instead of a million.
+  decay is computed when a need is read, not when the clock moves. This is what keeps the
+  day's event count bounded by what happens rather than by how long the day is; docs/02's
+  bounding-the-log section carries the numbers.
 - Tie-break by insertion accident. Ordering is `(t, phase, priority, seq)`, a total
   order where `seq` is a monotonic counter, so two events at the same second always
   resolve the same way and a replay reproduces the order exactly.

@@ -190,8 +190,9 @@ Nothing else in the MVP is allowed to be a meter.
 ```
 
 Clock needs are never mutated per tick. A need's value at time `t` is computed from its
-value at `last_update_t` and the elapsed minutes, which is why a fourteen-hour day costs
-a few thousand events instead of a few hundred thousand.
+value at `last_update_t` and the elapsed minutes, which is why the day's event count is
+bounded by what happens rather than by how long it lasts. docs/02's bounding-the-log section
+carries the numbers, in one place, so this file does not repeat them.
 
 ## goal, plan and action
 
@@ -413,7 +414,9 @@ genuinely does nothing for part of the day gets a block that says so, not a gap.
 
 Crossing from one block to the next is derived by the scheduler, not authored, and it
 commits no event: docs/02, "A schedule boundary is not an event", says why and what a
-boundary is allowed to do.
+boundary is allowed to do. The last block's end is derived as a boundary too, at
+`clock_end_t`, and it moves nobody: it is there so the clock reaches the declared horizon
+rather than stopping at the last block that began.
 
 Sami's ladder block is the one that matters: a ten-minute errand at 09:30 with ten
 minutes of flex, and the only reason a nineteen-year-old is inside the hall yard when

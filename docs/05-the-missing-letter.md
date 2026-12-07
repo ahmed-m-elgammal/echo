@@ -4,7 +4,8 @@ This is the episode as data. The authoritative file is
 `data/episodes/the_missing_letter.json`; this document explains what the data means
 and why each part is there.
 
-One day. Thursday, 07:00 to 21:00. t=0 to t=840.
+One day. Thursday, 07:00 to 21:00, which is t=0 to t=50400 in integer seconds (docs/07 D1).
+Wall-clock times below are t in minutes after 07:00.
 
 ## The premise the player is given
 

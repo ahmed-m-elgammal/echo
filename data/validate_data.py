@@ -90,7 +90,9 @@ for sch in load("data/world/schedules.json")["payload"]:
         elif int(b["from"]) < prev_to:
             err(f"schedule {sch['resident']}: block {b['from']}..{b['to']} overlaps the block ending at {prev_to}")
         prev_to = max(prev_to, int(b["to"]))
-        if b["space"] not in spaces: err(f"schedule {sch['resident']}: space {b['space']} unknown")
+        if b["space"] not in spaces:
+            err(f"schedule {sch['resident']}: block {b['from']}..{b['to']} names space '{b['space']}', "
+                f"which is not in spaces.json")
         for n in b.get("needs_served", []):
             if n not in needs: err(f"schedule {sch['resident']}: need {n} unknown")
     # The named pair matters: a schedule that stops at noon is complete in every other

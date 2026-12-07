@@ -93,8 +93,12 @@ an explanation the episode cannot produce, and the investigation screen would of
 with nothing behind it. `validate_network.py` holds that rule, `a_move_follows_a_decision`.
 
 So a boundary does three things and no more. It is a queued maintenance item at its
-`from_t`, so the clock reaches the horizon and presence is correct at the tick any event
-looks. It writes presence, `residents[].space`, which is state and therefore in the snapshot
+`from_t`, so presence is correct at the tick any event looks. The last block's **end** is
+queued as a boundary as well, and it moves nobody: no block starts there, so it changes no
+presence. It exists so the clock reaches the declared horizon instead of stopping at the last
+block that began, which is the difference between a day that ends because the episode says so
+and a day that ends because the queue emptied (docs/04 invariant 10). A boundary that changes
+nothing reports that it changed nothing rather than counting a move. It writes presence, `residents[].space`, which is state and therefore in the snapshot
 and in the digest. It commits no event and no memory: nobody remembers that someone changed
 rooms, and the log makes no causal claim the network cannot support.
 
@@ -324,8 +328,15 @@ Four mechanisms, in order of how much they save.
 emits one `resident.worked` per block, not per minute. Needs decay without emitting,
 because they are computed from time rather than mutated. Belief decay does emit, but a
 cell is only logged once its drift since the last line passes the threshold, so a pass
-adds a handful of lines rather than one per cell. A full fourteen-hour day in this
-episode produces roughly 1,400 events, not one per resident per minute.
+adds a handful of lines rather than one per cell.
+
+A full day here is 50,400 integer seconds. As the day stands before the rule engine, a full
+run commits **17 events, ten of them the authored beats**: the director, the expectation
+deadlines and the belief passes, and nothing else yet. The finished day is estimated at
+roughly 1,400 events once the rules and the decisions are in, and that figure is an estimate
+until a test or the bench counts it. Either way the count is bounded by what happens rather
+than by how long the day is, which is the whole point of selective emission, and this is the
+only place in the docs that carries the numbers.
 
 **Tiering by age.**
 
