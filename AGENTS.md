@@ -15,12 +15,13 @@ planning, review and data from the moment they are written; implementation does 
 until Ali signs off on the art direction and the five algorithms, which is the gate he
 set.
 
-**Current state (7 Dec 2026).** `main` holds the pipeline proof (project, one scene,
-headless tests, web export, Pages workflow), `tasks.md`, and the three algorithm docs
-under `docs/algorithms/`. The canonical simulation model, `docs/README.md` plus
-`docs/01`-`docs/07` and the whole `data/` tree, is written and lives on branch
-`sim-model` in PR #1, not on main. Nothing in this file assumes those files are on main
-yet; when they merge, the paths below are already correct. There is no gameplay code.
+**Current state (7 Dec 2026).** `main` holds the pipeline proof (project, the scene, the
+art test scene, headless tests, web export, Pages workflow), `tasks.md`, the three
+algorithm docs under `docs/algorithms/`, the simulation model (`docs/README.md`,
+`docs/01`-`docs/07`, `DECISIONS.md`, `docs/art-direction.md`) and the whole `data/` tree,
+merged as PR #1 at 90b1412. There is no gameplay code: `sim/` holds only the pipeline
+proof's `world_state.gd`. The sign-off gate below is still open, so the docs are
+contracts, not a green light.
 
 ---
 
@@ -251,8 +252,8 @@ The **simulation model docs own the contracts**: `docs/01` the world data schema
 `docs/04` the headless contract and its contract tests, `docs/07` the interface
 divergences and which side wins.
 
-- Those docs are canonical. They are on branch `sim-model` in PR #1 as of 7 Dec 2026;
-  they are canonical from the moment they are written, not from the moment they merge.
+- Those docs are canonical and on `main`. They are contracts for planning, review and
+  data; implementation still waits for Ali's sign-off (precedence, above).
 - Code follows them. A field or entry point the docs lack is added to the doc first, in
   its own commit; the code change follows.
 - The three `docs/algorithms/` documents are proposals for shape and decisions for
@@ -275,7 +276,8 @@ In order. Steps 1-3 are doc and data; no gameplay code before step 4.
 3. **Define the data**: schema entry, JSON file under `data/`, validator rule. Run
    `python3 data/validate_data.py` and `python3 data/validate_network.py`.
 4. **Build the system** in its module behind its facade: no content literals, no truth
-   reads outside perception, no global RNG, world writes only in ACT, integers only.
+   reads outside perception, no global RNG, world writes only in ACT, integers only. One
+   algorithm at a time, with its validation and its tests, before the next one starts.
 5. **Test it headless**: the behaviour, determinism (same seed twice), snapshot round
    trip, digest equality, and, if it touches decisions, the omniscience test.
 6. **Expose it in the debug view** (GDD §23): state, inputs, scores, rejections, and the
@@ -300,6 +302,22 @@ CI enforces the first six; a reviewer enforces the rest.
 - The web export builds (CI's smoke test that the project still loads).
 - Replay matches: same seed and ledger reproduces the same event log and the same digest.
 - New behaviour has a test that fails without the change.
+- **An algorithm lands as one unit: implementation, its own validation, and its tests, in
+  one commit.** Tests cover the happy path and the edge cases that actually exist for that
+  algorithm: empty input, a single element, contradictory or missing inputs, a value sitting
+  exactly on its boundary, eviction or capacity pressure, and a snapshot taken
+  mid-operation. The invariant that algorithm must never break is asserted in a test, not
+  described in prose: decision never reads truth, the clock never loses its order, belief
+  never leaves its bands, retrieval respects its hard slots, a causal edge only ever comes
+  from a recorded read. The happy path alone is not done. Algorithms go in one at a time,
+  each finished and tested before the next starts.
+- **An algorithm passes an independent review, by someone who did not write it, hunting
+  logic errors and performance defects.** The review looks for the failures this codebase
+  will actually produce: ordering that is not deterministic, float drift where integers are
+  the contract, unbounded growth in the log or in memory, allocation inside a tick,
+  quadratic behaviour that only shows up at realistic event counts, and code that
+  contradicts `docs/01`-`docs/07`. When the review finds something the tests missed, the
+  missing test is written before the fix, and it fails first.
 - Determinism: two runs from the same seed match, and still match after snapshot and
   restore.
 - Omniscience: no resident decision changes when truth is randomised under fixed
@@ -338,14 +356,16 @@ CI enforces the first six; a reviewer enforces the rest.
 | `docs/05-the-missing-letter.md` | the first episode: what happened, who knows what, the four interventions, four outcome families |
 | `docs/06-where-the-gdd-is-wrong.md` | ten places the GDD contradicts itself or will not work, and the fix |
 | `docs/07-interface-divergences.md` | every conflict between the algorithm docs and the model, which side won, and why |
+| `DECISIONS.md` | the twelve interface decisions on one screen, what is settled, what is still open, and what a yes means |
+| `docs/art-direction.md` | palette, shape rules at 390px, framing, per-treatment reachability, asset list, grey-box acceptance |
 | `docs/algorithms/belief-and-memory.md` | belief cells, evidence and credibility, decay and bands, memory activation, the three-layer split |
 | `docs/algorithms/utility-ai-goap.md` | decision loop, axis vocabulary, curves, inertia, goals and plans, the handoff, intervention-to-axis mapping |
 | `docs/algorithms/causality-and-time.md` | tick and queue, phases and settle pass, determinism and RNG streams, the read rule, epistemic levels, traces, the ledger, tiering and pins |
 | `README.md` | how to run, export, test and deploy |
 | `AGENTS.md` | this file: process, boundaries, gates |
 
-`docs/01`-`docs/07` and `docs/README.md` are on branch `sim-model` (PR #1) until that
-merges. A decision that is not in one of these is not decided. Put it in the right doc,
+All of the above are on `main` as of 90b1412. A decision that is not in one of these is
+not decided. Put it in the right doc,
 not in a code comment.
 
 ## 11. Open questions
@@ -361,12 +381,7 @@ here first.
    posterior run for every fact or only the four that are the mystery; the value of every
    tuning constant). Each is one integer or one flag, and each is named where it appears.
    They stay open until playtesting, so do not harden a guess into a rule.
-3. **Which branch carries implementation, once the gate opens.** `main` has no model docs
-   or `data/` yet. When Ali signs off and implementation starts, does simulation work
-   branch from `sim-model` until PR #1 merges, or does it wait for the merge? State the
-   answer before the first gameplay commit; do not start one branch and discover the
-   answer afterwards.
-4. **Localization timing.** "No hardcoded text" applies from day one, but whether string
+3. **Localization timing.** "No hardcoded text" applies from day one, but whether string
    tables exist in the MVP or only stable ids until `tasks.md` M5-15 is not settled.
-5. **Does a red Pages deploy block a merge?** It currently fails at its last step until
+4. **Does a red Pages deploy block a merge?** It currently fails at its last step until
    Pages is enabled in repo settings. Decide whether that is a gate or a report.
