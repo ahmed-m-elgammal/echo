@@ -138,15 +138,36 @@ func _needs_with_clock(needs: Dictionary) -> Dictionary:
 ## Returns false for a resident or need this world does not have, rather than
 ## inventing a row: the cast and its needs are content.
 func touch_need(resident_id: String, kind: String, delta: int, t: int) -> bool:
+	return adjust_need(resident_id, kind, delta, t) == ""
+
+
+## The one writer of a need. Returns "" when it moved, or a problem naming the resident or
+## the need this world has not got, because a rule that quietly moved nothing is a rule
+## that fired with an event in the log and no change under it.
+func adjust_need(resident_id: String, kind: String, delta: int, t: int) -> String:
 	if not residents.has(resident_id):
-		return false
+		return "need: no resident '%s' in this world" % resident_id
 	var needs: Dictionary = residents[resident_id]["needs"]
 	if not needs.has(kind):
-		return false
+		return "need: '%s' has no need '%s'" % [resident_id, kind]
 	var row: Dictionary = needs[kind]
 	row["value"] = clampi(int(row["value"]) + delta, 0, 1000)
 	row["last_update_t"] = t
-	return true
+	return ""
+
+
+## A relationship axis is signed: distrust is a negative trust, not a small one, so the
+## clamp is symmetric and the zero is the middle rather than the floor.
+func adjust_relation(from_id: String, to_id: String, axis: String, delta: int) -> String:
+	var key := "%s:%s" % [from_id, to_id]
+	if not relationships.has(key):
+		return "rel: this world has no relationship '%s'" % key
+	var row: Dictionary = relationships[key]
+	var field := axis + "_milli"
+	if not row.has(field):
+		return "rel: '%s' has no axis '%s'" % [key, axis]
+	row[field] = clampi(int(row[field]) + delta, -1000, 1000)
+	return ""
 
 
 func objects_in(space_id: String) -> Array:

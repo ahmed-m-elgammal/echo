@@ -1,0 +1,139 @@
+extends RefCounted
+## The applier's world writes, op by op, each against the real content rather than a shape
+## invented here: a need moved through one writer, a relationship axis moved with its sign,
+## and every op refusing a name this world has not got instead of doing nothing.
+
+const ContentFilesScript := preload("res://scripts/content_files.gd")
+
+
+var _config: Dictionary = {}
+
+
+func run(h: TestHarness) -> void:
+	_config = _content_config()
+	_a_need_moves(h)
+	_a_relationship_axis_moves(h)
+	_it_refuses_a_name_the_world_has_not_got(h)
+
+
+func _content_config() -> Dictionary:
+	var files := ContentFilesScript.read_all()
+	return {"content": files, "schema": String(files["schema/echo.schema.json"])}
+
+
+func _db() -> ContentDb:
+	var db := ContentDb.new()
+	var files := ContentFilesScript.read_all()
+	db.load_from(files, String(files["schema/echo.schema.json"]))
+	return db
+
+
+func _ctx(sim: Variant, db: ContentDb) -> Dictionary:
+	var state := EpisodeState.new(EpisodeState.declared_from(db.episode()))
+	return {"t": 300, "world": sim.world(), "state": state,
+		"belief": BeliefRouter.new(db, {}), "moved": {}}
+
+
+## A need is clamped at both ends and carries the second it last moved, because belief and
+## need decay need an age and a value alone cannot say how stale it is.
+func _a_need_moves(h: TestHarness) -> void:
+	h.suite("apply: a need moves through one writer, clamped, with the second it moved")
+	var sim := h.sim(&"the_missing_letter", 20261207, _config)
+	var db := _db()
+	var ctx := _ctx(sim, db)
+	var world: WorldState = ctx["world"]
+	var before := int(world.residents["yusra"]["needs"]["security"]["value"])
+	var moved := RuleApply.apply({"op": "need.delta", "who": "yusra", "need": "security",
+		"delta": -250}, ctx)
+	h.equal(String(moved["problem"]), "", "the need moves")
+	h.equal(int(world.residents["yusra"]["needs"]["security"]["value"]), before - 250,
+		"the value is the one it moved by")
+	h.equal(int(world.residents["yusra"]["needs"]["security"]["last_update_t"]), 300,
+		"and the second it moved travels with it")
+	h.equal(String(moved["record"]["op"]), "need_delta", "the record is a need move")
+	h.equal(String(moved["record"]["path"]), "yusra:security", "naming the need it moved")
+	h.equal(int(moved["record"]["to"]), before - 250, "and the value it moved to")
+	var down := RuleApply.apply({"op": "need.delta", "who": "yusra", "need": "security",
+		"delta": -5000}, ctx)
+	h.equal(String(down["problem"]), "", "a delta past the floor still applies")
+	h.equal(int(world.residents["yusra"]["needs"]["security"]["value"]), 0, "and stops at zero")
+	var up := RuleApply.apply({"op": "need.delta", "who": "yusra", "need": "security",
+		"delta": 5000}, ctx)
+	h.equal(String(up["problem"]), "", "a delta past the ceiling applies")
+	h.equal(int(world.residents["yusra"]["needs"]["security"]["value"]), 1000, "and stops at a thousand")
+
+
+## Trust is signed, so the clamp is symmetric: distrust is a negative trust, not a small one.
+func _a_relationship_axis_moves(h: TestHarness) -> void:
+	h.suite("apply: a relationship axis is signed, and its clamp is symmetric")
+	var sim := h.sim(&"the_missing_letter", 20261207, _config)
+	var db := _db()
+	var ctx := _ctx(sim, db)
+	var world: WorldState = ctx["world"]
+	var before := int(world.relationships["nabil:sami"]["trust_milli"])
+	var moved := RuleApply.apply({"op": "rel.delta", "from": "nabil", "to": "sami",
+		"axis": "trust", "delta": -150}, ctx)
+	h.equal(String(moved["problem"]), "", "the axis moves")
+	h.equal(int(world.relationships["nabil:sami"]["trust_milli"]), before - 150,
+		"and the value is the one it moved by")
+	h.equal(String(moved["record"]["path"]), "nabil:sami.trust_milli", "the record names the axis")
+	var floor_ward := RuleApply.apply({"op": "rel.delta", "from": "nabil", "to": "sami",
+		"axis": "trust", "delta": -5000}, ctx)
+	h.equal(String(floor_ward["problem"]), "", "a delta past the floor applies")
+	h.equal(int(world.relationships["nabil:sami"]["trust_milli"]), -1000, "and stops at minus a thousand")
+	var ceiling_ward := RuleApply.apply({"op": "rel.delta", "from": "nabil", "to": "sami",
+		"axis": "trust", "delta": 5000}, ctx)
+	h.equal(String(ceiling_ward["problem"]), "", "a delta past the ceiling applies")
+	h.equal(int(world.relationships["nabil:sami"]["trust_milli"]), 1000, "and stops at a thousand")
+
+
+## The refusals are the point: a rule that names a person or a need the world has not got is
+## a rule that would otherwise fire with an event in the log and nothing under it.
+func _it_refuses_a_name_the_world_has_not_got(h: TestHarness) -> void:
+	h.suite("apply: a need or a relationship the world has not got refuses, naming it")
+	var sim := h.sim(&"the_missing_letter", 20261207, _config)
+	var db := _db()
+	var ctx := _ctx(sim, db)
+	var world: WorldState = ctx["world"]
+	var before_need := int(world.residents["yusra"]["needs"]["security"]["value"])
+	var before_trust := int(world.relationships["nabil:sami"]["trust_milli"])
+	var ghost := RuleApply.apply({"op": "need.delta", "who": "nobody", "need": "security",
+		"delta": -100}, ctx)
+	h.expect(String(ghost["problem"]).contains("nobody"),
+		"a need on a resident this world has not got refuses, naming them")
+	var unknown_need := RuleApply.apply({"op": "need.delta", "who": "yusra", "need": "patience",
+		"delta": -100}, ctx)
+	h.expect(String(unknown_need["problem"]).contains("patience"),
+		"a need the content does not declare refuses, naming it")
+	var no_pair := RuleApply.apply({"op": "rel.delta", "from": "abdo", "to": "asker",
+		"axis": "trust", "delta": 100}, ctx)
+	h.expect(String(no_pair["problem"]).contains("asker"),
+		"a relationship the world has not got refuses, naming it")
+	var no_axis := RuleApply.apply({"op": "rel.delta", "from": "nabil", "to": "sami",
+		"axis": "patience", "delta": 100}, ctx)
+	h.expect(String(no_axis["problem"]).contains("patience"),
+		"an axis the relationship has not got refuses, naming it")
+	h.equal(int(world.residents["yusra"]["needs"]["security"]["value"]), before_need,
+		"and no refusal moved a need")
+	h.equal(int(world.relationships["nabil:sami"]["trust_milli"]), before_trust,
+		"and no refusal moved a relationship")
+	# The content has the case, so the wall is measured against it rather than against a
+	# shape invented here: every rel.delta the data authors is applied, and one that the
+	# world cannot honour must name what it could not find.
+	var rows: Array = JSON.parse_string(String(ContentFilesScript.read_all()["world/rules.json"]))["payload"]
+	var refusals := 0
+	var unnamed := 0
+	for row in rows:
+		var block := EffectParser.parse(row["then"], String(row["id"]))
+		for effect in block["effects"]:
+			if String(effect["op"]) != "rel.delta":
+				continue
+			var applied := RuleApply.apply(effect, ctx)
+			var problem := String(applied["problem"])
+			if problem == "":
+				continue
+			refusals += 1
+			if not problem.contains(String(effect["to"])) and not problem.contains(String(effect["axis"])):
+				unnamed += 1
+	h.equal(unnamed, 0, "every authored relationship the world cannot honour is named in its refusal")
+	h.expect(refusals > 0, "and the content does author at least one the world cannot honour (%d)" % refusals)

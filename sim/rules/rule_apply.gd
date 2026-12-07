@@ -9,7 +9,7 @@ extends RefCounted
 ## than passing. That is why the set below is short and honest instead of long and
 ## partly inert.
 
-const OPS := ["state.set", "move"]
+const OPS := ["state.set", "move", "need.delta", "rel.delta"]
 
 
 ## {"record": {...}, "problem": String}. A record is what the effect wrote, in the
@@ -26,6 +26,10 @@ static func apply(effect: Dictionary, ctx: Dictionary) -> Dictionary:
 				"to": effect["value"]}, "problem": ""}
 		"move":
 			return _move(effect, ctx)
+		"need.delta":
+			return _need(effect, ctx)
+		"rel.delta":
+			return _rel(effect, ctx)
 	return {"record": {}, "problem": "effect op '%s' has no applier, and an op skipped is a rule that did half of what it says" % op}
 
 
@@ -57,3 +61,36 @@ static func _location(world: WorldState, object_id: String) -> String:
 	if holder != "":
 		return holder + ".inventory"
 	return String(world.objects[object_id]["space"])
+
+
+## A need moves through the world, which is the only writer, so its value and the second it
+## last moved travel together. The record carries the value it moved to, because a record
+## that says only the delta cannot be read without the state it started from.
+static func _need(effect: Dictionary, ctx: Dictionary) -> Dictionary:
+	var world: Variant = ctx.get("world", null)
+	if world == null:
+		return {"record": {}, "problem": "need.delta: the applier was handed no world"}
+	var who := String(effect["who"])
+	var kind := String(effect["need"])
+	var problem := (world as WorldState).adjust_need(who, kind, int(effect["delta"]), int(ctx["t"]))
+	if problem != "":
+		return {"record": {}, "problem": problem}
+	return {"record": {"op": "need_delta", "path": "%s:%s" % [who, kind],
+		"delta": int(effect["delta"]),
+		"to": int((world as WorldState).residents[who]["needs"][kind]["value"])}, "problem": ""}
+
+
+static func _rel(effect: Dictionary, ctx: Dictionary) -> Dictionary:
+	var world: Variant = ctx.get("world", null)
+	if world == null:
+		return {"record": {}, "problem": "rel.delta: the applier was handed no world"}
+	var from_id := String(effect["from"])
+	var to_id := String(effect["to"])
+	var axis := String(effect["axis"])
+	var problem := (world as WorldState).adjust_relation(from_id, to_id, axis, int(effect["delta"]))
+	if problem != "":
+		return {"record": {}, "problem": problem}
+	return {"record": {"op": "rel_delta", "path": "%s:%s.%s_milli" % [from_id, to_id, axis],
+		"delta": int(effect["delta"]),
+		"to": int((world as WorldState).relationships["%s:%s" % [from_id, to_id]][axis + "_milli"])},
+		"problem": ""}
