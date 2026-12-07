@@ -275,8 +275,10 @@ func _step_result(result: Dictionary) -> Dictionary:
 func _refuse(issues: Array) -> void:
 	_refused = true
 	_issues = issues
+	var lines: Array = []
 	for issue in issues:
-		push_error("content refused: %s" % _db.format_issue(issue))
+		lines.append("content refused: %s" % _db.format_issue(issue))
+	Refusals.note(lines)
 
 
 func _dispatch(item: Dictionary) -> Dictionary:

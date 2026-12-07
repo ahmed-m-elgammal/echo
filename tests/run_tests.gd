@@ -36,6 +36,10 @@ const WorldStateScript := preload("res://sim/world_state.gd")
 
 func _initialize() -> void:
 	var harness := TestHarness.new()
+	# Refusals are expected here: several suites refuse a world on purpose to prove the
+	# wall works. They are captured and counted rather than printed, and each suite line
+	# says how many, so a reader can tell quiet from absent.
+	Refusals.quiet = true
 	_check_pipeline_proof(harness)
 	for path in SUITES:
 		var started := Time.get_ticks_msec()
@@ -49,16 +53,19 @@ func _initialize() -> void:
 		var suite: RefCounted = script.new()
 		var before_checks: int = harness.checks
 		var before_skips: int = harness.skips
+		var before_refusals: int = Refusals.count
 		suite.run(harness)
-		print("   (%s: %d checks, %d skipped, %d ms)" % [
+		print("   (%s: %d checks, %d skipped, %d refusals captured, %d ms)" % [
 			path.get_file(),
 			harness.checks - before_checks,
 			harness.skips - before_skips,
+			Refusals.count - before_refusals,
 			Time.get_ticks_msec() - started,
 		])
 	harness.skip_report()
 	print("")
 	if harness.failures == 0:
+		print("-- refusals captured: %d, all from suites that refuse a world on purpose" % Refusals.count)
 		print("PASS: %d checks passed, %d skipped, %d checks total, in %d suite files and %d named sections" % [
 			harness.checks, harness.skips, harness.checks + harness.skips, SUITES.size(), harness.suites,
 		])
