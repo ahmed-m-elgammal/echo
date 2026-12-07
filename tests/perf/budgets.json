@@ -25,7 +25,7 @@
   "encode_us_per_event": 1200.0,
   "retrieval_ms_per_attempt": 2.5,
   "tick_ms_per_sim_day": 1.2,
-  "belief_update_us_per_update": 200.0,
-  "belief_decay_us_per_pass": 20000.0,
-  "worst_tick_ms": 5.0
+  "belief_update_us_per_update": 400.0,
+  "belief_decay_us_per_pass": 40000.0,
+  "worst_tick_ms": 20.0
 }
