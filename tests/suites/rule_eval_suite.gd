@@ -21,14 +21,25 @@ func _content_config() -> Dictionary:
 	return {"content": files, "schema": String(files["schema/echo.schema.json"])}
 
 
-## The kinds the dump can report must all have an answer, including any kind the content
-## does not use yet, because an unimplemented kind that reads false is a dead rule.
+## Every kind the parser can emit has either an evaluation or a named reason it has none.
+## The list is the parser's own, not the kinds the content happens to use: a kind no guard
+## writes today is a kind the next guard can write, and an evaluator with no answer for it
+## is a rule that refuses the tick rather than one that reads false.
 func _every_kind_answers(h: TestHarness) -> void:
-	h.suite("rules: every kind the dump reports has an evaluation")
+	h.suite("rules: every kind the parser can emit has an evaluation or a named gap")
 	var files := ContentFilesScript.read_all()
 	var rows: Array = JSON.parse_string(String(files["world/rules.json"]))["payload"]
-	for kind in GuardDump.kinds(GuardDump.of(rows)):
-		h.expect(RuleEval.covers(String(kind)), "kind '%s' has an evaluation" % kind)
+	var unnamed: Array = []
+	for kind in GuardParser.KINDS:
+		var k := String(kind)
+		var covered := RuleEval.covers(k)
+		var excused := RuleEval.NOT_YET.has(k)
+		if not covered and not excused:
+			unnamed.append(k)
+		h.expect(not (covered and excused), "kind '%s' is not both evaluated and excused" % k)
+	h.equal(unnamed.size(), 0, "every kind is evaluated or named as a gap (%s)" % " | ".join(unnamed))
+	var dump := GuardDump.of(rows)
+	h.equal(dump["kinds"], GuardParser.KINDS, "the dump reports the parser's own kind list")
 	var unknown := RuleEval.holds({"kind": "glimpses", "who": "abdo"}, {})
 	h.expect(not bool(unknown["value"]), "a kind nobody implements does not answer true")
 	h.expect(String(unknown["problem"]).contains("glimpses"),

@@ -14,6 +14,21 @@ extends RefCounted
 
 const KINDS := ["time", "space", "same_space", "believes", "need", "holds", "flag",
 	"object_in", "object_visible", "transition", "not"]
+## Kinds the parser can emit and this evaluator does not answer yet. Each names why, and
+## the coverage test refuses a kind that is in neither list and one that is in both, so an
+## implementation deletes its line instead of leaving the excuse behind. None of these is
+## used by a guard in the content yet, which is why they are excused rather than done: the
+## day one is written, it refuses the tick and names itself instead of reading false.
+const NOT_YET := {
+	"belief_confidence": "not implemented: no guard reads a confidence yet",
+	"has_trait": "not implemented: no guard reads trait membership yet",
+	"modifier": "not implemented: no guard reads a modifier sum yet",
+	"rel": "not implemented: no guard reads a relationship yet",
+	"count": "not implemented: no guard counts over the cast yet",
+	"space_private": "not implemented: no guard asks whether a space is private yet",
+	"space_locked_by": "not implemented: no guard reads a lock yet",
+	"object_in_space": "not implemented: the content writes object_in, not this spelling",
+}
 
 
 ## {"value": bool, "problem": String}. A non-empty problem means the term was not

@@ -1,17 +1,22 @@
 class_name GuardParser
 extends RefCounted
-## A guard, in the terms the content writes it in, turned into terms the engine can
-## evaluate. The language is small on purpose, and it grows a shape only when the data
-## does. An unknown term is a refusal, never a false. Six guard terms once had no producer
+## A guard turned into terms the engine can evaluate. The language is small on purpose and
+## grows a shape only when the data does. An unknown term is a refusal, never a false. Six guard terms once had no producer
 ## and the day ran green for hours with a third of its rules switched off; a parser
 ## with a fallback would rebuild that hole one layer down, because "unsatisfied" and
 ## "unreadable" would arrive as the same value.
 ##
-## Terms are dictionaries, and every one carries its own `text` so a refusal or a
-## trace can quote the words the author wrote rather than a reconstruction of them.
+## Every term carries its own `text`, so a refusal or a trace quotes the author's words.
 
 const OPS := ["==", ">=", "<=", ">", "<"]
 const MINUTES_PER_TICK := 60
+## Every kind parse() can emit. The evaluator asks this list rather than the content's: a
+## kind no guard uses yet is still a kind this parser produces, and an evaluator that has
+## no answer for it is a rule that refuses the tick the day someone writes the guard.
+const KINDS := ["time", "space", "same_space", "space_private", "believes",
+	"belief_confidence", "has_trait", "modifier", "holds", "transition", "object_in",
+	"object_in_space", "object_visible", "space_locked_by", "rel", "need", "count",
+	"flag", "not"]
 ## What a refusal can offer a person who has to fix the guard without opening this file.
 const EXPECTED := "r.space == 'id', r.space == s.space, r.space.private, r.believes f, " \
 	+ "r.believes f == true|false, r.belief(f).confidence_milli >= n, has_trait(r, name), " \
