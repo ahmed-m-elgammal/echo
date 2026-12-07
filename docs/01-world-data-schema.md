@@ -227,20 +227,25 @@ and the actions stay put.
 
 ## rule
 
-A rule is the only thing in the data that reacts. Twenty-three of them carry the episode's
-causal spine, and each one names the beat it exists for in `beat_ref`. That reference has
+A rule is the only thing in the data that reacts, and each one names the beat it exists for in
+`beat_ref`. That reference has
 to resolve to a beat in the episode, so a rule pointing at a beat that was renamed or cut
 fails the load rather than sitting there looking alive. The check runs the other way too:
 a beat no rule names fails the build, because a beat nothing reacts at is a moment on the
 timeline with no mechanism behind it. That is Appendix B applied to the beats.
 
+`beat_ref` names the beat a rule exists for. It does not constrain when the rule fires: a rule
+fires at the first tick its guard holds, which can be long after its beat and is sometimes a whole
+scene later. Hoda's break names the meeting because it needs the blame to have landed there, and
+the largest gap in the episode today is seventy-two minutes, on the two rules that wait for Abdo to
+walk into the store room. The distribution of rules over beats is not written down here because it
+drifts with every content change; `validate_data.py` checks the two halves that matter, a
+`beat_ref` that does not resolve and a beat no rule names.
+
 Which beat a rule serves is a judgement wherever the rule has no moment of its own, and
 the judgement is recorded in `_authored_for_note`: why this beat and not the one next to
 it. The note is never the only record of which beat a rule serves; `beat_ref` is, because
-a sentence cannot be checked and a reference can. The mapping as it stands puts one rule on the
-opening beat, two on the empty tray, one on the take, two on the witness, one on the rumour,
-three on the backgammon hour, two on Hoda's coffee, three on the crate room, seven on the
-meeting and one on the close.
+a sentence cannot be checked and a reference can.
 
 ```
 {
