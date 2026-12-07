@@ -19,6 +19,13 @@ name: Head is green
 #
 # Limit worth knowing: this cannot report its own absence. If this workflow is disabled or
 # its schedule breaks, nothing here fires. The heartbeat covers the deploy side going quiet.
+#
+# A run that exists with no jobs is not evidence that anything is wrong. The run record is
+# created first and its jobs a few seconds later, so a look taken within about half a minute
+# of a push sees an empty job list: on 7 December that shape sent a builder hunting for a
+# second wedge nineteen seconds after a push, and the run had simply not been populated yet.
+# A zero-job run more than a minute old is the thing worth acting on, and a zero-job run a
+# few seconds old is a clock, not a fault.
 
 on:
   schedule:
