@@ -98,7 +98,7 @@ or a goal without touching code, because the grammar already covers what they ne
 | `r.believes f_id` | belief exists with confidence above 600 |
 | `r.belief(f_id).confidence_milli >= n` | numeric belief test |
 | `r.believes f_id == value` | belief holds a specific value |
-| `r.attribute <op> n` | resident trait test: the attribute is read from residents.json, never from needs |
+| `r.attribute <op> n` | resident trait test: the attribute is a trait id from traits.json, never a need id; a need is only ever `need(r, n)` |
 | `object_in(a, b)` | object a is inside container b |
 | `object_visible(o)` | object o is in a space the resident can see |
 | `r.holds o` | the resident is carrying that object: it is in their inventory, which is not a space |
