@@ -91,6 +91,12 @@ func _the_language(h: TestHarness) -> void:
 	h.equal(String(negated["terms"][0]["kind"]), "not", "a negated term keeps its inner term")
 	var quoted: Dictionary = GuardParser.parse("yusra.space == 'hall_main'", "rule_probe")
 	h.equal(String(quoted["terms"][0]["space"]), "hall_main", "a quoted space loses its quotes")
+	var two_eyes: Dictionary = GuardParser.parse("object_visible(sami, obj_letter)", "rule_probe")
+	h.equal(String(two_eyes["terms"][0]["who"]), "sami", "a visible test carries whose eyes it is")
+	h.equal(String(two_eyes["terms"][0]["object"]), "obj_letter", "and the object")
+	var one_eyes: Dictionary = GuardParser.parse("object_visible(obj_letter)", "rule_probe")
+	h.equal(one_eyes["problems"], [], "the one-argument form still parses while the content moves over")
+	h.equal(String(one_eyes["terms"][0]["who"]), "", "and carries an empty subject, which is the gap the move closes")
 	var moved: Dictionary = EffectParser.parse(["move obj_letter to shop_back {container: crates}"],
 		"rule_probe")
 	h.equal(String(moved["effects"][0]["container"]), "crates", "a move keeps the container it names")

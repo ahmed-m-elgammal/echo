@@ -114,8 +114,15 @@ static func _call_term(text: String, rule_id: String, problems: Array) -> Dictio
 					# that holds things; calling it "space" made the term read as a location.
 					return {"kind": "object_in", "object": args[0], "container": args[1]}
 			"object_visible":
+				# Whose eyes, and the answer has to be on the term: `object_visible(o)` alone
+				# leaves the resident out, and a term whose meaning depends on a subject it
+				# does not carry is a second reading waiting to happen. The two-argument form
+				# is the one the content is moving to; the one-argument form still parses, with
+				# an empty subject, until the guard changes and the refusal replaces it.
+				if args.size() == 2:
+					return {"kind": "object_visible", "who": args[0], "object": args[1]}
 				if args.size() == 1:
-					return {"kind": "object_visible", "object": args[0]}
+					return {"kind": "object_visible", "who": "", "object": args[0]}
 		# `<space>.locked_by(o)`: the subject before the dot is the space, as with
 		# `rel(a, b).field`. A term without its subject cannot be evaluated.
 		if name.ends_with(".locked_by") and args.size() == 1:
