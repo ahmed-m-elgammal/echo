@@ -77,17 +77,12 @@ func _beat(item: Dictionary) -> Dictionary:
 
 ## Presence from the authored blocks. No event and no memory: nobody remembers that
 ## someone changed rooms, and the log makes no causal claim the network cannot support.
-## An unknown space is a content bug, so it is a diagnostic rather than a silent move.
+## The space is known here because the loader resolved every block's space, so a
+## boundary naming nothing would have refused the world before it started.
 func _schedule_boundary(item: Dictionary) -> Dictionary:
-	var lines: Array = []
 	for move in item["payload"].get("moves", []):
-		var who := String(move["resident"])
-		var space := String(move["space"])
-		if not _world.spaces.has(space):
-			lines.append("schedule boundary for '%s' names unknown space '%s'" % [who, space])
-			continue
-		_world.move_to(who, space)
-	return {"events": [], "notability": 0, "diagnostics": lines}
+		_world.move_to(String(move["resident"]), String(move["space"]))
+	return {"events": [], "notability": 0, "diagnostics": []}
 
 
 ## Belief that fades is an event too (docs/03 section 2), and the pass re-arms

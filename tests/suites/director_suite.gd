@@ -84,23 +84,22 @@ func _a_boundary_moves_people(h: TestHarness) -> void:
 	h.equal(sim.q_events({}).size(), before_events, "and the boundary commits no event")
 
 
-## A schedule naming a space the world does not have is a content bug the validator does
-## not catch, so the boundary reports it instead of moving someone into nothing.
+## A schedule naming a space the world does not have is a content bug, and the loader
+## refuses it before a boundary can try to move someone into nothing.
 func _a_boundary_names_a_bad_space(h: TestHarness) -> void:
-	h.suite("director: a boundary naming a space that does not exist is reported")
+	h.suite("director: a boundary naming a space that does not exist never starts")
 	var broken: Dictionary = _config["content"].duplicate(true)
 	broken["world/schedules.json"] = String(broken["world/schedules.json"]).replace(
 		"\"space\": \"building_yard\"", "\"space\": \"nowhere\"")
 	var sim := EchoSim.create(&"the_missing_letter", 15, {"content": broken, "schema": _config["schema"]})
-	h.equal(String(sim.q_episode()["status"]), "running", "the world starts: this is a runtime guard")
-	sim.advance_to(5400)
+	h.equal(String(sim.q_episode()["status"]), "refused", "the world refuses to start")
 	var named := false
-	for line in sim.q_episode()["diagnostics"]:
-		if String(line).contains("unknown space 'nowhere'"):
+	for issue in sim.q_episode()["issues"]:
+		if String(issue["message"]).contains("nowhere"):
 			named = true
-	h.expect(named, "the boundary names the space a designer mistyped")
-	h.equal(String(sim.snapshot()["residents"]["mariam"]["space"]), "mariam_flat",
-		"and she stays where she was rather than moving into nothing")
+	h.expect(named, "and the refusal names the space a designer mistyped")
+	h.expect(not _sim(15).world().move_to("nobody", "hall_back_room"),
+		"a resident this world does not have does not move")
 	h.expect(not _sim(15).world().move_to("nobody", "hall"), "a resident this world does not have does not move")
 
 

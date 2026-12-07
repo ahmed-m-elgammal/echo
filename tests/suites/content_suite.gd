@@ -38,6 +38,7 @@ func run(h: TestHarness) -> void:
 	h.expect(db.by_id("resident", "nobody").is_empty(), "an unknown id resolves to nothing")
 	h.expect(db.notices().is_empty(), "no notice: every content file has a schema definition")
 	h.expect(db.event_text("expectation_failed", "letter_arrives") != "", "the event text lint found a template")
+	_references(h)
 
 	h.suite("content: a bad value names the file and the line")
 	var broken := _variant("world/residents.json", "\"age\": 41,", "\"age\": \"41\",")
@@ -89,6 +90,31 @@ func run(h: TestHarness) -> void:
 	h.equal(check.validate_def("scheduleBlock", {}).size(), 6, "six missing required fields are six errors")
 	h.expect(check.has_def("plan"), "the schema defines a plan, so plans.json is validated like the rest")
 	h.equal(db.records("plan").size(), 14, "fourteen plan templates, validated")
+
+
+## The engine must refuse what data/validate_data.py refuses: a reference that names
+## nothing is a content bug, and a world that starts with one fails later and further
+## from the line that made it. One pass over the ids, five references, five refusals.
+func _references(h: TestHarness) -> void:
+	h.suite("content: every cross-reference the validator resolves, the loader resolves too")
+	var cases := [
+		["world/schedules.json", "\"space\": \"building_yard\"", "\"space\": \"nowhere\"", "space", "nowhere"],
+		["world/schedules.json", "\"resident\": \"mariam\"", "\"resident\": \"nobody\"", "resident", "nobody"],
+		["world/goals.json", "\"plan_ref\": \"plan_ask_around\"", "\"plan_ref\": \"plan_nowhere\"", "plan", "plan_nowhere"],
+		["world/plans.json", "\"goal\": \"g_mariam_hear_from_tarek\"", "\"goal\": \"g_nowhere\"", "goal", "g_nowhere"],
+		["world/objects.json", "\"space\": \"hall_back_room\"", "\"space\": \"nowhere\"", "space", "nowhere"],
+	]
+	for case in cases:
+		var broken := _variant(String(case[0]), String(case[1]), String(case[2]))
+		var db := ContentDb.new()
+		var result := db.load_from(broken, _schema)
+		h.expect(not bool(result["ok"]), "a %s reference to nothing is refused" % String(case[3]))
+		var named := false
+		for issue in result["errors"]:
+			if String(issue["message"]).contains(String(case[4])):
+				named = true
+		h.expect(named, "and the refusal names the missing id")
+		h.equal(db.records(String(case[3])).size(), 0, "a refused database hands out no %s content" % String(case[3]))
 
 
 func _variant(file: String, from: String, to: String, replace: bool = true) -> Dictionary:
