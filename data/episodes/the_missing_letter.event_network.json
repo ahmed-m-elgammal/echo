@@ -1,5 +1,5 @@
 {
-  "_note": "The authored, static event network for this episode. Nodes are event TYPES; edges are which type may schedule or cause which, with the edge kinds the causal record may use. This is the upper bound on every explanation the episode can produce, and validate_network.py checks it in CI: the vocabulary, the endpoints, and the design rules that no path may skip. docs/07 D6.",
+  "_note": "The authored, static event network for this episode. Nodes are event TYPES; edges are which type may schedule or cause which, with the edge kinds the causal record may use. This is the upper bound on every explanation the episode can produce, and validate_network.py checks it in CI: the vocabulary, the endpoints, and the design rules that no path may skip. docs/07 D6. beat.fired is the authored dramatic moment arriving: a root with no inbound edge, and deliberately no outbound edge either, because the rules that fire in the same minute are scheduled from the authored day rather than caused by the beat, so an edge would assert a cause that does not exist. A root's authority is authored content: it is recorded with an empty cause.direct and a mechanism that names the thing (b_meeting@v1). _roots lists them, and validate_network.py checks that the list and the graph agree in both directions.",
   "_vocabulary": "docs/02 lists 28 event types at MVP. This network adds three, and the reason is the design rule it enforces: expectation.failed (an absence is a cause), interpretation.formed (what a resident concluded, which must sit between an event and a feeling), and relationship.changed. Thirty-one types.",
   "schema_version": "1.0.0",
   "kind": "event_network",
@@ -202,6 +202,13 @@
       "phase": 2,
       "priority": 40,
       "notability_base": 196
+    },
+    {
+      "type": "beat.fired",
+      "phase": 2,
+      "priority": 10,
+      "notability_base": 200,
+      "perception": "none"
     }
   ],
   "edges": [
@@ -595,5 +602,18 @@
         "resident.decided"
       ]
     }
-  ]
+  ],
+  "_roots": {
+    "_note": "nodes whose authority is authored content rather than another event. An empty cause.direct is honest for these and a fake cause is not.",
+    "types": [
+      "beat.fired",
+      "clock.advanced",
+      "intervention.applied",
+      "intervention.rejected",
+      "log.compacted",
+      "log.span",
+      "resident.recalled",
+      "space.locked"
+    ]
+  }
 }

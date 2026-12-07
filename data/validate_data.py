@@ -179,7 +179,10 @@ for row in texts:
 for x in ep.get("expectations", []):
     if ("expectation_failed", x["what"]) not in text_keys:
         err(f"expectation {x['id']}: no line in event_text.json, so it would render blank")
-notes.append(f"ok  event text: {len(texts)} lines, every expectation has one")
+for b in ep.get("beats", []):
+    if ("beat.fired", b["id"]) not in text_keys:
+        err(f"beat {b['id']}: no beat.fired line in event_text.json, so the timeline would show a blank row")
+notes.append(f"ok  event text: {len(texts)} lines, every expectation and every beat has one")
 
 plan_ids = set(plans)
 for pid, pl in plans.items():

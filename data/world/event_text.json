@@ -1,5 +1,5 @@
 {
-  "_note": "One legible line per event, written at emission and never interpreted (docs/02). Keyed by event type, then by the subject token the mechanism carries. The loader refuses to start if an expectation has no line here, which is the render-template lint docs/02 asks for. Placeholders: {who} is the resident's display name; {claim} is the authored claim of the fact a belief.updated record is about.",
+  "_note": "One legible line per event, written at emission and never interpreted (docs/02). Keyed by event type, then by the subject token the mechanism carries. The loader refuses to start if an expectation or an authored beat has no line here, which is the render-template lint docs/02 asks for. Placeholders: {who} is the resident's display name; {claim} is the authored claim of the fact a belief.updated record is about.",
   "schema_version": "1.0.0",
   "kind": "manifest",
   "payload": [
@@ -10,6 +10,16 @@
     {"event": "expectation_failed", "key": "meeting_opens_on_time", "text": "{who} expected the meeting to open on time."},
     {"event": "expectation_failed", "key": "nobody_asks_about_tray", "text": "{who} expected nobody to ask about the tray."},
     {"event": "expectation_failed", "key": "nabil_explains_debt", "text": "{who} expected Nabil to explain the debt."},
-    {"event": "belief.updated", "key": "changed", "text": "{who} changed their mind: {claim}", "_note": "the {claim} placeholder is filled from the fact's authored claim, so the line reads as the thing believed rather than as a fact id"}
+    {"event": "belief.updated", "key": "changed", "text": "{who} changed their mind: {claim}", "_note": "the {claim} placeholder is filled from the fact's authored claim, so the line reads as the thing believed rather than as a fact id"},
+    {"event": "beat.fired", "key": "b_open", "text": "The hall yard at seven: washing on the line and the hall still locked."},
+    {"event": "beat.fired", "key": "b_tray_empty", "text": "Yusra checked the mail tray and the letter she signed for was not in it."},
+    {"event": "beat.fired", "key": "b_take", "text": "Sami came to the yard for the ladder."},
+    {"event": "beat.fired", "key": "b_witness", "text": "Rasha was awake at her window over the yard."},
+    {"event": "beat.fired", "key": "b_rumor", "text": "Rasha said the boy from the shop had come out of the hall."},
+    {"event": "beat.fired", "key": "b_backgammon", "text": "Abdo and Sami played backgammon on the terrace."},
+    {"event": "beat.fired", "key": "b_coffee", "text": "Hoda drank one coffee alone on the terrace, facing the street."},
+    {"event": "beat.fired", "key": "b_setup", "text": "Nabil moved crates in the back room."},
+    {"event": "beat.fired", "key": "b_meeting", "text": "The tenants' meeting opened on the roof quote."},
+    {"event": "beat.fired", "key": "b_aftermath", "text": "The hall emptied."}
   ]
 }

@@ -16,6 +16,8 @@ VOCAB = {
  "clock.advanced","log.compacted","log.span",
  # added by docs/07 D7 and D8, see the network's _vocabulary note
  "expectation.failed","interpretation.formed","relationship.changed",
+ # added by main: the authored beat arriving (docs/02)
+ "beat.fired",
 }
 KINDS = {"DIRECT","ENABLING","CONTRIBUTING","PREVENTING","INTERPRETATION"}
 
@@ -81,7 +83,29 @@ def main(path):
                 if src not in r["via_any"]:
                     errs.append(f"rule {r['id']} violated: {src} reaches {r['to']} directly")
 
-    print(f"nodes {len(nodes)}, edges {len(net['edges'])}, rules {len(net.get('rules', []))}")
+    # A root is a node whose authority is authored content, not another event. The list and
+    # the graph have to agree both ways or the doc is describing a network that is not there.
+    roots = net.get("_roots", {}).get("types", [])
+    for t in roots:
+        if t not in nodes:
+            errs.append(f"_roots lists {t}, which is not a node in this network")
+    inbound = {e["to"] for e in net["edges"]}
+    for t in nodes:
+        if t not in inbound and t not in roots:
+            errs.append(f"{t} has no inbound edge and is not listed in _roots, so nothing explains it")
+        if t in inbound and t in roots:
+            errs.append(f"{t} is listed in _roots but has an inbound edge, so it is not a root")
+
+    # A node that says it has no perception path must also sit below the memory encode
+    # threshold, so both routes by which a resident could come to know it are shut.
+    tuning = json.load(open("data/world/tuning.json"))["payload"]
+    encode_threshold = int(tuning["memory"]["encode_threshold"])
+    for t, n in nodes.items():
+        if n.get("perception") == "none" and int(n["notability_base"]) >= encode_threshold:
+            errs.append(f"{t} declares no perception path but its notability_base {n['notability_base']} "
+                        f"reaches the memory encode threshold of {encode_threshold}")
+
+    print(f"nodes {len(nodes)}, edges {len(net['edges'])}, rules {len(net.get('rules', []))}, roots {len(roots)}")
     for w in warns:
         print("  warn:", w)
     for e in errs:

@@ -34,9 +34,10 @@ The closed vocabulary for `type` at MVP, and nothing else:
 | episodes | `meeting.opened`, `meeting.arranged`, `meeting.voted`, `episode.closed` |
 | player | `intervention.applied`, `intervention.rejected` |
 | housekeeping | `clock.advanced`, `log.compacted`, `log.span` |
+| structure | `beat.fired` |
 | added by docs/07 | `expectation.failed`, `interpretation.formed`, `relationship.changed` |
 
-Thirty-one types. If a designer needs a twenty-ninth, the honest question is whether
+Thirty-two types. If a designer needs a thirty-third, the honest question is whether
 it is a new kind of thing or a new *text* on an existing kind. Almost always it is the
 latter, and Appendix B says the latter does not get a type.
 
@@ -46,6 +47,30 @@ is a type. `interpretation.formed` is what a resident concluded, and it has to b
 node because the authored event network in `data/episodes/the_missing_letter.event_network.json`
 forbids any path from an event to `relationship.changed` that skips it. That rule is
 checked in CI by `data/validate_network.py`.
+
+`beat.fired` is the thirty-second and it is a different kind of thing from the other
+thirty-one: the authored dramatic moment arriving. It has no actor, no perceivers and no
+perception path, because no resident experiences a beat; a beat is narrative structure, and
+a resident who "perceived" one would be perceiving the script. Its `mechanism` is the beat id
+at a content version (`b_meeting@v1`) and its `inputs` carry the beat's `at_t` and the
+episode id, so the log can say which authored moment a line belongs to without inventing a
+cause for it. Its notability sits below the memory encode threshold, so even a handler that
+tried to encode it would not, and the network checks that rather than trusting it: a node
+marked `perception: none` must have a notability base under `encode_threshold`.
+
+That makes `beat.fired` a **root**: a node whose authority is authored content rather than
+another event. Roots have always existed in the network and the network never said so, which
+is exactly how a builder ends up inventing a fake cause to satisfy a requirement nobody
+wrote. A root is recorded with an empty `cause.direct` and a `mechanism` that names the
+authored thing, and `data/validate_network.py` checks both directions: every node with no
+inbound edge is listed in the network's `_roots`, and every listed root really has no
+inbound edge. `clock.advanced`, `intervention.applied`, `intervention.rejected`,
+`log.compacted`, `log.span`, `resident.recalled` and `space.locked` were roots all along.
+
+A beat carries no outbound edge either, and that is deliberate: the rules that fire in the
+same minute as a beat are scheduled from the authored day, not caused by the beat, so an
+edge from `beat.fired` to `meeting.opened` would assert a cause that does not exist. If a
+future beat does cause something, the edge gets authored then, with the rule that proves it.
 
 ## A schedule boundary is not an event
 
