@@ -30,6 +30,10 @@ reports a count, because a zero is an answer worth hearing:
     is a satisfiability claim, not a run: it says a tick exists, not that the reference day
     reaches it. The day-run count is the reachability suite's to print, and it is the number
     to hold a rule to;
+  * constant terms: a guard term whose value no rule moves reads as conditional and is not. Three
+    buckets, because they are three different findings: constant by design (the wet floor, what
+    Sami knows at 07:00), constant unless the player acts (the only route to it is an
+    intervention, which is the whole shape of the game), and dead (a meter nothing can move);
   * outcome declaration: a flag the outcome layer reads is written by a rule and read by no
     rule, which is exactly what an orphan looks like. The episode's `outcome_state` names
     those paths and the check runs both ways, so an undeclared orphan still fails and a
@@ -333,8 +337,35 @@ def term_can_change(term):
             or (term.get("who") is not None and len(sched_spaces.get(term.get("who"), set())) > 1)
     return True     # a kind this walk does not model is assumed able to change
 
-constant_terms = ["%s: %s %r" % (t.get("rule"), t.get("kind"), t.get("text", ""))
-                  for t in dump_terms if not term_can_change(t)]
+def constant_bucket(term):
+    """Why a constant term is constant, and whether that is a defect.
+
+    A meter nothing can move is dead: it reads as a live number and is a fact about the cast. A
+    fact nothing in the day moves is a design choice when the player could still move it, and a
+    fact about the world when nobody could. The middle case is the whole shape of the game: the
+    player's job is to make true what the day will not.
+    """
+    kind = term.get("kind")
+    if kind == "not":
+        return constant_bucket(term.get("term") or {})
+    if kind in ("need", "rel"):
+        return "dead"
+    if kind in ("believes", "belief_confidence"):
+        # "someone does not know this" is the shape only the player can change: no rule grants
+        # it, and an intervention is what would.
+        return "player" if term.get("value") is False else "by design"
+    if kind == "flag":
+        return "by design"
+    return "player"
+
+constant_buckets = {"by design": [], "player": [], "dead": []}
+for t in dump_terms:
+    if term_can_change(t):
+        continue
+    constant_buckets[constant_bucket(t)].append(
+        "%s: %s %r" % (t.get("rule"), t.get("kind"), t.get("text", "")))
+constant_terms = (constant_buckets["by design"] + constant_buckets["player"]
+                  + constant_buckets["dead"])
 
 # --- every effect verb is one the parser knows ----------------------------
 # The vocabulary is read out of the parser's own source rather than copied here, so the two
@@ -687,9 +718,13 @@ print("vocabulary: %d guards read a resident attribute, the form the grammar del
       % len(vocabulary))
 print("need terms: %d read by a rule, %d of them reachable from the authored value and the "
       "deltas the day applies" % (len(need_terms), len(need_terms) - len(unreachable_needs)))
-print("constant terms: %d of %d test a value nothing in the day moves%s"
-      % (len(constant_terms), len(dump_terms),
-         "" if not constant_terms else " (" + "; ".join(constant_terms) + ")"))
+print("constant terms: %d of %d test a value no rule moves: %d constant by design, "
+      "%d only the player can move, %d dead"
+      % (len(constant_terms), len(dump_terms), len(constant_buckets["by design"]),
+         len(constant_buckets["player"]), len(constant_buckets["dead"])))
+for label in ("by design", "player", "dead"):
+    if constant_buckets[label]:
+        print("  %s: %s" % (label, "; ".join(constant_buckets[label])))
 print("presence: %d of %d guards name a space or a move nobody makes when the rule could fire"
       % (len(no_presence), len(payload)))
 print("reach: %d of %d rules have a tick at which every term it evaluates can be true at once"
