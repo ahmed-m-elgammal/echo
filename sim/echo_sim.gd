@@ -28,7 +28,7 @@ var _issues: Array = []
 var _notices: Array = []
 var _closed := false
 var _ledger: Array = []
-var _pins: Dictionary = {}
+var _memory: MemoryRouter
 var _tokens := 0
 var _diagnostics: Array = []
 var _notable_floor := 1
@@ -96,8 +96,8 @@ func snapshot() -> Dictionary:
 		"queue": _clock.queue_items(),
 		"next_event_id": _log.next_event_id(),
 		"log_head": _log.head(),
-		"memories": [],
-		"pins": _pins.duplicate(true),
+		"memories": _memory.to_rows(),
+		"pins": _memory.pins().to_dict(),
 		"episode_state": {"closed": _closed, "tokens": _tokens, "expectations": _expectations.to_dict()},
 		"interventions": _ledger.duplicate(true),
 	}
@@ -139,6 +139,8 @@ func restore(snap: Dictionary) -> void:
 	else:
 		_log.clear()
 	_log.set_next_event_id(int(clean.get("next_event_id", 1)))
+	_memory.pins().from_dict(clean.get("pins", {}))
+	_memory.restore(clean.get("memories", []), clean["residents"].keys())
 	_expectations.from_dict(clean["episode_state"]["expectations"])
 	_closed = bool(clean["episode_state"]["closed"])
 	_tokens = int(clean["episode_state"]["tokens"])
@@ -234,6 +236,9 @@ func _boot(episode_id: String, seed: int, config: Dictionary) -> void:
 	_settle = SettlePass.new(_db.tuning_int("settle_iteration_cap"))
 	_expectations = Expectations.new(_db, _clock, _names)
 	_notable_floor = _db.tuning_int("notable_floor")
+	_memory = MemoryRouter.new(PinLedger.new(_db.tuning_int("pin_ceiling")), _db.tuning_block("memory"), _db.tuning_int("memory_participant_bonus"))
+	for resident_id in residents.keys():
+		_memory.add(String(resident_id))
 	_tokens = int(_db.episode()["budget"]["tokens_start"])
 
 
@@ -263,6 +268,7 @@ func _fire_expectation(expectation_id: String, item: Dictionary) -> Dictionary:
 		_diagnostics.append("expectation_failed record was rejected: %s" % _log.rejected()[-1])
 		return {"events": [], "notability": 0}
 	_expectations.note_event(_log.get_event(event_id))
+	_memory.encode_event(_log.get_event(event_id))
 	return {"events": [event_id], "notability": int(fields["notability"])}
 
 

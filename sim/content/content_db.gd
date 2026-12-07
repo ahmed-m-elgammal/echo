@@ -32,7 +32,6 @@ const WORLD_FILES := [
 ## since $defs.plan landed; the mechanism stays so the next gap is visible.
 const UNSCHEMAED_FILES: Array = []
 const TUNING_FILE := "world/tuning.json"
-const TUNING_KEYS := ["tick_budget", "settle_iteration_cap", "notability_expectation_failed", "notable_floor"]
 const EVENT_TEXT_FILE := "world/event_text.json"
 const EPISODE_PREFIX := "episodes/"
 const EPISODE_SUFFIX := ".json"
@@ -109,6 +108,11 @@ func clock_end_t() -> int:
 
 func tuning_int(key: String) -> int:
 	return int(_tuning[key])
+
+
+## A tuning key whose value is an object of numbers, such as the memory block.
+func tuning_block(key: String) -> Dictionary:
+	return _tuning.get(key, {})
 
 
 ## Template for one event, keyed by type and by the subject token the mechanism
@@ -224,11 +228,6 @@ func _load_tuning() -> void:
 		return
 	for problem in _check.validate_def("tuning", payload):
 		_at(TUNING_FILE, ContentSourceMap.payload_path(String(problem["path"])), String(problem["message"]))
-	for key in TUNING_KEYS:
-		if not payload.has(key):
-			_errors.append(_issue(TUNING_FILE, 1, "payload." + key, "tuning value is missing"))
-		elif typeof(payload[key]) != TYPE_INT:
-			_errors.append(_issue(TUNING_FILE, 1, "payload." + key, "tuning value must be an integer"))
 	_tuning = payload
 
 

@@ -1947,6 +1947,78 @@
           "minimum": 0,
           "maximum": 1000,
           "description": "the notability at which a tick result flags an event as notable. Distinct from the threshold a caller passes to advance_to_next_notable, which docs/03 starts at 600; this one is the floor for the per-tick flag and its current value of 1 flags almost everything, which is a placeholder, not a tuned number"
+        },
+        "pin_ceiling": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "the most events the pin ledger may hold at once (docs/07 D9: 150-400, asserted). A cast that pins more is a content problem, not a state to degrade out of."
+        },
+        "memory": {
+          "type": "object",
+          "additionalProperties": false,
+          "patternProperties": {
+            "^_": {}
+          },
+          "description": "the memory store's numbers: ACT-R activation, retrieval and the chunk ceilings (belief-and-memory section 8). Nothing here may be a float; the activation arithmetic quantises to thousandths before it leaves the store.",
+          "properties": {
+            "encode_threshold": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 1000,
+              "description": "salience a resident needs for an event to be encoded at all (docs/03 section 3)"
+            },
+            "offset_span_milli": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "the activation offset a salience of 1000 earns, in thousandths (belief-and-memory 4.4)"
+            },
+            "overlap_bonus_milli": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "activation per matching context tag, in thousandths (docs/03 section 3)"
+            },
+            "retrieval_threshold_milli": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "the retrieval threshold as a positive subtraction: a non-negative score means recalled. belief-and-memory 4.6 puts tau at -2.0 activation units, and the spreading term (S = 2.0) is on that scale; docs/03 section 3 writes -900 in its simpler no-spreading form. The algorithm document's scale is the one this store computes in, so 2000 here is tau = -2.0, and docs/03's divergence is recorded rather than averaged."
+            },
+            "noise_milli": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "half-width of the retrieval noise, drawn once per attempt from memory:<resident>:<t> (docs/03 section 3)"
+            },
+            "mismatch_penalty_milli": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "activation lost per soft slot a chunk does not match (belief-and-memory 4.7)"
+            },
+            "association_max_milli": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "maximum associative strength S, before the fan term (belief-and-memory 4.5)"
+            },
+            "live_cap": {
+              "type": "integer",
+              "minimum": 1,
+              "description": "live chunks per resident before the weakest is archived (belief-and-memory 4.2)"
+            },
+            "cold_cap": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "cold summary lines kept per resident (belief-and-memory 4.9)"
+            },
+            "top_k": {
+              "type": "integer",
+              "minimum": 1,
+              "description": "how many memories one retrieval returns (docs/03 section 3: three)"
+            }
+          }
+        },
+        "memory_participant_bonus": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000,
+          "description": "salience added when the resident was a participant in the event rather than a bystander (docs/03 section 3: encoding is selective)"
         }
       }
     },
