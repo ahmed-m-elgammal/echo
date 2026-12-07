@@ -151,3 +151,125 @@ The investigation screen joins them at render time. That is what lets it show a
 confirmed fact and a character's assumption in the same timeline without lying about
 which is which, which is acceptance criterion 29's "distinguish confirmed facts from
 character assumptions" made structural rather than stylistic.
+
+## Bounding the log
+
+Section 22.5 forbids unbounded growth in event history. Section 11 wants every
+meaningful action recorded, and section 29 wants the chain inspectable. Those three are
+only compatible if compaction never breaks a chain and never changes behaviour.
+
+Four mechanisms, in order of how much they save.
+
+**Selective emission.** Most simulation work emits nothing. A resident working a shift
+emits one `resident.worked` per block, not per minute. Needs decay without emitting,
+because they are computed from time rather than mutated. A full fourteen-hour day in
+this episode produces roughly 1,400 events, not one per resident per minute.
+
+**Tiering by age.**
+
+| Tier | Age | What is kept |
+|---|---|---|
+| hot | under 24 sim-hours | the whole record |
+| warm | 1 to 7 sim-days | record minus `knowledge_used` and `contributing` |
+| cold | over 7 sim-days | id, t, type, actor, text, salience, edges only |
+
+**Pinning.** An event is pinned, and never compacted below tier hot, if any of these
+hold: it is referenced by an open clue, it sits on a chain the player has opened in the
+investigation screen, it supports a belief some resident still holds, it is an episode
+beat, or it was caused by an intervention. Pinning is recomputed on every compaction
+pass, so an event stops being pinned when the clue closes and the belief decays.
+
+**Span summarisation.** Cold events with salience below 500 are replaced by one
+`log.span` event covering a contiguous window in one space: time range, participants,
+count, the three highest-salience events by reference, and one written line. The span
+keeps its `cause.direct` pointing at whatever preceded it, and is itself a valid
+parent, so a chain running through a compacted stretch still resolves.
+
+**Tombstones.** Any event a surviving edge points at keeps a stub forever: id, time,
+type, actor, one-line text. About 120 bytes. Chains never dangle. A player following a
+thread four weeks back sees the shape of it and a line of text even where the detail is
+gone, which is also how memory works.
+
+**Budget and eviction.** Hard cap 20,000 retained records. Eviction order is unpinned
+first, then lowest salience, then oldest. This episode never approaches the cap in a
+single session; across a long sandbox session it evicts about 60 records per sim-day.
+
+**Determinism of compaction.** Compaction is a pure function of the log and the pin
+set, and it runs only at a tick boundary. Two runs of the same seed compact
+identically. That is only safe because of the write-only rule at the top.
+
+## What the investigation screen reads
+
+One query and one renderer. The query is `chain(event, back, depth)` plus the beliefs
+that point at any event in it. The renderer has three jobs: order, label, and separate
+what is known from what is believed.
+
+The chain below is what a player sees after tapping the moment the letter is found
+missing. Confirmed events are plain; a resident's belief is marked as theirs.
+
+```
+09:41  Sami took the envelope from the store-room shelf.          confirmed
+       because  he was in the store room for the ladder          ev:000411
+       because  he knew the name on it was Tarek Haddad           belief, Sami, 800
+       and      the store room was unlocked                       ev:000409
+       and      he is fond of his uncle                           42 of 100
+
+08:10  Yusra found the tray empty.                                confirmed
+       because  Abdo moved the tray into the cupboard             ev:000002
+       and      the floor was wet on Wednesday                    state
+
+Wednesday 18:40  Abdo moved the tray into the cupboard.           confirmed
+       because  the floor had been mopped                         state
+       and      he could not read the label on it                 belief, Abdo, 700
+
+09:41  Rasha saw a young man leave the yard, carrying something.  confirmed, unclear
+       her account of the hour                                    60 of 100
+```
+
+Two things make that legible rather than merely complete. Every line names the event,
+not the rule that produced it, and the confidence on a belief is shown as a fraction
+of 100 rather than a percentage, because a number a player can argue with reads as
+evidence and a percentage reads as a stat.
+
+## What the player never sees
+
+The rule id, the RNG stream, the decision trace, the contributing weights as numbers.
+Those exist for the debug tool in section 23 and for the tests. The investigation screen
+shows the four or five links with the highest salience and collapses the rest into a
+count, because a chain of nineteen links is a log and a chain of five is a story.
+
+## Settled with the three algorithm documents
+
+Three points the causality design raised, decided here because they change the record
+rather than the mechanism.
+
+**Digests cite what they summarise.** A span or digest record carries `cites`: the ids
+of the events it stands in for. Without it, provenance breaks exactly where the log
+becomes interesting, four links deep. A chain that walks into a span continues into the
+events it cites, so `q_chain` never terminates on a summary.
+
+**Pinned nodes have a ceiling.** A pin is a promise the record will survive, and
+promises multiply. The ceiling is 400 pinned nodes, roughly two per cent of the hot ring.
+When it is exceeded, the lowest-salience pinned node is released and a `log.evicted`
+event records it, so an over-pinned episode fails a test instead of quietly growing.
+
+**Pins are reference counts.** `pin_refs` is an integer. Two residents holding the same
+event, or one resident and one open clue, means two refs. One forgetting decrements.
+Only zero releases. A pin with a single owner is a bug waiting for a second reader.
+
+---
+
+## Amended by docs/07
+
+`docs/07-interface-divergences.md` compares this document with the three algorithm
+documents on `main` and decides each conflict. Four decisions change what this document
+says, and the body above is not yet rewritten to match:
+
+- the clock is **integer seconds**, not minutes, still event-stepped (D1);
+- goal scoring is the **multiplicative** form with MUST/WANT buckets, not additive terms (D3);
+- the event record gains `mechanism`, `inputs`, `trace`, `provenance`, `visibility`, `cites`
+  and `pin_refs`, and `salience` becomes `notability` (D5);
+- **absences are events**: an expectation that passes its deadline commits
+  `expectation_failed` (D7).
+
+`data/schema/echo.schema.json` already carries all of this. The prose here is the next edit.

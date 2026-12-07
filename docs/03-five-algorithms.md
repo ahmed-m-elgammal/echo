@@ -398,3 +398,41 @@ If everything else in this document is lost, these five lines survive:
 Three of the five can be simplified without the player noticing: the planner, the
 posterior, and the activation equation. Two cannot: the clock and the causal record.
 Those two are the game.
+
+## Settled: retrieval cues, hard and soft
+
+The belief document wants hard slot filtering on retrieval. The utility document accepts
+that for the confidence axis but keeps soft matching for salience. They are not in
+conflict, and averaging them would be wrong, so the interface supports both by role:
+
+```gdscript
+class_name MemoryStore
+func retrieve(actor: StringName, cue: RetrievalCue, t: int) -> Array[MemoryHit]
+class_name RetrievalCue
+var hard: Array[StringName]   # filters candidates outright
+var soft: Array[StringName]   # spreading activation, minus a mismatch penalty
+```
+
+A hard slot is a constraint the player or an authored line asserts as a detail, and it
+must be decisive or the player cannot trust it. A soft slot is context the resident
+supplies, and a near miss should still be able to win, because that is how
+misattribution happens. The distinction is by who asserted the slot, not by weight,
+which is why this is a resolution rather than a compromise. Keep hard slots to one or
+two per cue or the filter becomes a lookup.
+
+---
+
+## Amended by docs/07
+
+`docs/07-interface-divergences.md` compares this document with the three algorithm
+documents on `main` and decides each conflict. Four decisions change what this document
+says, and the body above is not yet rewritten to match:
+
+- the clock is **integer seconds**, not minutes, still event-stepped (D1);
+- goal scoring is the **multiplicative** form with MUST/WANT buckets, not additive terms (D3);
+- the event record gains `mechanism`, `inputs`, `trace`, `provenance`, `visibility`, `cites`
+  and `pin_refs`, and `salience` becomes `notability` (D5);
+- **absences are events**: an expectation that passes its deadline commits
+  `expectation_failed` (D7).
+
+`data/schema/echo.schema.json` already carries all of this. The prose here is the next edit.

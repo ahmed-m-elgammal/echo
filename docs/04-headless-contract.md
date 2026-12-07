@@ -1,0 +1,146 @@
+# The headless contract
+
+The simulation must run with no scene, no renderer, no audio server and no OS clock.
+This is the whole interface. Anything the Godot layer needs that is not here should be
+added here first, not worked around in the layer.
+
+## What the layer may call
+
+Eight calls. Nothing else is public.
+
+```gdscript
+class_name EchoSim
+
+func create(episode_id: StringName, seed: int, config: Dictionary) -> EchoSim
+func tick() -> Dictionary
+func advance_to(t_max: int) -> Dictionary
+func advance_to_next_notable(min_salience: int) -> Dictionary
+func intervene(req: Dictionary) -> Dictionary
+func snapshot() -> Dictionary
+func restore(snap: Dictionary) -> void
+func digest() -> String
+```
+
+Nine read-only queries, which never change state and never advance time:
+
+```gdscript
+func q_event(event_id: String) -> Dictionary
+func q_events(filter: Dictionary) -> Array[Dictionary]
+func q_chain(event_id: String, direction: StringName, depth: int) -> Dictionary
+func q_belief(resident: StringName, fact: StringName) -> Dictionary
+func q_beliefs(resident: StringName) -> Array[Dictionary]
+func q_legality(req: Dictionary) -> Dictionary
+func q_decision(decision_id: String) -> Dictionary
+func q_episode() -> Dictionary
+func q_contents(space_id: StringName) -> Array[Dictionary]
+```
+
+Seventeen entry points. If a screen needs an eighteenth, it is almost always one of
+these with a different filter.
+
+## Return shapes
+
+`tick()` and the advance calls return the same object:
+
+```
+{ "t": 161,
+  "events": ["ev:000411", "ev:000412"],
+  "notable": true,
+  "episode_closed": false,
+  "more_pending": false }
+```
+
+`intervene()` returns:
+
+```
+{ "accepted": false,
+  "reason_code": "unseen_dest",
+  "reason": "You have not seen that place.",
+  "event_id": null,
+  "tokens_left": 3 }
+```
+
+A rejected intervention is not an error. It is a normal return with `accepted: false`
+and a code the UI turns into a sentence. The codes are the keys of the intervention's
+`failure_reasons` in the episode file, so the words come from the content, not the code.
+
+`q_legality()` returns the same shape as a rejection, with `accepted: true` when the
+intervention would work right now. The intervention UI calls it on every target so it
+can grey out what cannot be done and explain why, without ever applying anything.
+
+## Invariants the layer may rely on
+
+1. **No floats anywhere in the simulation or the snapshot.** All continuous values are
+   integers in thousandths. This is not pedantry: float rounding differs between the
+   web export, iOS and the desktop test runner, and the moment one float enters state,
+   replay and digest stop matching across platforms.
+2. **No wall clock.** `t` only moves when the layer asks it to.
+3. **No OS calls.** No file IO, no `Time`, no `OS`, no `Input`. The sim reads its data
+   from dictionaries the layer hands it in `create`, and emits dictionaries.
+4. **Tick is monotone.** `t` never decreases, and `tick()` never returns events with a
+   time before the previous tick's.
+5. **Ids are stable and never reused.** An event id refers to the same event forever,
+   including after compaction, which is why tombstones exist.
+6. **Queries are pure.** Calling any `q_` function a thousand times changes nothing,
+   including the RNG streams.
+7. **A snapshot is complete.** `restore(snapshot())` at any tick produces a simulation
+   that emits the same subsequent events as the original, and the same `digest()`.
+8. **`digest()` is a function of state, not of history.** Two paths that reach the same
+   state have the same digest. This is the test that catches accidental history
+   dependence, which is the most common way a simulation stops being deterministic.
+
+## The snapshot
+
+```
+{ "v": 1,
+  "episode": "the_missing_letter",
+  "seed": 20261207,
+  "t": 161, "seq": 412,
+  "streams": { "rule_sami_takes_letter": 3, "decide:sami": 17 },
+  "residents": { ... },      // needs with last_update_t, space, held objects, plan
+  "beliefs": [ ... ],
+  "memories": [ ... ],
+  "objects": { ... },        // space, container, holder, version
+  "spaces": { ... },         // locked, blocked
+  "relationships": [ ... ],
+  "queue": [ ... ],          // (t, priority, seq, payload)
+  "log_head": "ev:000412",   // the log itself lives in its own append-only file
+  "episode_state": { ... },  // beats fired, objective, tokens, outcome partials
+  "interventions": [ ... ] }
+```
+
+`streams` holds the counter per named RNG stream. That is what makes a restore exact:
+the stream position is state, and forgetting it is the classic desync.
+
+`log_head` rather than the log itself, because the log is append-only and large. The
+save system writes the snapshot and appends the log segment since the last save. On
+load, a digest mismatch between the two is recoverable by replaying the segment.
+
+## Version and migration
+
+`v` is the snapshot version. Bump it on any change to the shape, and keep a migration
+per version in `sim/migrations.gd`. The GDD asks for versioned save data and migration
+tests in 22.4; the test is: load the fixture save for each past version, assert the
+digest after migration matches the recorded digest for that fixture.
+
+## The contract tests
+
+Fourteen checks any implementation can run headlessly. They are the definition of done
+for the simulation, and they map onto section 29's acceptance criteria.
+
+| # | Test | Passes when |
+|---|---|---|
+| 1 | determinism | two runs, same seed, no interventions: identical digest at every beat |
+| 2 | restore | snapshot at t=300, restore, run both to 840: identical digest and event ids |
+| 3 | intervention determinism | same seed plus the same intervention list, in order: identical digest |
+| 4 | order independence | two interventions at different ticks produce the same digest regardless of the order the layer submits them, when their targets are disjoint |
+| 5 | schedules run | with no interventions, every resident's space at each minute matches their schedule block |
+| 6 | knowledge gating | no resident ever acts on a fact absent from their belief store; assert by scanning every event's `knowledge_used` against the belief snapshot at that tick |
+| 7 | belief gating | a resident who was not a perceiver and was not told never gains a belief about an event |
+| 8 | chain completeness | every event with a non-null `cause.rule` has at least one `cause.direct` entry or is an episode seed |
+| 9 | chain resolution | `q_chain` from any event returns a graph with no dangling ids, before and after compaction |
+| 10 | compaction safety | run 30 sim-days, force compaction at every tick boundary: digest unchanged versus no compaction |
+| 11 | log bound | after 30 sim-days, retained records under the cap, and the pin set is non-empty |
+| 12 | four interventions | each of the four player-facing types changes at least one outcome predicate versus the no-intervention run |
+| 13 | three families | at least three outcome families are reachable by some intervention sequence, and none is reachable only by one specific sequence |
+| 14 | save round trip | save, quit, load, and the next tick emits the same event ids as the run without the save |

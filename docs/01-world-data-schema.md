@@ -1,0 +1,380 @@
+# The world data schema
+
+`data/schema/echo.schema.json` is the machine contract. This document is the human one:
+what each entity is for, what it is not for, and one worked example of each.
+
+JSON is canonical. The Godot layer loads these files into typed Resources at startup
+and never writes them back. A designer edits JSON, not a `.tres`, because JSON diffs,
+validates, and can be checked by `data/validate_data.py` in CI without opening the
+editor.
+
+## Conventions that apply to everything
+
+| Rule | Why |
+|---|---|
+| Time is `t`, an integer minute since the episode clock started | no timezones, no wall clock, no float seconds |
+| Continuous values are integers in thousandths (`trust_milli`) | floats differ between web, iOS and desktop, and determinism dies with them |
+| Probabilities are per-mille integers (`p_permille`) | same reason, plus they are easier to tune by hand |
+| Ids are `snake_case` and never reused | a save that references an id must keep meaning the same thing |
+| Anything is referenced by id, never embedded | one file owns each fact about a thing |
+| Keys starting with `_` are notes and are ignored by the loader | documentation that cannot drift from the data |
+
+## Load order
+
+```
+data/world/traits.json          vocabulary
+data/world/needs.json           vocabulary
+data/world/actions.json         vocabulary
+data/world/facts.json           world truth
+data/world/spaces.json          geography
+data/world/locations.json       geography
+data/world/objects.json         placement
+data/world/residents.json       cast
+data/world/goals.json           cast
+data/world/relationships.json   cast
+data/world/schedules.json       cast
+data/world/rules.json           behaviour
+data/episodes/<episode>.json    the episode, which references all of the above
+```
+
+Vocabulary first, then world truth, then geography, then cast, then behaviour, then
+the episode. `validate_data.py` checks that every reference resolves, so a load that
+would fail at runtime fails in CI instead.
+
+## The predicate and effect language
+
+Goals, rules and interventions carry strings like
+`yusra.believes f_letter_missing and yusra.space == 'hall_main'`. Those strings are
+data, and the evaluator that reads them is a fixed, closed grammar. This is the piece
+that makes the data-driven requirement true rather than nominal: a designer adds a rule
+or a goal without touching code, because the grammar already covers what they need.
+
+**Predicates** (what `when`, `satisfied_when` and `legality` use):
+
+| Form | Means |
+|---|---|
+| `r.space == 'id'` | resident is in that space |
+| `r.believes f_id` | belief exists with confidence above 600 |
+| `r.belief(f_id).confidence_milli >= n` | numeric belief test |
+| `r.believes f_id == value` | belief holds a specific value |
+| `object_in(a, b)` | object a is inside container b |
+| `object_visible(o)` | object o is in a space the resident can see |
+| `space.locked_by(o)` | a space is locked by object o |
+| `rel(a, b).trust_milli >= n` | relationship scalar test |
+| `need(r, n) < v` | need below a threshold |
+| `t == n`, `t >= n` | clock test |
+| `count(r in cast where P) >= n` | counting over the cast |
+| `state.path == value` | episode state test |
+| `and`, `or`, `not`, parentheses | composition |
+
+**Effects** (what `then` and `effects` use):
+
+| Form | Means |
+|---|---|
+| `emit <type> {k: v}` | emit an event of a type from the closed vocabulary |
+| `move <obj> to <space>` | relocate an object, recording the edge |
+| `belief.gain <r> <f> <confidence>` | give a resident a belief, with a source |
+| `belief.revise <r> <f> <value>` | contradict an existing belief |
+| `rel.delta <a> <b> <field> <n>` | adjust one relationship scalar, clamped |
+| `need.delta <r> <need> <n>` | move a need, clamped between 0 and 1000 |
+| `memory.encode <r> <salience>` | encode the current event for a resident |
+| `schedule.nudge <r> <window>` | slide a schedule block, if it has flex |
+| `state.episode.<path> = <value>` | set an episode flag |
+
+Every predicate and effect in the shipped data uses one of those forms. If a designer
+needs a form that is not there, the honest question is whether the mechanic is new or
+only the wording is. The grammar makes the first case visible instead of hiding it in
+code.
+
+## trait
+
+A trait exists only if it moves a decision. Each carries a small set of integer
+modifiers that sum into the resident's derived modifier vector, plus a
+`readable_in_play` clause, which is the line the profile screen shows instead of the
+adjective. Fourteen traits for the MVP, closed vocabulary.
+
+```
+{
+  "id": "anxious",
+  "name": "Anxious",
+  "modifiers": {
+    "risk_tolerance": -200,
+    "credulity": 150,
+    "conflict_avoid": 150,
+    "perception": 100
+  },
+  "readable_in_play": "checks the same thing three times",
+  "evidence": [
+    "rehearses a sentence before saying it",
+    "assumes the worst reading of silence"
+  ]
+}
+```
+
+Yusra is `earnest, anxious, meticulous, loyal`, which sums to high duty weight, low
+risk tolerance, high conflict avoidance, high detail attention. That vector is why she
+hides the letter instead of reporting it: the combination that makes her good at the
+job is the combination that makes her lie about it.
+
+## need
+
+Six needs. Two run on the clock and decay; four move only when an event writes them.
+Nothing else in the MVP is allowed to be a meter.
+
+```
+{
+  "id": "security",
+  "name": "Things as they should be",
+  "kind": "event",
+  "decay_per_hour_milli": 0,
+  "baseline_milli": 500,
+  "urgent_below_milli": 250,
+  "satisfied_by": [
+    "confirm",
+    "fix"
+  ],
+  "goal_weight": 150
+}
+```
+
+Clock needs are never mutated per tick. A need's value at time `t` is computed from its
+value at `last_update_t` and the elapsed minutes, which is why a fourteen-hour day costs
+a few thousand events instead of a few hundred thousand.
+
+## goal, plan and action
+
+Three files, one idea: what a resident wants, the shape of how they get it, and the
+primitives they can actually do. A goal is a pressure with a satisfaction predicate and
+a utility sum. A plan is a named sequence of actions, in data. An action is one of ten
+primitives with preconditions and effects in the DSL.
+
+Splitting plan from goal is what lets a designer change behaviour without touching
+either: rewrite `plan_conceal` and Yusra's lying becomes different lying, while her goal
+and the actions stay put.
+
+```
+{
+  "id": "plan_conceal",
+  "goal": "g_yusra_avoid_blame",
+  "steps": [
+    "act_look {obj: obj_tray}",
+    "act_wait",
+    "act_talk {other: mariam, topic: the_post}"
+  ],
+  "summary": "looks again, says nothing, tells Mariam the post has not come",
+  "replan_when": "any step precondition fails or the goal is invalidated"
+}
+```
+
+## rule
+
+A rule is the only thing in the data that reacts. Nineteen of them carry the episode's
+causal spine, and each names the beat it exists for. A rule with no `authored_for` is
+dead weight and should be deleted, which is Appendix B applied to the data layer.
+
+```
+{
+  "id": "rule_sami_takes_letter",
+  "summary": "sami takes the envelope because of the name on it",
+  "when": "sami.space == 'hall_store' and object_visible(obj_letter) and sami.believes f_mariam_brother",
+  "then": [
+    "move obj_letter to sami.inventory",
+    "belief.gain sami f_sami_took 1000",
+    "emit object.taken {obj: obj_letter}",
+    "memory.encode sami 900"
+  ],
+  "p_permille": 1000,
+  "priority": 850,
+  "authored_for": "the ten-second bad decision"
+}
+```
+
+`p_permille` below 1000 draws from the stream named after the rule, so the outcome
+varies between seeds and is identical within one. That is the whole of controlled
+variation: a designer tuning how often Yusra cracks is changing one integer.
+
+## resident
+
+The largest record, and the one that decides whether the cast feels authored or
+generated. Traits, needs and goals are the mechanism; `history`, `secrets`, `boundaries`
+and `if_untouched` are the person. The simulation never writes any of them.
+
+```
+{
+  "id": "abdo",
+  "name": "Ustaz Abdel-Rahman Selim",
+  "age": 66,
+  "role": "retired schoolteacher; holds the hall keys",
+  "home_space": "hall_back_room",
+  "traits": [
+    "pedantic",
+    "kind",
+    "proud"
+  ],
+  "needs": {
+    "energy": 560,
+    "hunger": 700,
+    "belonging": 380,
+    "security": 520,
+    "esteem": 340,
+    "duty": 820
+  },
+  "goals": [
+    "g_abdo_keep_hall",
+    "g_abdo_be_needed"
+  ],
+  "perception": {
+    "acuity_permille": 380,
+    "notices": [
+      "a chair out of line",
+      "a door left unlocked"
+    ],
+    "misses": [
+      "anything written at arm's length",
+      "a face across the yard"
+    ]
+  },
+  "speech": {
+    "register": "formal, corrects your grammar affectionately",
+    "tells": [
+      "says he will look into it when he cannot see it"
+    ]
+  },
+  "secrets": [
+    {
+      "id": "sec_abdo_eyes",
+      "text": "He cannot read at arm's length.",
+      "reveals_fact": "f_abdo_eyes",
+      "known_by": [
+        "abdo",
+        "hoda"
+      ],
+      "pressure_to_tell": 200
+    }
+  ],
+  "if_untouched": "Unlocks at nine, sits in the back chair until one, chairs the meeting by habit, and never learns he moved the letter."
+}
+```
+
+`perception.acuity_permille` of 380 is not flavour: it is what makes the tray label
+invisible to him at arm's length and legible at reading distance, which is the whole
+mechanism of the reveal intervention. A trait without a number like that is decoration.
+
+## relationship
+
+Section 9.3 lists seven axes. Seven correlated scalars are unreadable on a profile
+screen and untunable in practice, so the MVP keeps four and derives the rest: suspicion
+is a function of trust and of beliefs about that person, and dependency is a fact about
+the world, not a feeling.
+
+All 42 directed pairs are authored. A pair with all zeros is a pair that has never
+mattered, which is itself information.
+
+```
+{
+  "from": "rasha",
+  "to": "nabil",
+  "trust_milli": -400,
+  "affection_milli": -300,
+  "resentment_milli": 700,
+  "respect_milli": -200,
+  "history": [
+    {
+      "t": -1051200,
+      "what": "he short-changed her mother on the credit book",
+      "delta_trust": -500
+    }
+  ]
+}
+```
+
+## location and space
+
+A location is a place with a social meaning; a space is a room inside it. The split is
+what makes locking a door and working out who could have seen something answerable
+without pathfinding, and it keeps the map from becoming a flat list of props.
+
+```
+{
+  "id": "hall_store",
+  "location": "hall",
+  "name": "Store room",
+  "private": false,
+  "locked_by": "obj_keys",
+  "visible_from": [],
+  "capacity": 2
+}
+```
+
+The `visible_from` list earns the split. Empty means the store room has no witnesses,
+which is why the letter can move there unseen. The yard lists the roof, the stairwell
+and Rasha's window, which is why she is the only witness and why her account is worth
+450 clarity rather than 950.
+
+## object
+
+Fifteen objects. The fields that matter are the ones that make an object a mechanism
+rather than scenery: `readable`, `reveals_facts`, `conceals_facts`, `container` and
+`versions`.
+
+```
+{
+  "id": "obj_tray_label",
+  "name": "The tray label",
+  "kind": "sign",
+  "space": "hall_store",
+  "container": "obj_tray",
+  "portable": true,
+  "readable": true,
+  "reveals_facts": [
+    "f_tray_important"
+  ],
+  "conceals_facts": [],
+  "versions": [
+    {
+      "v": 0,
+      "text": "REGISTERED POST IN THIS TRAY. DO NOT CLEAR."
+    }
+  ]
+}
+```
+
+`versions` is how the alter-message intervention stays honest. Version 0 is canonical;
+every later version is an authored variant with the fact it replaces. The intervention
+bumps the version and never rewrites, so the original stays in the record and a resident
+who read version 0 now holds a belief that contradicts the object. That contradiction is
+the clue.
+
+## schedule
+
+One day per resident, as contiguous blocks that cover the clock exactly. `flex_minutes`
+is how far a block can slide when the player creates a meeting; zero means the resident
+will not move and the intervention is refused with a reason. `interruptible` marks the
+blocks the episode depends on.
+
+Sami's ladder block is the one that matters: a ten-minute errand at 09:30 with ten
+minutes of flex, and the only reason a nineteen-year-old is inside the hall yard when
+the letter is one metre away. Remove that block and the episode cannot happen. No
+validator catches that; a designer reading the schedule does.
+
+## fact, belief, memory
+
+Three records, kept apart on purpose.
+
+A fact is world truth, with a learnable_by list naming who could come to know it and
+through which channel. A belief is one resident's value for one fact, with a confidence
+and a source; it may hold a different value from the fact, and that is what a wrong
+belief is. A memory is what a resident encoded of an event, with a salience and a
+retrieval history.
+
+Nabil holds the fact about Tarek's share at 800 with the value false. The fact says
+true. No code knows he is wrong; he has a different value for the same id, and the
+investigation screen can show both without either one lying.
+
+## intervention and episode
+
+Interventions and the episode are data too. Four player-facing types, each with its
+targets, legality predicates, a reason code and a sentence for every way it can fail, a
+token cost, and a trace describing what residue it leaves and who could find it.
+
+See the episode document for both.

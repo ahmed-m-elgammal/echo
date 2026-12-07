@@ -27,6 +27,7 @@ locations= {l["id"]: l for l in load("data/world/locations.json")["payload"]}
 objects  = {o["id"]: o for o in load("data/world/objects.json")["payload"]}
 facts    = {f["id"]: f for f in load("data/world/facts.json")["payload"]}
 actions  = set(ids("data/world/actions.json"))
+plans    = {x["id"]: x for x in load("data/world/plans.json")["payload"]}
 rules    = {r["id"] for r in load("data/world/rules.json")["payload"]}
 ep       = load("data/episodes/the_missing_letter.json")["payload"]
 
@@ -67,6 +68,14 @@ for f in facts.values():
 for rel in load("data/world/relationships.json")["payload"]:
     for k in ("from", "to"):
         if rel[k] not in residents: err(f"relationship: {k} {rel[k]} unknown")
+
+for gid, g in goals.items():
+    pr = g.get("plan_ref")
+    if pr and pr not in plans: err("goal " + gid + ": plan_ref " + pr + " unknown")
+for pid, pl in plans.items():
+    if pl["goal"] not in goals: err("plan " + pid + ": goal unknown")
+    for st in pl["steps"]:
+        if st.split()[0] not in actions: err("plan " + pid + ": step " + st + " unknown")
 
 for sch in load("data/world/schedules.json")["payload"]:
     if sch["resident"] not in residents: err(f"schedule: resident {sch['resident']} unknown")
