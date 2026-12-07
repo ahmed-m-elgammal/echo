@@ -52,8 +52,13 @@ with the same document's own §4.4, which sets a 5-simulated-minute heartbeat. T
 cadences and a clock cannot all be called "the tick".
 
 Resolution: there is one clock (D1). The 10-second tick becomes a **decision heartbeat
-event** scheduled in the queue, and §4.4's 5-minute heartbeat stays as the plan-staleness
-floor. Both are events, so both are replayable, and neither can drift from the clock.
+item** scheduled in the queue, and §4.4's 5-minute heartbeat stays as the plan-staleness
+floor. Neither is an event, and the earlier wording here said both were, which would have
+put a heartbeat that decided nothing into a closed vocabulary with no type that fits it
+(`resident.decided` would assert a decision that did not happen). Replayability does not
+need one: the queue is state, so a heartbeat item restores with the save, exactly as the
+schedule boundary does (docs/02). A heartbeat that finds a choice worth changing commits
+`resident.decided`; one that finds nothing commits nothing.
 
 ## D3. Multiplicative scoring with buckets wins. My additive terms lose.
 

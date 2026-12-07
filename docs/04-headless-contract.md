@@ -142,6 +142,17 @@ past the depth the search was allowed to walk.
 `streams` holds the counter per named RNG stream. That is what makes a restore exact:
 the stream position is state, and forgetting it is the classic desync.
 
+**Decision traces live beside the log, not in it and not in the snapshot.** A trace explains
+one decision: the goals scored, the candidates, the terms that produced each score. That is
+history in the same sense the log is, so it goes in the same append-only store, bounded by
+the same retention tiers, and `explain(id)` returns an empty trace with a stated reason once
+the tier that held it has been compacted away rather than returning a trace that looks like a
+decision nobody scored. Traces are never in the snapshot and never in the digest: the digest
+covers state, and the log and its head are already outside it (invariant 8, and the review
+suite asserts that a changed head hashes the same). Putting traces in state would make every
+decision a save-state change and every trace an entry in the hash, which is the same failure
+as putting the log in the snapshot.
+
 `log_head` rather than the log itself, and that is a rule rather than a size decision.
 The log is append-only, it is the largest thing in the process, and it is the one part of
 the world the simulation never reads back: mechanisms read world facts, never the log, so

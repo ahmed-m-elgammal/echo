@@ -81,10 +81,12 @@ Two separate steps, and the second one is deliberately dumb.
 - **Buckets and commitment.** A goal is `must` or `want`; if any `must` goal scores above
   zero the `want` goals are dropped entirely. The incumbent's score is multiplied by
   `commitment_bonus_milli` (1150) and a challenger must reach that boosted score times
-  `switch_margin_milli` (1100), so a challenger needs 1.265 times the incumbent's raw
-  score. That composition is the only reading under which both numbers do work: applied to
-  the raw score instead, the bonus already exceeds the margin and the margin is dead
-  weight. Inside `tie_band_permille` (20, two percent) of each other, the tie is broken on
+  `switch_margin_milli` (1100), so the effective hurdle is exactly **1.265 times the
+  incumbent's raw score**, and it is written here so nobody re-derives it. That composition
+  is the only reading under which both numbers do work: applied to the raw score instead,
+  the bonus already exceeds the margin and the margin is dead weight. Whether 1.265 is the
+  right hurdle is a question for measurement and not for argument, and the test below says
+  what to measure. Inside `tie_band_permille` (20, two percent) of each other, the tie is broken on
   the resident's own seeded stream, so a replay reproduces the coin flip.
 - **Planning.** Forward A* over the actions in `data/world/actions.json`, depth cap
   `plan_depth_cap` (3), and a cost in integer milli-units: `action_cost_milli` (1000) per
@@ -137,6 +139,20 @@ func explain(decision_id: String) -> DecisionTrace                   # for the d
 **Test.** Same seed, no interventions, two runs: identical `DecisionTrace` sequence.
 Then give Mariam a belief that the letter is in the shop and confirm her plan changes
 and nothing else does.
+
+Two properties are measured rather than asserted, and both are reported with the seed count
+beside them, the way the Abdo retrieval rate is.
+
+The **switch rate**: over a realistic episode and a stated number of seeds, how often does a
+resident change plan when a better option appears. Never means 1.265 is too sticky and the
+two numbers move; constantly means they are too loose and the resident dithers, which the
+failure mode below describes. Until that number exists, 1.265 is a starting position and
+this paragraph says so rather than implying it is settled.
+
+The **trace cap**: `knowledge_used` and `effects` are capped at 16 in the schema, and the
+decision layer refuses a trace that would exceed either rather than truncating it, naming the
+goal and the count. A schema cap alone would catch authored data and silently cut a runtime
+trace, and a truncated trace is a lie on the investigation screen.
 
 ---
 

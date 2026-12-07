@@ -1656,7 +1656,9 @@
                 "type": "boolean"
               }
             }
-          }
+          },
+          "maxItems": 16,
+          "description": "beliefs the mechanism read, with the value it held. Capped at 16: a decision reading more is a design smell, and the decision layer refuses a trace that would exceed the cap rather than truncating it (docs/03 section 1)"
         },
         "effects": {
           "type": "array",
@@ -1690,7 +1692,9 @@
                 "type": "integer"
               }
             }
-          }
+          },
+          "maxItems": 16,
+          "description": "what the mechanism changed, applied by world state. Capped at 16 for the same reason as knowledge_used, and refused rather than truncated when a mechanism would exceed it"
         },
         "perceivers": {
           "type": "array",
