@@ -288,7 +288,7 @@
    "p_permille": 400,
    "priority": 600,
    "beat_ref": "b_meeting",
-   "_authored_for_note": "the spread that makes the public sorting-out reachable, and the one rule whose probability is a rate rather than a hazard. The guard names a single tick, 19:30, half an hour into a meeting that opened at 19:00, so p_permille 400 is the chance the room hears her on that evening rather than a per-tick chance of it eventually happening: a rule whose guard stays true for the rest of the day draws on every tick and reaches certainty, which would make this family the default and take the variation out of the day. Nabil and Abdo are the two who believe her, and both have to be in the hall: move either of them out and the room does not hear it at all, whatever the draw."
+   "_authored_for_note": "the spread that makes the public sorting-out reachable, and the one rule whose probability is a rate rather than a hazard. The guard names a single tick, 19:30, half an hour into a meeting that opened at 19:00, so p_permille 400 is the chance the room hears her on that evening rather than a per-tick chance of it eventually happening: a rule whose guard stays true for the rest of the day draws on every tick and reaches certainty, which would make this family the default and take the variation out of the day. Nabil and Abdo are the two who believe her, and both have to be in the hall: move either of them out and the room does not hear it at all, whatever the draw. The trust delta is the only side effect and it is scored, not read: no guard in the file reads a relationship, so it moves op_sami_nabil_axis and no objective scores that axis, which is why it can sit in this rule without shifting the day underneath."
   },
   {
    "id": "rule_mariam_stops_asking",
