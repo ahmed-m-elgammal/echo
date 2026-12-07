@@ -21,7 +21,8 @@ extends SceneTree
 ## ceiling, so an empty store, a zero, or a day with no events is a failure rather than a
 ## pass. A check that cannot fail is not a check.
 ##
-## Each metric also keeps a recorded reading per machine under _readings in budgets.json,
+## Each metric also keeps a best and a worst reading per machine under _readings in
+## budgets.json, and ReadingBook is what decides what they mean.
 ## and the gate compares this run against the reading for the machine it is running on. A
 ## ceiling says what is unacceptable and is set from the slowest machine; a reading says
 ## what this machine did last time. Comparing the two different things is what let a ceiling
@@ -34,31 +35,18 @@ const CueScript := preload("res://sim/cognition/retrieval_cue.gd")
 const BeliefBenchScript := preload("res://tests/perf/belief_bench.gd")
 const DayBenchScript := preload("res://tests/perf/day_bench.gd")
 
+const ReadingBookScript := preload("res://tests/perf/reading_book.gd")
 const BUDGETS_PATH := "res://tests/perf/budgets.json"
 const ENCODES := 2000
 const RETRIEVALS := 2000
-## Every ceiling in the file is set at roughly four times the slower machine's reading.
-## A ceiling that drifts far beyond that stops measuring anything: one here reached eight
-## times the real cost and let a commit that halved the work pass unnoticed, and the day
-## divisor was the same defect wearing a different symptom. So a metric that comes in at
-## more than one and a half times the calibration ratio says so out loud. The threshold is
-## not a quarter, because a quarter is exactly what a healthy ceiling looks like: five of
-## the six ceilings sat between 4.0 and 5.4 times their measurement on a healthy run.
-const CALIBRATION_RATIO := 4.0
-const DRIFT_ALERT_RATIO := CALIBRATION_RATIO * 1.5
-## A metric that comes in this many times its own machine's recorded reading is a regression
-## on the same box rather than a slower box, and the ceiling would only catch it later. Three
-## rather than two because the per-tick figure is a short run: the same commit read 25 us per
-## 1000 ticks on an idle sandbox and 51 with other builds beside it, and a guard that speaks
-## on machine load is a guard people learn to ignore.
-const REGRESSION_ALERT_RATIO := 3.0
+## The ratios, the recorded readings and what they mean live in ReadingBook; this file
+## owns the measurements and the ceilings.
 
 var _rows: Array = []
 var _failures: Array = []
 var _warnings: Array = []
 var _budgets: Dictionary = {}
-var _readings: Dictionary = {}
-var _readings_dirty := false
+var _book: RefCounted
 var _tuning: Dictionary = {}
 
 
@@ -94,7 +82,10 @@ func _initialize() -> void:
 	var day: RefCounted = DayBenchScript.new()
 	day.measure(db, config)
 	_collect(day)
-	_save_readings()
+	_book.save()
+	for line in _book.lines:
+		print(line)
+	_warnings.append_array(_book.warnings)
 
 	print("")
 	print("-- performance budget: measured / budget")
@@ -126,8 +117,7 @@ func _load_budgets() -> bool:
 	if typeof(parsed) != TYPE_DICTIONARY:
 		return false
 	_budgets = parsed
-	var stored: Variant = _budgets.get("_readings", {})
-	_readings = stored if typeof(stored) == TYPE_DICTIONARY else {}
+	_book = ReadingBookScript.new(_budgets)
 	return true
 
 
@@ -211,76 +201,12 @@ func _judge(name: String, measured: float, key: String, shown: String, unit: Str
 	# CALIBRATION_RATIO times the slowest reading any machine has recorded, which is a
 	# question the file can answer on any box. The drift check asks whether this box is far
 	# from what it did last time, which is the only question a single reading can answer.
-	_watch(name, measured, key, shown, unit, budget, budget_shown)
+	_book.watch(name, measured, key, shown, unit, budget, budget_shown)
 
 
-func _watch(name: String, measured: float, key: String, shown: String, unit: String, budget: float, budget_shown: String) -> void:
-	if measured <= 0.0:
-		return
-	var machine := _machine()
-	var per_key: Dictionary = _readings.get(key, {})
-	var mine: Variant = per_key.get(machine, null)
-	if mine == null:
-		# A machine with no reading records one on its first run rather than staying quiet,
-		# so a new box cannot inherit a baseline it never earned.
-		_record(key, machine, measured)
-		_warnings.append("%s: no reading was recorded for the %s, so this run recorded %s as its baseline as of %s. From now on this machine is measured against its own reading." % [name, machine, shown, _today()])
-	else:
-		var base := float(mine.get("value", 0.0))
-		if measured < base:
-			_record(key, machine, measured)
-			print("   baseline improved on the %s: %s was %s, now %s" % [machine, name, _fmt(base, unit), shown])
-		elif base > 0.0 and measured / base > REGRESSION_ALERT_RATIO:
-			_warnings.append("%s measured %s on the %s, %.1f times the %s this machine recorded on %s: same box, so that is a regression rather than a slower machine. The baseline is kept, so a slow day cannot quietly rewrite it; look at what changed and then either fix it or re-record the reading with the date in the note." % [name, shown, machine, measured / base, _fmt(base, unit), String(mine.get("date", "an earlier run"))])
-	var slowest := _slowest_reading(key)
-	var slow_value := float(slowest.get("value", 0.0))
-	if slow_value > 0.0 and budget / slow_value > DRIFT_ALERT_RATIO:
-		_warnings.append("%s has a ceiling of %s, which is %.1f times the slowest reading any machine has recorded for it (%s on the %s): every ceiling here is set at about %.0f times the slower machine, so this one has drifted and can no longer catch a regression. Tighten it in %s." % [name, budget_shown, budget / slow_value, _fmt(slow_value, unit), String(slowest.get("machine", "unknown")), CALIBRATION_RATIO, BUDGETS_PATH])
-
-
-## The reading this metric was measured at on each machine, so a ceiling can be checked
-## against the slowest known cost rather than against whichever box happens to run it.
-func _record(key: String, machine: String, measured: float) -> void:
-	var per_key: Dictionary = _readings.get(key, {})
-	per_key[machine] = {"value": measured, "date": _today()}
-	_readings[key] = per_key
-	_budgets["_readings"] = _readings
-	_readings_dirty = true
-
-
-func _slowest_reading(key: String) -> Dictionary:
-	var slowest := {}
-	var per_key: Dictionary = _readings.get(key, {})
-	for machine in per_key.keys():
-		var value := float(per_key[machine].get("value", 0.0))
-		if value > float(slowest.get("value", 0.0)):
-			slowest = {"value": value, "machine": String(machine)}
-	return slowest
-
-
-## Readings are written back only when one is recorded or improved, so a normal run leaves
-## the file alone. CI discards the checkout; locally the change shows up as a diff, which is
-## the point: a baseline is a fact about a machine and it is committed deliberately.
-func _save_readings() -> void:
-	if not _readings_dirty:
-		return
-	var file := FileAccess.open(BUDGETS_PATH, FileAccess.WRITE)
-	if file == null:
-		printerr("could not write %s, so the reading recorded this run is not saved" % BUDGETS_PATH)
-		return
-	file.store_string(JSON.stringify(_budgets, "  ") + "\n")
-	file.close()
-	print("   recorded a reading in %s: commit it if this machine is new" % BUDGETS_PATH)
-
-
-func _fmt(value: float, unit: String) -> String:
-	return ("%.3f %s" % [value, unit]) if unit == "ms" else ("%.1f %s" % [value, unit])
-
-
-func _today() -> String:
-	return Time.get_date_string_from_system()
-
-
-## Which machine this run is on, named the same way as _set_against in budgets.json.
-func _machine() -> String:
-	return "CI runner" if OS.has_environment("GITHUB_ACTIONS") else "sandbox"
+## Two readings per machine, because the two questions are different. The best is what
+## this box does on a good day, and drift is measured against it: has this machine got
+## slower than it usually is. The worst is what it does on a bad day, and the ceiling is
+## measured against the slowest of those: can this ceiling still catch a bad day on the
+## worst machine we run on. Comparing a ceiling against a machine's best day says a ceiling
+## is loose the moment the machine gets faster, which is not looseness.
