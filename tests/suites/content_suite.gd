@@ -39,6 +39,7 @@ func run(h: TestHarness) -> void:
 	h.expect(db.notices().is_empty(), "no notice: every content file has a schema definition")
 	h.expect(db.event_text("expectation_failed", "letter_arrives") != "", "the event text lint found a template")
 	_references(h)
+	_beat_refs(h)
 
 	h.suite("content: a bad value names the file and the line")
 	var broken := _variant("world/residents.json", "\"age\": 41,", "\"age\": \"41\",")
@@ -103,6 +104,7 @@ func _references(h: TestHarness) -> void:
 		["world/goals.json", "\"plan_ref\": \"plan_ask_around\"", "\"plan_ref\": \"plan_nowhere\"", "plan", "plan_nowhere"],
 		["world/plans.json", "\"goal\": \"g_mariam_hear_from_tarek\"", "\"goal\": \"g_nowhere\"", "goal", "g_nowhere"],
 		["world/objects.json", "\"space\": \"hall_back_room\"", "\"space\": \"nowhere\"", "space", "nowhere"],
+		["world/rules.json", "\"beat_ref\": \"b_aftermath\"", "\"beat_ref\": \"b_nowhere\"", "beat", "b_nowhere"],
 	]
 	for case in cases:
 		var broken := _variant(String(case[0]), String(case[1]), String(case[2]))
@@ -115,6 +117,34 @@ func _references(h: TestHarness) -> void:
 				named = true
 		h.expect(named, "and the refusal names the missing id")
 		h.equal(db.records(String(case[3])).size(), 0, "a refused database hands out no %s content" % String(case[3]))
+
+
+## The two conditions that ride with beat_ref, in both directions, and the beat nobody
+## names: the same three the content validator checks, so one file cannot pass one gate
+## and fail the other.
+func _beat_refs(h: TestHarness) -> void:
+	h.suite("content: a rule names a beat, and the seed exemption is justified")
+	var unseeded := _variant("world/rules.json", "\"episode_seed\": true", "\"episode_seed\": false")
+	h.expect(not _loads(unseeded), "a rule that fires before the clock starts must be marked")
+	var wrongly := _variant("world/rules.json", "\"id\": \"rule_yusra_tray_empty\"",
+		"\"id\": \"rule_yusra_tray_empty\", \"episode_seed\": true")
+	var db := ContentDb.new()
+	var refused := db.load_from(wrongly, _schema)
+	h.expect(not bool(refused["ok"]), "and a rule inside the day cannot claim the exemption")
+	var named := false
+	for issue in refused["errors"]:
+		if String(issue["message"]).contains("marked episode_seed"):
+			named = true
+	h.expect(named, "the refusal says which way round the flag is wrong")
+	var inert := _variant("world/rules.json", "\"beat_ref\": \"b_aftermath\"", "\"beat_ref\": \"b_open\"")
+	var db2 := ContentDb.new()
+	var orphan := db2.load_from(inert, _schema)
+	h.expect(not bool(orphan["ok"]), "a beat no rule names is refused")
+	var beat_named := false
+	for issue in orphan["errors"]:
+		if String(issue["message"]).contains("beat 'b_aftermath'"):
+			beat_named = true
+	h.expect(beat_named, "and the refusal names the beat nothing reacts at")
 
 
 func _variant(file: String, from: String, to: String, replace: bool = true) -> Dictionary:

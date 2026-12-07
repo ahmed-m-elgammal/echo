@@ -261,7 +261,7 @@ func _index() -> void:
 		_index_family(String(entry["def"]), _records.get(String(entry["def"]), []))
 	for rel in UNSCHEMAED_FILES:
 		_index_family(String(rel), _records.get(String(rel), []))
-	for problem in ReferenceCheck.check(_by_id, _records):
+	for problem in ReferenceCheck.check(_by_id, _records, _episode.get("beats", []), EPISODE_PREFIX):
 		_at(String(problem["file"]), String(problem["path"]), String(problem["message"]))
 	if not _errors.is_empty():
 		_records.clear()

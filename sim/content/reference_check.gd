@@ -14,6 +14,7 @@ const RULES := [
 	{"family": "goal", "field": "plan_ref", "target": "plan"},
 	{"family": "plan", "field": "goal", "target": "goal"},
 	{"family": "object", "field": "space", "target": "space"},
+	{"family": "rule", "field": "beat_ref", "target": "beat"},
 ]
 
 const FILE_OF := {
@@ -21,18 +22,27 @@ const FILE_OF := {
 	"goal": "world/goals.json",
 	"plan": "world/plans.json",
 	"object": "world/objects.json",
+	"rule": "world/rules.json",
 }
+
+## The validator reads "fires before the clock starts" off the rule's own expression, so
+## the engine reads it the same way rather than inventing a second definition.
+const EARLY := "\\bt\\s*==\\s*-\\d+"
 
 
 ## tables is family -> {id: row} and records is family -> the rows as loaded, because
 ## a schedule has no id of its own: its resident is what names it. Returns one problem
 ## per dangling reference, in a stable order: {file, path, message}.
-static func check(tables: Dictionary, records: Dictionary) -> Array:
+static func check(tables: Dictionary, records: Dictionary, beats: Array, episode_file: String) -> Array:
 	var out: Array = []
+	var beat_ids: Dictionary = {}
+	for beat in beats:
+		if beat is Dictionary and (beat as Dictionary).has("id"):
+			beat_ids[String(beat["id"])] = beat
 	for rule in RULES:
 		var family := String(rule["family"])
 		var target := String(rule["target"])
-		var known: Dictionary = tables.get(target, {})
+		var known: Dictionary = beat_ids if target == "beat" else tables.get(target, {})
 		for row in _rows_of(family, tables, records):
 			var name := String(row.get("id", row.get("resident", "?")))
 			var path := String(rule["field"])
@@ -46,7 +56,42 @@ static func check(tables: Dictionary, records: Dictionary) -> Array:
 						family, name, path, value, target,
 					],
 				})
+	_seed_flags(out, records)
+	_named_beats(out, records, beats, episode_file)
 	return out
+
+
+## A rule that fires before the clock starts cannot have a cause, so it is marked; and a
+## rule inside the day cannot claim that exemption. Both directions, because a flag that
+## only ever gets set is a flag nobody has to justify.
+static func _seed_flags(out: Array, records: Dictionary) -> void:
+	var early := RegEx.create_from_string(EARLY)
+	for row in records.get("rule", []):
+		var id := String(row.get("id", "?"))
+		var fires_early := early.search(String(row.get("when", ""))) != null
+		var marked := bool(row.get("episode_seed", false))
+		if marked and not fires_early:
+			out.append({"file": FILE_OF["rule"], "path": "episode_seed",
+				"message": "rule '%s': marked episode_seed but its when does not fire before the clock starts" % id})
+		if fires_early and not marked:
+			out.append({"file": FILE_OF["rule"], "path": "episode_seed",
+				"message": "rule '%s': fires before the clock starts but is not marked episode_seed" % id})
+
+
+## Appendix B applied to beats: a moment nothing reacts at is a beat nobody needed, and
+## the engine should say so rather than let the day carry a dead second.
+static func _named_beats(out: Array, records: Dictionary, beats: Array, episode_file: String) -> void:
+	var named: Dictionary = {}
+	for row in records.get("rule", []):
+		named[String(row.get("beat_ref", ""))] = true
+	for beat in beats:
+		if not (beat is Dictionary):
+			continue
+		var id := String((beat as Dictionary).get("id", "?"))
+		if named.has(id):
+			continue
+		out.append({"file": episode_file, "path": "beats",
+			"message": "beat '%s': no rule names it, so the timeline has a moment nothing reacts at" % id})
 
 
 static func _rows_of(family: String, tables: Dictionary, records: Dictionary) -> Array:
