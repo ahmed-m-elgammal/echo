@@ -6,7 +6,7 @@
   {
    "id": "rule_abdo_moves_tray",
    "summary": "abdo moves the mail tray into the cupboard and forgets it",
-   "when": "t == -720 and abdo.space == 'hall_store'",
+   "when": "t == -740 and abdo.space == 'hall_store' and state.weather.floor_wet",
    "then": [
     "emit object.moved {obj: obj_tray, to: obj_cupboard}",
     "belief.gain abdo f_tray_moved 1000",
@@ -15,7 +15,7 @@
    "p_permille": 1000,
    "priority": 900,
    "beat_ref": "b_open",
-   "_authored_for_note": "fires at -720, before the clock starts: it is what makes the opening true, since the letter arrived and is not where Yusra will look for it. The empty tray is found at b_tray_empty.",
+   "_authored_for_note": "fires at the episode's pre_clock tick, -740 (Wednesday 18:40), before the clock starts: it is what makes the opening true, since the letter arrived and is not where Yusra will look for it. The empty tray is found at b_tray_empty.",
    "episode_seed": true
   },
   {

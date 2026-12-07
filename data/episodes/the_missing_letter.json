@@ -7,6 +7,15 @@
     "premise": "A registered letter from Mariam's brother reached the community hall on Wednesday and is not there on Thursday. Three people moved it, one of them cannot see, and one of them lied about it before breakfast.",
     "clock_start": "Thursday 07:00",
     "clock_end_t": 840,
+    "pre_clock": {
+      "at_t": -740,
+      "spaces": {
+        "abdo": "hall_store"
+      },
+      "state": {
+        "weather.floor_wet": true
+      }
+    },
     "cast": [
       "mariam",
       "yusra",

@@ -245,11 +245,56 @@ for r in rule_recs:
     if early and not r.get("episode_seed"):
         err(f"rule {r['id']}: fires before the clock starts but is not marked episode_seed, so check 8 "
             f"would demand a cause.direct entry for an event that cannot have one")
+    if r.get("episode_seed") and r.get("p_permille") != 1000:
+        err(f"rule {r['id']}: marked episode_seed with p_permille {r.get('p_permille')}; a seed must be "
+            f"certain (1000), because the pre-clock pass has no random stream and a draw before tick 0 "
+            f"would branch determinism")
 for b in beats:
     if b["id"] not in named:
         err(f"beat {b['id']}: no rule names it, so the timeline has a moment nothing reacts at")
 notes.append(f"ok  rules: {len(rule_recs)} rules name a beat, and all {len(beat_ids)} beats are named "
              f"by at least one rule")
+
+# --- pre-clock (docs/02, docs/04 check 15) ---------------------------
+# The pre-clock tick is the one moment before t=0 at which the engine evaluates rules, and
+# the only rules it evaluates there are the episode_seed ones. Both directions are required:
+# a seed rule with no pre_clock block has no tick to fire at, and a pre_clock block with no
+# seed rule is a world nothing runs in. Their times have to be the same number, because a
+# block twenty minutes away from the rule it exists for is invisible to a reader.
+pre = ep.get("pre_clock")
+seed_rules = [r for r in rule_recs if r.get("episode_seed")]
+def seed_literal(r):
+    m = re.search(r"\bt\s*==\s*(-\d+)", str(r.get("when", "")))
+    return int(m.group(1)) if m else None
+if pre is None:
+    for r in seed_rules:
+        err(f"rule {r['id']}: marked episode_seed but the episode authors no pre_clock block, "
+            f"so there is no pre-clock tick for it to fire at")
+else:
+    at = pre.get("at_t")
+    if not isinstance(at, int) or at >= 0:
+        err(f"pre_clock: at_t {at!r} must be negative minutes; the pre-clock tick is before the clock starts")
+    for rid, sp in (pre.get("spaces") or {}).items():
+        if rid not in residents:
+            err(f"pre_clock: a space is given for {rid}, who is not a resident")
+        if sp not in spaces:
+            err(f"pre_clock: {rid} placed in {sp}, which is not in spaces.json")
+    for key in (pre.get("state") or {}):
+        if not re.fullmatch(r"[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)+", key):
+            err(f"pre_clock: state key {key!r} is not a dotted path such as weather.floor_wet")
+    if not seed_rules:
+        err("pre_clock: authored but no rule is marked episode_seed, so nothing would run at that tick")
+    for r in seed_rules:
+        lit = seed_literal(r)
+        if lit is None:
+            err(f"rule {r['id']}: marked episode_seed but its when carries no 't == <negative>' literal, "
+                f"so it has no tick to fire at")
+        elif lit != at:
+            err(f"pre_clock: at_t {at} but rule {r['id']} fires at {lit}; the block and the seed rule "
+                f"must name the same tick")
+    notes.append(f"ok  pre-clock: tick {at} minutes, {len(seed_rules)} seed rule(s), "
+                 f"{len(pre.get('spaces') or {})} resident placed, "
+                 f"{len(pre.get('state') or {})} state key(s)")
 
 print("\n".join(notes))
 if errors:

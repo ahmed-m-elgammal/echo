@@ -231,7 +231,7 @@ timeline with no mechanism behind it. That is Appendix B applied to the beats.
 Which beat a rule serves is a judgement wherever the rule has no moment of its own, and
 the judgement is recorded in `_authored_for_note`: why this beat and not the one next to
 it. The note is never the only record of which beat a rule serves; `beat_ref` is, because
-a sentence cannot be checked and a reference can. Tonight's mapping puts one rule on the
+a sentence cannot be checked and a reference can. The mapping as it stands puts one rule on the
 opening beat, two on the empty tray, one each on the take and the witness, one on the
 rumour, two on the backgammon hour, two on Hoda's coffee, three on the crate room, five
 on the meeting and one on the close.
@@ -255,10 +255,16 @@ on the meeting and one on the close.
 ```
 
 `episode_seed` is true on the one rule that fires before the clock starts,
-`rule_abdo_moves_tray` at t = -720, which is why its event has no cause of its own. The
-flag exists so that exemption is a fact the loader and the validator can check: a rule
-that fires before the clock without the flag fails, and so does a rule that carries the
-flag without firing before the clock. docs/04 check 8 is the check that needs it.
+`rule_abdo_moves_tray` at t = -740 (Wednesday 18:40), which is why its event has no cause of
+its own. The flag exists so that exemption is a fact the loader and the validator can check:
+a rule that fires before the clock without the flag fails, and so does a rule that carries
+the flag without firing before the clock. docs/04 check 8 is the check that needs it.
+
+A seed rule also requires the episode's `pre_clock` block, and the block requires at least
+one seed rule: neither is expressible alone. A seed rule's `p_permille` must be 1000, because
+the pre-clock pass has no random stream to draw from. `pre_clock.at_t` has to name the same tick as
+the rule, which is checked, because a block twenty minutes away from the rule it exists for
+reads as correct. docs/02 has the pass itself.
 
 `p_permille` below 1000 draws from the stream named after the rule, so the outcome
 varies between seeds and is identical within one. That is the whole of controlled
@@ -462,3 +468,19 @@ targets, legality predicates, a reason code and a sentence for every way it can 
 token cost, and a trace describing what residue it leaves and who could find it.
 
 See the episode document for both.
+
+The episode also carries `pre_clock`, the world at the tick before the clock starts, which is
+where an `episode_seed` rule fires. It is optional, and an episode whose first event happens
+at t=0 has none.
+
+```
+"pre_clock": {
+  "at_t": -740,
+  "spaces": { "abdo": "hall_store" },
+  "state": { "weather.floor_wet": true }
+}
+```
+
+`at_t` is negative minutes. `spaces` is presence at that tick, `state` is a map from a dotted
+state path to a scalar, applied as-is into world state so a guard reads it the way it reads
+state a rule wrote. Nothing is cleared when the clock starts; docs/02 states the pass.

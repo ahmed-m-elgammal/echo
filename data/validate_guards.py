@@ -7,22 +7,27 @@ day runs green without it: the seed the whole chain hangs on tested
 all ten beats and closed its horizon anyway. A guard is only worth what writes it, so
 this scans the nineteen rules' `when` terms against the effects docs/01 allows.
 
-Two properties, both from docs/01:
+Three properties, all from docs/01 and docs/02:
 
-  * an effect can write `state.episode.<path>` and nothing else under `state.`, so any
-    other `state.<group>...` test has no producer by construction;
-  * a `state.episode.<path>` test needs a `then` op that sets it, because a flag no rule
-    sets is a guard no rule can satisfy.
+  * an effect can write `state.episode.<path>` and nothing else under `state.`, so a
+    `state.episode.<path>` test needs a `then` op that sets it, because a flag no rule
+    sets is a guard no rule can satisfy;
+  * the episode's `pre_clock.state` is the other producer: it authors any dotted path into
+    world state before the first tick, which is what lets the seed read `weather.floor_wet`;
+  * a `state.<group>...` test that neither a rule nor `pre_clock` produces has no producer
+    at all, and the rule can never fire.
 
 Exit status is 1 when either fails. A term that is waiting on content somebody still has
 to author goes in PENDING with the reason and the owner; an entry that is no longer
 needed fails the build, so the list cannot rot.
 """
+import glob
 import json
 import re
 import sys
 
 RULES = "data/world/rules.json"
+EPISODES = "data/episodes/*.json"
 
 # Terms that are known to be unproduced today, each with the commit that should delete it.
 PENDING = {
@@ -41,12 +46,20 @@ for rule in payload:
         if m:
             written.add(m.group(1))
 
+authored = set()
+for path in sorted(glob.glob(EPISODES)):
+    pre = (json.load(open(path)).get("payload") or {}).get("pre_clock") or {}
+    authored.update((pre.get("state") or {}).keys())
+
 for rule in payload:
     when = str(rule.get("when", ""))
     for path in sorted(set(re.findall(r"state\.([A-Za-z0-9_.]+)", when))):
+        if path in authored:
+            continue
         if not path.startswith("episode."):
-            errors.append("%s: guard tests state.%s, and docs/01 lets an effect write only "
-                          "state.episode.<path>, so nothing can ever produce it" % (rule["id"], path))
+            errors.append("%s: guard tests state.%s, and neither a rule's then nor any "
+                          "episode's pre_clock.state writes it, so nothing can ever produce it"
+                          % (rule["id"], path))
             continue
         flag = path[len("episode."):]
         if flag in written:

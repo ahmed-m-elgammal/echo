@@ -82,6 +82,66 @@ same minute as a beat are scheduled from the authored day, not caused by the bea
 edge from `beat.fired` to `meeting.opened` would assert a cause that does not exist. If a
 future beat does cause something, the edge gets authored then, with the rule that proves it.
 
+## Before the clock starts
+
+The episode opens at Thursday 07:00 and the clock's first tick is t=0, but the first link in
+the chain happened the evening before: Abdo moved the mail tray into the cupboard on
+Wednesday because the floor was wet, and the day is a consequence of that. The event cannot
+be produced by the day, because nothing in the day precedes it.
+
+So the episode carries a `pre_clock` block: the tick, the presence, and the state the world
+has at it.
+
+```
+"pre_clock": {
+  "at_t": -740,
+  "spaces": { "abdo": "hall_store" },
+  "state": { "weather.floor_wet": true }
+}
+```
+
+`at_t` is minutes before the clock starts, so it is negative: -740 is Wednesday 18:40. The
+engine evaluates rules once at that tick, and it evaluates only the rules marked
+`episode_seed`. No ordinary rule runs there, however its guard reads. Then the clock starts
+at 0 with whatever the seed left behind.
+
+Five things about that pass are fixed rather than left to the implementation.
+
+**One tick, not a window.** A window would let a condition-only rule fire before the day, and
+it would make the exemption in check 8 unbounded, because every rule that fired in it would
+need a cause it cannot have.
+
+**Nothing is reset at t=0.** `pre_clock` writes world state, and afterwards that is ordinary
+state. The engine does not dry a floor or empty a space because the clock started. Presence
+is no different: the placed space holds until the schedule's own first boundary replaces it
+at t=0, and that boundary is authored in `schedules.json`, which is the only thing allowed to
+move a person into the day.
+
+**The block and the rule name the same tick.** `pre_clock.at_t` has to equal the `t` in the
+`episode_seed` rule's guard, and `validate_data.py` refuses a disagreement. The data carried
+-720, which is 19:00, against a documented 18:40, and nothing noticed until the sweep that
+found it. That is what the check is for.
+
+**Both directions are required.** A seed rule with no `pre_clock` block has no tick to fire
+at, and a `pre_clock` block with no seed rule is a world nothing runs in. Both fail the
+build.
+
+**The seed is certain.** A seed rule's `p_permille` must be 1000, and the validator refuses
+any other value. The pre-clock pass has no random stream, and it must not need one: if a seed
+could fire on a probability, the day's first draw would depend on whether a pre-clock rule
+fired, which branches determinism before tick 0. Every digest, every seeded test and every
+recorded day would then depend on a coin flip that happened before the day started.
+
+The seed event is the log's first record, at a negative t, with an empty `cause.direct` and an
+authored `state` cause naming the wet floor. That is the exemption check 8 grants, and it is
+the only one in this episode.
+
+The wet floor then stays in state for the whole day, because nothing in the nineteen reads
+`weather.floor_wet` after the seed. That is deliberate, and it is the honest shape: the floor
+was wet on Wednesday, the state says so, and no rule consults it on Thursday. If a daytime
+rule ever reads it, that rule's author owes a transition at the moment the floor dried, and
+it has to be an authored rule pointing at a beat, not an engine convention.
+
 ## A schedule boundary is not an event
 
 A resident's day is authored as blocks in `data/world/schedules.json`, and the boundary

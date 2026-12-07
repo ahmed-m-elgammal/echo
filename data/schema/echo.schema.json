@@ -1105,7 +1105,7 @@
         },
         "episode_seed": {
           "type": "boolean",
-          "description": "true on a rule that fires before the clock starts, which is why its event may have no cause.direct entry. docs/04 check 8"
+          "description": "true on a rule that fires before the clock starts, which is why its event may have no cause.direct entry. A seed rule must also carry p_permille 1000: the pre-clock pass has no random stream, so a draw before tick 0 would branch determinism. docs/04 checks 8 and 15"
         },
         "_authored_for_note": {
           "type": "string",
@@ -1327,6 +1327,42 @@
         }
       }
     },
+    "preClock": {
+      "type": "object",
+      "required": [
+        "at_t",
+        "spaces",
+        "state"
+      ],
+      "additionalProperties": false,
+      "patternProperties": {
+        "^_": {}
+      },
+      "properties": {
+        "at_t": {
+          "type": "integer",
+          "description": "minutes before the clock starts, so negative. Must equal the t of every rule marked episode_seed; the validator refuses a disagreement, because a pre-clock block twenty minutes away from the rule it exists for is invisible otherwise. docs/02"
+        },
+        "spaces": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/Id"
+          },
+          "description": "resident id -> space id: presence at the pre-clock tick. It persists into the day until the schedule's own first boundary replaces it. The engine resets nothing at t=0."
+        },
+        "state": {
+          "type": "object",
+          "additionalProperties": {
+            "type": [
+              "boolean",
+              "integer",
+              "string"
+            ]
+          },
+          "description": "dotted state path -> scalar, applied as-is into world state, so a rule guard reads it the same way it reads state a rule wrote. It persists: nothing is cleared when the clock starts."
+        }
+      }
+    },
     "episode": {
       "type": "object",
       "required": [
@@ -1365,6 +1401,10 @@
         "clock_end_t": {
           "type": "integer",
           "minimum": 0
+        },
+        "pre_clock": {
+          "$ref": "#/$defs/preClock",
+          "description": "the world at the pre-clock tick, when an episode_seed rule fires. Optional: an episode whose first event happens at t=0 has none. docs/02"
         },
         "cast": {
           "type": "array",

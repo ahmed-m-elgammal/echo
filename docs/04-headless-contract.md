@@ -175,7 +175,7 @@ digest after migration matches the recorded digest for that fixture.
 
 ## The contract tests
 
-Fourteen checks any implementation can run headlessly. They are the definition of done
+Fifteen checks any implementation can run headlessly. They are the definition of done
 for the simulation, and they map onto section 29's acceptance criteria.
 
 | # | Test | Passes when |
@@ -194,3 +194,4 @@ for the simulation, and they map onto section 29's acceptance criteria.
 | 12 | four interventions | each of the four player-facing types changes at least one outcome predicate versus the no-intervention run |
 | 13 | three families | at least three outcome families are reachable by some intervention sequence, and none is reachable only by one specific sequence |
 | 14 | save round trip | save, quit, load, and the next tick emits the same event ids as the run without the save |
+| 15 | pre-clock pass | with the episode's `pre_clock` block the `episode_seed` rule fires at that tick and its presence and state are in the world at t=0; with the block removed the day starts clean at 0; and a block whose `at_t` disagrees with the seed rule, a seed rule with no block, a block with no seed rule, and a seed rule with `p_permille` below 1000 are each refused at load |
