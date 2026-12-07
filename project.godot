@@ -7,7 +7,7 @@ config_version=5
 
 config/name="Echo Worlds"
 config/description="Consequence simulation. This repo is the pipeline proof, not the game."
-run/main_scene="res://scenes/main.tscn"
+run/main_scene="res://scenes/art_test.tscn"
 config/features=PackedStringArray("4.7", "GL Compatibility")
 config/icon="res://icon.svg"
 
