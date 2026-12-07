@@ -25,6 +25,7 @@ func run(h: TestHarness) -> void:
 	h.skip("11 log bound", "M2-20 compacts and bounds the log")
 	h.skip("12 four interventions", "M2-21 to M2-23")
 	h.skip("13 three families", "M2-24 outcome evaluation")
+	h.skip("invariant 10 the run reaches its declared horizon", "the director does not queue authored beats yet; unskip in the commit that does")
 	_check_14(h)
 
 

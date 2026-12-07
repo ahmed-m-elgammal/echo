@@ -48,12 +48,14 @@ func pins() -> PinLedger:
 	return _pins
 
 
-## One retrieval set per resident per beat, reused by every decision that resident
-## makes in that beat. The noise is per beat and the candidate scan is the expensive
-## part, so a resident who thinks eight times in a second pays for one retrieval and
-## the cost tracks residents rather than decisions. It is an optimisation and not
-## state: the answer is a pure function of the store and the second, so the cache is
-## absent from the snapshot and cannot make a restored world diverge.
+## One retrieval set per resident per beat per cue, reused by every decision that
+## resident makes in that beat. The noise is per beat and the candidate scan is the
+## expensive part, so a resident who thinks eight times in a second pays for one
+## retrieval and the cost tracks residents rather than decisions. It is an
+## optimisation and not state: the answer is a pure function of the store and the
+## second, so the cache is absent from the snapshot and cannot make a restored world
+## diverge. The cue is held and compared as its exact slots rather than as a hash of
+## them, because a lossy key would answer one cue with another cue's memories.
 func retrieve(resident_id: String, cue: RetrievalCue, t: int, rng: SimRng) -> Array:
 	if not _stores.has(resident_id):
 		return []
@@ -61,12 +63,13 @@ func retrieve(resident_id: String, cue: RetrievalCue, t: int, rng: SimRng) -> Ar
 		_has_beat = true
 		_beat = t
 		_cache = {}
-	var key := cue_key(cue)
+	var hard := cue.hard_strings()
+	var soft := cue.soft_strings()
 	var held: Dictionary = _cache.get(resident_id, {})
-	if held.has("hits") and held.has("key") and int(held["key"]) == key:
+	if held.has("hits") and held["hard"] == hard and held["soft"] == soft:
 		return (held["hits"] as Array).duplicate(true)
 	var hits: Array = _stores[resident_id].retrieve(cue, t, rng)
-	_cache[resident_id] = {"key": key, "hits": hits.duplicate(true)}
+	_cache[resident_id] = {"hard": hard, "soft": soft, "hits": hits.duplicate(true)}
 	_retrievals[resident_id] = int(_retrievals.get(resident_id, 0)) + 1
 	return hits
 
@@ -82,10 +85,6 @@ func reinforce(resident_id: String, memory_id: String, t: int) -> void:
 		return
 	_stores[resident_id].reinforce(memory_id, t)
 	_cache.erase(resident_id)
-
-
-static func cue_key(cue: RetrievalCue) -> int:
-	return ("|".join(cue.hard_strings()) + "//" + "|".join(cue.soft_strings())).hash()
 
 
 ## Salience is the event's notability plus the participation bonus, which is the
