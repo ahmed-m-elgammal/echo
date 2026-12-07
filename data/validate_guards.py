@@ -45,7 +45,7 @@ for rule in payload:
     for op in rule.get("then", []):
         m = re.match(r"\s*state\.episode\.([A-Za-z0-9_.]+)\s*=", op)
         if m:
-            written.add(m.group(1))
+            written.add("episode." + m.group(1))
 
 authored = set()
 for path in sorted(glob.glob(EPISODES)):
@@ -53,21 +53,19 @@ for path in sorted(glob.glob(EPISODES)):
     authored.update((pre.get("state") or {}).keys())
 
 def classify(rule_id, path, written, authored):
-    """What is wrong with one state term, by namespace. docs/01 applies a pre_clock.state
-    key as-is into world state, so a guard reads it as state.<key>; a rule's effect writes
-    state.episode.<path>. The two are different stores, so neither can satisfy the other:
-    a pre_clock key named "weather.floor_wet" does not produce state.episode.weather..., and
-    a then op setting state.episode.foo does not produce state.foo."""
-    if path.startswith("episode."):
-        flag = path[len("episode."):]
-        if flag in written:
-            return []
-        if flag in PENDING:
-            return ["PENDING"]
-        return ["%s: guard tests state.episode.%s, and no rule's then sets it, so the guard "
-                "can never be true" % (rule_id, flag)]
-    if path in authored:
+    """What is wrong with one state term. Every producer writes a full state path: a rule's
+    then op setting state.episode.X writes "episode.X", and a pre_clock.state key is applied
+    as-is, so it writes whatever path it spells. The guard is satisfied only by its own
+    spelling, because two spellings are two paths and one of them is a guard nothing writes.
+    """
+    if path in written or path in authored:
         return []
+    if path.startswith("episode.") and path[len("episode."):] in PENDING:
+        return ["PENDING"]
+    if path.startswith("episode."):
+        return ["%s: guard tests state.%s, and neither a rule's then nor any episode's "
+                "pre_clock.state writes that path, so the guard can never be true"
+                % (rule_id, path)]
     return ["%s: guard tests state.%s, and no episode's pre_clock.state writes that path, "
             "so nothing can ever produce it" % (rule_id, path)]
 
@@ -76,11 +74,11 @@ def self_test():
     """The check proves it can fail before it judges the content, because a validator that
     has never been seen to reject anything is a validator nobody should trust."""
     cases = [
-        ("episode.foo", {"foo"}, set(), True),
-        ("foo", set(), {"foo"}, True),
+        ("episode.foo", {"episode.foo"}, set(), True),
+        ("episode.foo", set(), {"episode.foo"}, True),
         ("weather.floor_wet", set(), set(), False),
         ("episode.foo", set(), {"foo"}, False),
-        ("foo", {"foo"}, set(), False),
+        ("foo", {"episode.foo"}, set(), False),
     ]
     bad = []
     for path, written, authored, wanted in cases:
