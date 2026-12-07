@@ -61,7 +61,12 @@ Every push runs these, in this order, and any one of them fails the build:
   timeline, compares each against `tests/perf/budgets.json`, and fails when one is
   exceeded. Each metric also has a work guard: a measurement that did no work is a
   failure, because a check that cannot fail is not a check. The budgets are data,
-  so tightening one is an edit to that file, not to code.
+  so tightening one is an edit to that file, not to code. The timeline budget is
+  currently measured on a half-run day: the director does not queue the authored
+  beats yet, so the clock stops at the last expectation deadline, 18000 of the
+  declared 50400 seconds, and `tests/perf/budgets.json` carries that baseline and
+  says so. A run that stops short of the declared day prints how many ticks it
+  skipped, so the gap is visible on every run instead of passing quietly.
 
 ## Export and deploy
 

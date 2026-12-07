@@ -1,5 +1,16 @@
 {
-  "_note": "Ceilings for tests/perf/run_bench.gd, one per metric. Calibrated on 2026-12-07 from two machines: the CI runner measured encode 304.6 us, retrieve 0.672 ms and the authored day 0.342 ms; the development sandbox measured 440 us, 1.06 ms and 0.51 ms. Each ceiling sits at roughly three to four times the slower of the two, which leaves room for runner noise while still failing on a real regression such as an accidental O(n^2) or a store that scans instead of indexing. Tightening one is an edit here, not in code, and every run prints measured against budget so drift is visible before it trips.",
+  "_note": "Ceilings for tests/perf/run_bench.gd, one per metric. Calibrated on 2026-12-07 from two machines: the CI runner measured encode 304.6 us, retrieve 0.672 ms and the authored day 0.342 ms; the development sandbox measured 440 us, 1.06 ms and 0.51 ms. Each ceiling sits at roughly three to four times the slower of the two, which leaves room for runner noise while still failing on a real regression such as an accidental O(n^2) or a store that scans instead of indexing. Tightening one is an edit here, not in code, and every run prints measured against budget so drift is visible before it trips. One exception: tick_ms_per_sim_day was calibrated on a half-run day (see _baseline_half_run). The director does not queue the authored beats yet, so the clock stops at the last authored expectation deadline, t=18000 of the declared 50400, and the measurement is normalised to a fixed 18000-tick day. It is a placeholder, not a measurement of the real day. Recalibrate it and this note when a run reaches clock_end_t.",
+  "_baseline_half_run": {
+    "_note": "A half-run day, not the real day. The clock stops at t=18000 because nothing in sim/ queues the authored beats or block boundaries: expectations.gd:37 is the only clock.schedule call in the tree, so advance_to returns as soon as the last authored expectation deadline fires and the afternoon is never simulated. Recorded so a later run can be compared against it. A full-day run reaches 50400 with the episode closing and will have a different digest, which is expected; the comparison is the point.",
+    "commit": "9b3d3c28604ecc123b47b72e46f8c400d9847abf",
+    "episode": "the_missing_letter",
+    "seed": 4242,
+    "ticks_reached": 18000,
+    "declared_clock_end_t": 50400,
+    "events": 7,
+    "episode_closed": false,
+    "digest": "8a65f916a92a025101a9ea744a17179635ae4f914914223b2675eebf8c5899cf"
+  },
   "encode_us_per_event": 1200.0,
   "retrieval_ms_per_attempt": 2.5,
   "tick_ms_per_sim_day": 1.2

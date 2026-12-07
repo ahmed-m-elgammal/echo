@@ -134,11 +134,20 @@ func _measure_retrieve() -> void:
 		_failures.append("retrieve guard: the store holds %d chunks, expected the live_cap of %d" % [store.live_count(), cap])
 
 
-## The clock stops when the authored queue runs dry, which is before the
-## episode's declared clock_end_t: the content schedules a morning, not a full
-## day. So the run is measured over the ticks it actually simulated and
-## normalised to a fixed 18000-tick day, which keeps the budget meaningful when
-## the authored timeline grows.
+## The clock stops when the authored queue runs dry. That is not a content gap:
+## the seven residents' schedules cover 0..840 authored minutes with no gap, and
+## validate_data.py checks start-at-0, end-at-clock_end_t and no-gap. The run
+## stops at t=18000 because that is the last authored expectation deadline
+## (rasha, by_t 300 minutes) and nothing in sim/ queues the beats or the block
+## boundaries yet: expectations.gd:37 is the only clock.schedule call in the
+## tree, so advance_to returns the moment the last deadline fires and the
+## afternoon is never simulated. A code gap in the director, one layer below the
+## content, and this comment said "content" until the schema owner corrected it.
+##
+## So this measures a half-run day and normalises it to a fixed 18000-tick day.
+## TICKS_PER_DAY is a placeholder until the beats are queued: when a run reaches
+## the declared clock_end_t of 50400, recalibrate this and tick_ms_per_sim_day in
+## budgets.json against the real day, and say so in the note there.
 const TICKS_PER_DAY := 18000
 const MIN_TICKS := 1000
 
@@ -147,6 +156,7 @@ func _measure_sim_day(config: Dictionary, horizon: int) -> void:
 	var best := -1.0
 	var ticks := 0
 	var events := 0
+	var closed := false
 	for _attempt in 3:
 		var sim := EchoSim.create(EPISODE, 4242, config)
 		var started := Time.get_ticks_usec()
@@ -154,13 +164,18 @@ func _measure_sim_day(config: Dictionary, horizon: int) -> void:
 		var elapsed := float(Time.get_ticks_usec() - started) / 1000.0
 		ticks = int(result["t"])
 		events = int(result["events"].size())
+		closed = bool(sim.q_episode()["closed"])
 		if ticks > horizon:
 			_failures.append("sim day guard: the clock ran past the authored horizon (%d > %d)" % [ticks, horizon])
 		if best < 0.0 or elapsed < best:
 			best = elapsed
 	var per_day := best * float(TICKS_PER_DAY) / float(maxi(ticks, 1))
 	_judge("authored timeline, ms per %d ticks" % TICKS_PER_DAY, per_day, "tick_ms_per_sim_day", "%.3f ms" % per_day, "ms")
-	print("   (ran %d ticks to the end of the authored queue in %.3f ms, %d events)" % [ticks, best, events])
+	print("   (ran %d of %d declared ticks in %.3f ms, %d events, episode closed=%s)" % [ticks, horizon, best, events, str(closed)])
+	# The line that found the queue-dry stop. It stays: a run that stops short of
+	# the declared day says so on every invocation instead of passing quietly.
+	if ticks < horizon:
+		print("   (%d ticks of the declared day were never simulated: the authored queue ran dry early)" % (horizon - ticks))
 	if ticks < MIN_TICKS:
 		_failures.append("sim day guard: only %d ticks were simulated, too few to time a day" % ticks)
 	if events <= 0:
