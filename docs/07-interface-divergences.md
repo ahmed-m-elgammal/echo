@@ -186,6 +186,14 @@ the memory system, an assertable pin ceiling.
 No conflict. Recorded here so nobody re-opens it: **pins are refcounts, forgetting drops
 the count, zero means evictable and not deleted, and the ceiling is asserted.**
 
+One addition to D9, recorded late because it arrived as a defect rather than as a
+disagreement: **the snapshot carries `log_head` and never the log.** The log is
+append-only, the save layer owns its file, and the simulation never reads it back, because
+a mechanism that read the log would make determinism depend on retention. The first
+implementation returned the live log array inside the snapshot, so a caller could empty
+the simulation's log by editing the copy it was handed. docs/04 invariant 9 now states the
+rule; docs/02 states what an id has to survive.
+
 ## D10. Three casts for one episode. Data wins.
 
 The utility document's cast is Sami, Mariam, Nadia, Tarek, Abu Khaled, Huda. The causality

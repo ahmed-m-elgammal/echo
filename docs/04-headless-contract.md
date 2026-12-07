@@ -14,9 +14,9 @@ class_name EchoSim
 func create(episode_id: StringName, seed: int, config: Dictionary) -> EchoSim
 func tick() -> Dictionary
 func advance_to(t_max: int) -> Dictionary
-func advance_to_next_notable(min_salience: int) -> Dictionary
+func advance_to_next_notable(min_notability: int) -> Dictionary
 func intervene(req: Dictionary) -> Dictionary
-func snapshot() -> Dictionary
+func snapshot() -> Dictionary        # a copy, and log_head only: the log is not in it
 func restore(snap: Dictionary) -> void
 func digest() -> String
 ```
@@ -88,6 +88,15 @@ can grey out what cannot be done and explain why, without ever applying anything
 8. **`digest()` is a function of state, not of history.** Two paths that reach the same
    state have the same digest. This is the test that catches accidental history
    dependence, which is the most common way a simulation stops being deterministic.
+9. **The snapshot is a copy and does not contain the log.** `snapshot()` returns state
+   plus `log_head`, never the log records, and every part of it is a deep copy, so a
+   caller that edits or clears a field in it cannot change the simulation. This invariant
+   is here because the opposite shipped for a while: `snapshot()` handed out the live log
+   array, so a caller doing `snapshot["log"].clear()` emptied the simulation's own log and
+   the investigation screen went blank for the rest of the run. The log is append-only and
+   is written by the save layer, outside the simulation, through the log's own entry
+   points; a snapshot is how state crosses the boundary and the log file is how history
+   does.
 
 ## The snapshot
 
@@ -103,7 +112,7 @@ can grey out what cannot be done and explain why, without ever applying anything
   "objects": { ... },        // space, container, holder, version
   "spaces": { ... },         // locked, blocked
   "relationships": [ ... ],
-  "queue": [ ... ],          // (t, priority, seq, payload)
+  "queue": [ ... ],          // (t, phase, priority, seq, payload)
   "log_head": "ev:000412",   // the log itself lives in its own append-only file
   "episode_state": { ... },  // beats fired, objective, tokens, outcome partials
   "interventions": [ ... ] }
@@ -112,9 +121,18 @@ can grey out what cannot be done and explain why, without ever applying anything
 `streams` holds the counter per named RNG stream. That is what makes a restore exact:
 the stream position is state, and forgetting it is the classic desync.
 
-`log_head` rather than the log itself, because the log is append-only and large. The
-save system writes the snapshot and appends the log segment since the last save. On
-load, a digest mismatch between the two is recoverable by replaying the segment.
+`log_head` rather than the log itself, and that is a rule rather than a size decision.
+The log is append-only, it is the largest thing in the process, and it is the one part of
+the world the simulation never reads back: mechanisms read world facts, never the log, so
+a decision cannot depend on what has been retained. The save layer owns the log file: it
+writes the snapshot, appends the log segment since the last save, and on load checks the
+two against each other, where a mismatch is recoverable by replaying the segment.
+
+Two consequences worth stating, because both were learned the hard way. A snapshot must be
+a deep copy, not a view: the first version returned the live log array and a caller
+clearing it emptied the simulation's log. And `log_head` is a watermark, the last id
+written, not a count of records retained, because eviction and compaction leave gaps and a
+gap is information (docs/02, event ids).
 
 ## Version and migration
 

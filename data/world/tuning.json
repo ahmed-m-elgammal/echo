@@ -1,10 +1,11 @@
 {
-  "_note": "Behaviour-changing numbers, kept out of .gd files per AGENTS.md section 3. The clock's two safety numbers come from docs/03; the notability base is a placeholder until playtesting settles it (docs/README.md open question 2).",
+  "_note": "Behaviour-changing numbers, kept out of .gd files per AGENTS.md section 3. The clock's two safety numbers come from docs/03; notability_expectation_failed is a placeholder until playtesting settles it (docs/README.md open question 2); notable_floor is the current value of the NOTABLE_FLOOR constant in sim/echo_sim.gd and is a placeholder too, because 1 flags almost every event as notable.",
   "schema_version": "1.0.0",
   "kind": "manifest",
   "payload": {
     "tick_budget": 500,
     "settle_iteration_cap": 32,
-    "notability_expectation_failed": 600
+    "notability_expectation_failed": 600,
+    "notable_floor": 1
   }
 }

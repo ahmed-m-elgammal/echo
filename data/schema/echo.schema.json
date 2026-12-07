@@ -1918,7 +1918,8 @@
       "required": [
         "tick_budget",
         "settle_iteration_cap",
-        "notability_expectation_failed"
+        "notability_expectation_failed",
+        "notable_floor"
       ],
       "additionalProperties": false,
       "patternProperties": {
@@ -1940,6 +1941,12 @@
           "minimum": 0,
           "maximum": 1000,
           "description": "notability of expectation.failed. The highest-value event type in the game, because giving up is the most legible thing a person does (docs/07 D7)"
+        },
+        "notable_floor": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000,
+          "description": "the notability at which a tick result flags an event as notable. Distinct from the threshold a caller passes to advance_to_next_notable, which docs/03 starts at 600; this one is the floor for the per-tick flag and its current value of 1 flags almost everything, which is a placeholder, not a tuned number"
         }
       }
     },

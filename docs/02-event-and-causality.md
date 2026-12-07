@@ -180,6 +180,39 @@ There are five kinds of edge, and the distinction is what makes a chain readable
 | contributing factor | raised the probability, did not cause it | `cause.contributing` |
 | interpretation | what a resident *believes* happened | not here, see below |
 
+## Event ids
+
+An id is assigned once, at commit, from a monotonic counter, and after that it is a name
+and not a number. It is never reused, never renumbered, never recomputed, and a restore
+preserves it.
+
+This sounds like bookkeeping and is not. The builder used to re-derive ids by
+re-committing records in order, which works exactly once: as soon as eviction or
+compaction leaves a gap, every later event shifts down, and every cause edge that cited
+`ev:000412` now points at a different moment. The chain still resolves, every id still
+exists, and the explanation screen quietly attributes the wrong morning. Nothing throws.
+
+So the rules, and each one is checkable:
+
+- **The counter is state.** `next_event_id` is in the checkpoint next to the RNG stream
+  positions. Without it a restore reissues an id that a tombstone still holds, and two
+  different moments share one name.
+- **A restore takes the id from the record.** It does not allocate a new one and it does
+  not depend on the order records arrive in.
+- **Gaps are allowed and meaningful.** Ids are not contiguous. A missing id says
+  something used to be there, which is what a tombstone is for.
+- **Compaction does not renumber.** A digest is a new record with its own id, and it
+  points at the ids it summarises through `cites`. It never renumbers what it replaces.
+- **A tombstone keeps five things and nothing else:** the id, the tick, the type, the
+  actor, and the location, plus a summary key that renders as a sentence. The id because
+  that is what an edge cites; the type and the actor because they choose the sentence; the
+  tick and the place because a player needs to know when and where. It keeps no `inputs`,
+  no `outcome`, no `causes` and no `text`. Those are precisely what a tombstone is the
+  absence of, and a tombstone that kept them would be the record it replaced.
+
+The contract test that guards this is docs/04's restore test: snapshot at a tick, restore,
+run both to the end, and require the same digest and the same event ids.
+
 ## What is deliberately not in the event
 
 Section 11 of the GDD asks the event record to contain character interpretation and

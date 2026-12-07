@@ -130,7 +130,7 @@ for rid in ep["cast"]:
 
 # --- tuning, event text and plans (docs/01) ---------------------------
 tuning = load("data/world/tuning.json")["payload"]
-for k in ("tick_budget", "settle_iteration_cap", "notability_expectation_failed"):
+for k in ("tick_budget", "settle_iteration_cap", "notability_expectation_failed", "notable_floor"):
     if k not in tuning:
         err(f"tuning: {k} is missing")
     elif not isinstance(tuning[k], int) or isinstance(tuning[k], bool):
