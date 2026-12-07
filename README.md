@@ -94,3 +94,19 @@ deployment > Source = "GitHub Actions"**. Without it the `deploy` job fails with
   load on mobile data; it is cached afterwards.
 - **Save data.** `user://` in a web build lives in the browser's IndexedDB, per
   browser and per origin. Clearing site data wipes the save.
+
+## Game-dev skills
+
+`npx skills add gamedev-skills/awesome-gamedev-agent-skills` installs 80 agent
+skills (79 skills plus a router) from
+[awesome-gamedev-agent-skills](https://github.com/gamedev-skills/awesome-gamedev-agent-skills).
+They are vendored here in `.agents/skills/` (Apache-2.0, licence and notice
+alongside) so every agent working on this repo gets the same set. The installer
+also writes a second copy to `.claude/skills/`, which is git-ignored; re-run the
+command to refresh both.
+
+The ones that matter for this project: `godot-export` (templates, presets, the
+web COOP/COEP rule), `godot-gdscript-headless-testing` (the SceneTree runner and
+its real exit code), `godot-resources` and `godot-signals-groups` (data-driven
+content and the event bus the simulation will need), `save-systems`,
+`performance-optimization`, and `game-docs`.

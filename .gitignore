@@ -5,3 +5,7 @@ build/
 # OS noise
 .DS_Store
 Thumbs.db
+
+# The gamedev skills installer writes a second copy per agent; the canonical
+# copy lives in .agents/skills, so the per-agent duplicates stay out of git.
+.claude/
