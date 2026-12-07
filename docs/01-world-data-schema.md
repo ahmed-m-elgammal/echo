@@ -101,7 +101,7 @@ or a goal without touching code, because the grammar already covers what they ne
 | `has_trait(r, name)` | membership: the resident carries that trait id from traits.json |
 | `modifier(r, name) <op> n` | the sum of that modifier over the resident's traits, from traits.json; the names are the modifier keys traits.json already holds |
 | `object_in(a, b)` | object a is inside container b |
-| `object_visible(o)` | object o is in a space the resident can see |
+| `object_visible(r, o)` | the object is in the resident's own space, or the object's space is named in that space's `visible_from` list |
 | `r.holds o` | the resident is carrying that object: it is in their inventory, which is not a space |
 | `<space>.locked_by(o)` | the space named before the dot is locked by object o, as `hall_store.locked_by(obj_keys)` |
 | `rel(a, b).trust_milli >= n` | relationship scalar test |
@@ -246,7 +246,7 @@ meeting and one on the close.
 {
   "id": "rule_sami_takes_letter",
   "summary": "sami takes the envelope because of the name on it",
-  "when": "sami.space == 'hall_store' and object_visible(obj_letter) and sami.believes f_mariam_brother",
+  "when": "sami.space == 'hall_store' and object_visible(sami, obj_letter) and sami.believes f_mariam_brother",
   "then": [
     "move obj_letter to sami.inventory",
     "belief.gain sami f_sami_took 1000",
@@ -451,6 +451,12 @@ The `visible_from` list earns the split. Empty means the store room has no witne
 which is why the letter can move there unseen. The yard lists the roof, the stairwell
 and Rasha's window, which is why she is the only witness and why her account is worth
 450 clarity rather than 950.
+
+One term reads this list, and it names whose eyes it is using: `object_visible(who, o)` is true
+when the object is in that resident's own space, or when the object's space appears in
+`visible_from` for the resident's space. That single sentence makes Sami standing in the store
+room and Rasha standing in the shop back the same test, and it is why an empty `visible_from` is a
+fact about the day rather than a default.
 
 ## object
 

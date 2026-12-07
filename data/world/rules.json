@@ -65,7 +65,7 @@
   {
    "id": "rule_sami_takes_letter",
    "summary": "sami takes the envelope because of the name on it",
-   "when": "sami.space == 'hall_store' and object_visible(obj_letter) and sami.believes f_mariam_brother",
+   "when": "sami.space == 'hall_store' and object_visible(sami, obj_letter) and sami.believes f_mariam_brother",
    "then": [
     "move obj_letter to sami.inventory",
     "belief.gain sami f_sami_took 1000",
@@ -262,7 +262,7 @@
   {
    "id": "rule_rasha_reads_letter",
    "summary": "rasha goes down to the back room looking for what the boy from the hall was carrying, and opens the envelope behind the crates",
-   "when": "rasha.space == 'shop_back' and object_visible(obj_letter) and rasha.believes f_rasha_saw and rasha.believes f_sami_took == false",
+   "when": "rasha.space == 'shop_back' and object_visible(rasha, obj_letter) and rasha.believes f_rasha_saw and rasha.believes f_sami_took == false",
    "then": [
     "move obj_letter to rasha.inventory",
     "belief.gain rasha f_letter_content 900",
