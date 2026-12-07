@@ -120,6 +120,19 @@ or a goal without touching code, because the grammar already covers what they ne
 | `schedule.nudge <r> <window>` | slide a schedule block, if it has flex |
 | `state.episode.<path> = <value>` | set an episode flag |
 
+Two units and two constants need saying, because both have already been written wrong
+once.
+
+`n` in a clock test is authored in **minutes**, like every other authored time, and the
+parser compiles it to the clock's seconds (docs/07 D1). So `t > 800` is 20:20 into the
+episode, not 800 seconds into it. A predicate that compared a raw seconds literal would be
+right for nobody reading the data.
+
+`r.believes f_id` tests against `cue_confidence_milli` from the tuning `belief` block, not
+against a literal 600. The number moves when the design moves, and a grammar that
+hard-coded it would keep the old line after the tuning changed, which is the same defect as
+a constant repeated in two files.
+
 Every predicate and effect in the shipped data uses one of those forms. If a designer
 needs a form that is not there, the honest question is whether the mechanic is new or
 only the wording is. The grammar makes the first case visible instead of hiding it in

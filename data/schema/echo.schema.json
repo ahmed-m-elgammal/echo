@@ -5,7 +5,7 @@
   "description": "Single source of truth for authored world data and for the runtime records the headless simulation emits. Keys beginning with an underscore are notes for humans and are ignored by loaders.",
   "version": "1.0.0",
   "conventions": {
-    "time": "Authored times are integer minutes: schedule block from/to, beat at_t, flex_minutes, clock_end_t. The loader compiles every authored time to integer seconds, so inside the simulation t is integer seconds from episode start (docs/07 D1) while a designer keeps writing minutes (docs/01). No wall clock, no floats, no timezones inside the simulation. A time may be negative: an authored belief acquired before the episode starts carries a negative t, so the time fields are deliberately unbounded above and below rather than given an arbitrary floor.",
+    "time": "Authored times are integer minutes: schedule block from/to, beat at_t, flex_minutes, clock_end_t, a goal's cooldown_t, and the n in a predicate's t comparison. The loader compiles every authored time to integer seconds, so inside the simulation t is integer seconds from episode start (docs/07 D1) while a designer keeps writing minutes (docs/01). Nothing in data/ holds seconds: a field whose name ends in _t and holds a literal number is minutes, and if a reader needs seconds the loader converts it once rather than the content storing both units. No wall clock, no floats, no timezones inside the simulation. A time may be negative: an authored belief acquired before the episode starts carries a negative t, so the time fields are deliberately unbounded above and below rather than given an arbitrary floor.",
     "scaled": "Every continuous quantity is an integer in thousandths. 1000 == 1.0. Fields end in _milli.",
     "probability": "Probabilities are integer per-mille, 0..1000. Fields end in _permille.",
     "salience": "Integer 0..1000. Drives memory encoding and log retention.",
@@ -359,7 +359,9 @@
         "needs": {
           "type": "object",
           "additionalProperties": {
-            "type": "integer"
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 1000
           },
           "description": "need_id -> starting value_milli"
         },
@@ -445,7 +447,9 @@
               },
               "pressure_to_tell": {
                 "type": "integer",
-                "description": "0..1000; how close the resident is to volunteering it when a goal is blocked"
+                "description": "0..1000; how close the resident is to volunteering it when a goal is blocked",
+                "minimum": 0,
+                "maximum": 1000
               }
             }
           }
@@ -522,7 +526,9 @@
                 "type": "string"
               },
               "delta_trust": {
-                "type": "integer"
+                "type": "integer",
+                "minimum": -1000,
+                "maximum": 1000
               },
               "event": {
                 "type": "string"
@@ -705,7 +711,8 @@
             "additionalProperties": false,
             "properties": {
               "v": {
-                "type": "integer"
+                "type": "integer",
+                "minimum": 0
               },
               "text": {
                 "type": "string"
@@ -873,7 +880,9 @@
                 "$ref": "#/$defs/Id"
               },
               "confidence_milli": {
-                "type": "integer"
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 1000
               }
             }
           }
@@ -1446,13 +1455,16 @@
           "additionalProperties": false,
           "properties": {
             "tokens_start": {
-              "type": "integer"
+              "type": "integer",
+              "minimum": 0
             },
             "token_on_confirmed_clue": {
-              "type": "integer"
+              "type": "integer",
+              "minimum": 0
             },
             "max_tokens": {
-              "type": "integer"
+              "type": "integer",
+              "minimum": 0
             }
           }
         },
@@ -1586,7 +1598,9 @@
                   },
                   "weight": {
                     "type": "integer",
-                    "description": "0..1000, this factor's share of the probability"
+                    "description": "0..1000, this factor's share of the probability. Never multiplied: it is shown as a sentence (docs/03 section 4)",
+                    "minimum": 0,
+                    "maximum": 1000
                   },
                   "note": {
                     "type": "string"
@@ -1631,7 +1645,9 @@
               },
               "value": {},
               "confidence_milli": {
-                "type": "integer"
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 1000
               },
               "source": {
                 "type": "string"
@@ -1698,7 +1714,9 @@
                 ]
               },
               "clarity_milli": {
-                "type": "integer"
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 1000
               },
               "note": {
                 "type": "string"
@@ -1803,7 +1821,11 @@
           "type": "string"
         },
         "chosen": {
-          "type": "string"
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "the action the resident committed to, or null when no plan exists and the goal is marked unplannable"
         },
         "candidates": {
           "type": "array",
@@ -1819,12 +1841,54 @@
                 "type": "string"
               },
               "score": {
-                "type": "integer"
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 10000,
+                "description": "the axes' product in milli-units: 1000 is a full score, and the commitment bonus can carry a held goal to 1150"
               },
               "terms": {
                 "type": "array",
+                "maxItems": 16,
+                "description": "the axes that produced the score, with the numbers. docs/03 section 1: if a trait moves a decision the trace says which term and by how much",
                 "items": {
-                  "type": "string"
+                  "type": "object",
+                  "required": [
+                    "axis",
+                    "value_milli",
+                    "term_milli"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "axis": {
+                      "type": "string",
+                      "description": "pressure | confidence | need.<id> | trait.<modifier> | rel.<other>.<field> | time.<window>"
+                    },
+                    "value_milli": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 1000,
+                      "description": "the axis after normalisation, before its curve"
+                    },
+                    "curve": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "description": "the preset applied, e.g. quad"
+                    },
+                    "weight_milli": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 10000,
+                      "description": "the consideration's weight from goals.json"
+                    },
+                    "term_milli": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 1000,
+                      "description": "what this axis contributed to the product"
+                    }
+                  }
                 }
               },
               "rejected_because": {
@@ -1834,10 +1898,26 @@
                 ]
               }
             }
-          }
+          },
+          "maxItems": 32,
+          "description": "every action considered this decision, kept so the debug view can show what lost and why"
         },
         "rng_stream": {
           "type": "string"
+        },
+        "plan": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "the plan template the search expanded, or null. docs/03 section 1: the record holds which plan was chosen"
+        },
+        "unplannable_reason": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "why no plan exists, set only when chosen is null. Demoted for unplannable_demote_t rather than retried"
         }
       }
     },
@@ -1999,7 +2079,8 @@
         "memory_participant_bonus",
         "memory",
         "notability_belief_updated",
-        "belief"
+        "belief",
+        "decision"
       ],
       "additionalProperties": false,
       "patternProperties": {
@@ -2134,7 +2215,7 @@
             "event_threshold_milli",
             "evidence_cap",
             "cue_confidence_milli",
-          "decay_window_ticks"
+            "decay_window_ticks"
           ],
           "additionalProperties": false,
           "patternProperties": {
@@ -2168,12 +2249,87 @@
               "minimum": 0,
               "maximum": 1000,
               "description": "confidence at which a held fact becomes a retrieval cue for memory. The same 600 the goals' satisfied_when lines read, so a resident acts and remembers on one line"
-    },
-    "decay_window_ticks": {
-      "type": "integer",
-      "minimum": 0,
-      "maximum": 3600,
-      "description": "seconds after a decay pass's mark within which its work may finish, so one pass need not land in one tick. 0 means the pass is atomic and must fit the tick budget. docs/03 section 2"
+            },
+            "decay_window_ticks": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 3600,
+              "description": "seconds after a decay pass's mark within which its work may finish, so one pass need not land in one tick. 0 means the pass is atomic and must fit the tick budget. docs/03 section 2"
+            }
+          }
+        },
+        "decision": {
+          "type": "object",
+          "description": "the decision system's numbers, every one of them a number docs/03 section 1 states (docs/07 D3). Integers only: costs are milli-units so no division produces a fraction.",
+          "required": [
+            "commitment_bonus_milli",
+            "switch_margin_milli",
+            "tie_band_permille",
+            "plan_depth_cap",
+            "action_cost_milli",
+            "duration_cost_milli_per_minute",
+            "unplannable_demote_t",
+            "heartbeat_t",
+            "plan_stale_t"
+          ],
+          "additionalProperties": false,
+          "patternProperties": {
+            "^_": {}
+          },
+          "properties": {
+            "commitment_bonus_milli": {
+              "type": "integer",
+              "minimum": 1000,
+              "maximum": 2000,
+              "description": "the incumbent goal's score is multiplied by this, in thousandths. docs/03 section 1: 1150"
+            },
+            "switch_margin_milli": {
+              "type": "integer",
+              "minimum": 1000,
+              "maximum": 2000,
+              "description": "a challenger must reach the incumbent's boosted score times this, in thousandths. 1100 with the bonus above means a challenger needs 1.265x the incumbent's raw score"
+            },
+            "tie_band_permille": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 100,
+              "description": "goals inside this band of each other are tied and broken on the resident's own seeded stream. docs/03 section 1: 20, two percent"
+            },
+            "plan_depth_cap": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 6,
+              "description": "how many actions the forward search may chain. docs/03 section 1: 3"
+            },
+            "action_cost_milli": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 100000,
+              "description": "the fixed cost of one action in the search, in milli-units. docs/03 section 1: 1000, which is 1 in the document's units"
+            },
+            "duration_cost_milli_per_minute": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 100000,
+              "description": "added per authored minute of an action's duration. 100 reproduces the document's duration_minutes/10 without a fraction"
+            },
+            "unplannable_demote_t": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 86400,
+              "description": "seconds a goal is demoted after no plan was found. docs/03 section 1: 30 minutes, so 1800"
+            },
+            "heartbeat_t": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 3600,
+              "description": "seconds between decision heartbeats. docs/07 D2 turns the utility document's 10-second tick into this cadence"
+            },
+            "plan_stale_t": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 86400,
+              "description": "seconds a plan may run before it is treated as stale. docs/07 D2 keeps the utility document's five-minute floor, so 300"
             }
           }
         }

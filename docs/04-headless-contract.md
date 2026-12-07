@@ -70,10 +70,17 @@ can grey out what cannot be done and explain why, without ever applying anything
 
 ## Invariants the layer may rely on
 
-1. **No floats anywhere in the simulation or the snapshot.** All continuous values are
-   integers in thousandths. This is not pedantry: float rounding differs between the
-   web export, iOS and the desktop test runner, and the moment one float enters state,
-   replay and digest stop matching across platforms.
+1. **No floats in state, and none in a comparison that gates behaviour.** All continuous
+   values are integers in thousandths, and `Snapshot.contains_float` refuses a snapshot
+   that holds one. This is not pedantry: float rounding differs between the web export,
+   iOS and the desktop test runner, and the moment one float enters state, replay and
+   digest stop matching across platforms. A pure function may compute in float as long as
+   it quantizes to an integer before the value is compared, stored or emitted; the goal
+   product in docs/03 section 1 is the one place that does, and it is why the rule is
+   written this way rather than as a blanket ban. The residue is a value that lands exactly
+   on a quantization boundary on one platform and one milli-unit off on another. No
+   invariant can prevent that; the decision suite's determinism test is what catches it,
+   and a decision that depends on it is a content bug worth finding.
 2. **No wall clock.** `t` only moves when the layer asks it to.
 3. **No OS calls.** No file IO, no `Time`, no `OS`, no `Input`. The sim reads its data
    from dictionaries the layer hands it in `create`, and emits dictionaries.
@@ -124,6 +131,13 @@ can grey out what cannot be done and explain why, without ever applying anything
   "episode_state": { ... },  // beats fired, objective, tokens, outcome partials
   "interventions": [ ... ] }
 ```
+
+`residents[].plan` is the chosen plan as the resident holds it: the goal it serves, the
+plan template id, the remaining steps, and the tick it was chosen. Its writer is named so
+it has one: the decision system emits the plan inside the `resident.decided` event's
+`effects`, and the world state manager applies it, which is the only path that writes a
+resident's row (docs/03 rule 2). It is bounded by `plan_depth_cap`, so a plan cannot grow
+past the depth the search was allowed to walk.
 
 `streams` holds the counter per named RNG stream. That is what makes a restore exact:
 the stream position is state, and forgetting it is the classic desync.

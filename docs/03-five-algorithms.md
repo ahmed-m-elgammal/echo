@@ -50,6 +50,15 @@ step of the chosen plan. It does not move the resident, change beliefs, or touch
 - Let a trait be an unnamed bonus. If a trait moves a decision, the trace says which
   term and by how much.
 
+Two of those four are enforced by construction rather than by discipline, and the doc says
+which, because a rule nobody can check is a wish. The first is enforced by the constructor:
+the decision system is handed the belief store, the resident's own needs and relationships,
+and the queue, and no handle to world truth, so a planner that needs a fact has to ask the
+resident's belief for it and the only way to break the rule is to add a parameter. The
+fourth is enforced by the trace: `decisionTrace.candidates[].terms` carries the axis, its
+normalised value, its weight and what it contributed, so a bonus with no line in the trace
+is a field the debug view can show as missing.
+
 **The MVP-honest version.** Utility picks the goal; a forward search picks the plan.
 Two separate steps, and the second one is deliberately dumb.
 
@@ -57,18 +66,26 @@ Two separate steps, and the second one is deliberately dumb.
   each normalised to `[0, 1000]` integers, run through a curve preset, then raised to an
   integer per-mille exponent, and the axes are multiplied. The product is evaluated in
   float and quantized to integer milli-units before any comparison, so nothing that gates
-  a decision is a float. A zero axis is a veto, which is the reason for the change: with
-  additive terms a veto had to be faked with an enormous term and the debug numbers
-  stopped being readable.
+  a decision is a float. docs/04 invariant 1 says exactly where that float is allowed and
+  where it is not. A zero axis is a veto, which is the reason for the change: with additive
+  terms a veto had to be faked with an enormous term and the debug numbers stopped being
+  readable.
 - **Buckets and commitment.** A goal is `must` or `want`; if any `must` goal scores above
-  zero the `want` goals are dropped entirely. The incumbent keeps a 1.15 commitment bonus
-  and a challenger needs 1.10 to take the seat, which stops residents dithering between
-  goals a few points apart. Inside a 2 percent band the tie is broken on the resident's
-  own seeded stream, so a replay reproduces the coin flip.
-- **Planning.** Forward A* over the ten actions in `data/world/actions.json`, depth
-  cap 3, cost 1 per action plus `duration_minutes/10`. Ten actions is small enough
-  that a full search costs microseconds. If no plan exists the goal is marked
-  `unplannable` and demoted for 30 minutes rather than retried every tick.
+  zero the `want` goals are dropped entirely. The incumbent's score is multiplied by
+  `commitment_bonus_milli` (1150) and a challenger must reach that boosted score times
+  `switch_margin_milli` (1100), so a challenger needs 1.265 times the incumbent's raw
+  score. That composition is the only reading under which both numbers do work: applied to
+  the raw score instead, the bonus already exceeds the margin and the margin is dead
+  weight. Inside `tie_band_permille` (20, two percent) of each other, the tie is broken on
+  the resident's own seeded stream, so a replay reproduces the coin flip.
+- **Planning.** Forward A* over the actions in `data/world/actions.json`, depth cap
+  `plan_depth_cap` (3), and a cost in integer milli-units: `action_cost_milli` (1000) per
+  action plus `duration_cost_milli_per_minute` (100) per authored minute, so a ten-minute
+  action costs 2000 and no division can produce a fraction. There is no measured cost per
+  search yet, and this paragraph does not claim one: when the planner lands, its number
+  goes in `tests/perf/budgets.json` beside the other two and this line points at it. If no
+  plan exists the goal is marked `unplannable` and demoted for `unplannable_demote_t`
+  (1800 seconds) rather than retried every tick.
 
 **Where a simpler approach beats it.** At MVP scale, with ten actions and two goals
 per resident, a flat scored-action table would produce almost the same behaviour for a
@@ -302,13 +319,27 @@ backward edges, and compaction summaries.
 authored rule provenance, not a system of equations. There is no do-calculus and no
 algebraic counterfactual inference, and the game does not need them:
 
-**Counterfactuals are answered by replay.** Because the simulation is deterministic
-from a seed, asking what would have happened without one event is exactly: restore the
-snapshot before it, suppress it, re-run to the same horizon, diff the two logs. That is
-cheap at MVP scale (a fourteen-hour day replays in milliseconds), it is exact rather
-than approximate, and it needs no SCM machinery. The event graph gives the
-*explanation*; replay gives the *counterfactual*. Those are different questions and
-play only asks the first one.
+**Counterfactuals are answered by replay.** Because the simulation is deterministic from
+a seed, asking what would have happened without one thing is exactly: load the save taken
+before it, suppress that thing, re-run to the same horizon, diff the two logs.
+
+The input is a **save and not a snapshot**. A snapshot carries state and `log_head` and
+never the records (docs/04 invariant 9), so a replay from a snapshot alone has no history
+to diff against. `ReplayDiff` is what the screen needs and nothing more: `only_in_baseline`
+and `only_in_replay` as event ids, `first_divergence_t` as the second the two runs first
+disagree, and `baseline_digest` and `replay_digest`, so a run that diverged and converged
+again shows as such instead of as "no difference".
+
+What is suppressed is a **mechanism**, named the way `eventRecord.mechanism` names it
+(`rule_abdo_moves_tray@v1`), not an event id. An id is a name assigned at commit, and the
+whole point of the replay is that the commits after the suppression differ, so an id is a
+handle on the wrong thing while the authored mechanism is stable in both runs. The test
+below suppresses a rule, which is the same statement.
+
+The cost is a measurement and not a claim: `tests/perf/run_bench.gd` owns the day's budget,
+a replay is one more day plus a diff, so it gets its own row there when the replay path
+exists. The event graph gives the *explanation*; replay gives the *counterfactual*. Those
+are different questions and play only asks the first one.
 
 **Where a simpler approach beats it.** A plain flat log with a parent pointer per
 event, and no graph at all, would cover almost all of the investigation screen: the
@@ -331,14 +362,14 @@ class_name CausalGraph
 func record(ev: EventRecord) -> void
 func chain(event: String, direction: StringName, depth: int) -> CausalChain
 func between(from_t: int, to_t: int, filter: Dictionary) -> Array[String]
-func counterfactual(snapshot: Dictionary, suppress: String, horizon_t: int) -> ReplayDiff
+func counterfactual(snapshot: Dictionary, log: Array, suppress: String, horizon_t: int) -> ReplayDiff
 func compact(policy: String) -> CompactResult
 func explain_for_player(event: String) -> Array[ChainLine]
 ```
 
-**Test.** Suppress `rule_abdo_moves_tray` and confirm the letter is in the tray when
+**Test.** Suppress `rule_abdo_moves_tray@v1` and confirm the letter is in the tray when
 Yusra looks, that she never panics, and that the diff names exactly the events that
-vanished.
+vanished, with `first_divergence_t` at the second the rule would have fired.
 
 ---
 
