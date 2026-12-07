@@ -79,14 +79,26 @@ for pid, pl in plans.items():
 
 for sch in load("data/world/schedules.json")["payload"]:
     if sch["resident"] not in residents: err(f"schedule: resident {sch['resident']} unknown")
-    blocks = sch["blocks"]
-    if blocks[0]["from"] != 0: err(f"schedule {sch['resident']}: does not start at 0")
-    if blocks[-1]["to"] != ep["clock_end_t"]: err(f"schedule {sch['resident']}: does not end at {ep['clock_end_t']}")
-    for i, b in enumerate(blocks):
+    # Sorted, so an authored block out of order cannot hide a gap behind its neighbour.
+    blocks = sorted(sch["blocks"], key=lambda b: int(b["from"]))
+    if int(blocks[0]["from"]) != 0:
+        err(f"schedule {sch['resident']}: starts at minute {blocks[0]['from']}, so 0..{blocks[0]['from']} has no block")
+    prev_to = 0
+    for b in blocks:
+        if int(b["from"]) > prev_to:
+            err(f"schedule {sch['resident']}: gap {prev_to}..{b['from']} minutes, and the loader returns no block there")
+        elif int(b["from"]) < prev_to:
+            err(f"schedule {sch['resident']}: block {b['from']}..{b['to']} overlaps the block ending at {prev_to}")
+        prev_to = max(prev_to, int(b["to"]))
         if b["space"] not in spaces: err(f"schedule {sch['resident']}: space {b['space']} unknown")
-        if i and blocks[i-1]["to"] != b["from"]: err(f"schedule {sch['resident']}: gap at {b['from']}")
         for n in b.get("needs_served", []):
             if n not in needs: err(f"schedule {sch['resident']}: need {n} unknown")
+    # The named pair matters: a schedule that stops at noon is complete in every other
+    # respect, so the message has to say which minute it stopped at and which was declared.
+    if prev_to != ep["clock_end_t"]:
+        err(f"schedule {sch['resident']}: the authored timeline ends at minute {prev_to} but the episode "
+            f"declares clock_end_t {ep['clock_end_t']}, so {ep['clock_end_t'] - prev_to} minutes of the "
+            f"declared day carry no scheduled work")
 
 # --- episode ----------------------------------------------------------
 for c in ep["cast"]:
@@ -181,6 +193,30 @@ for gid, g in goals.items():
     if "considerations" not in g:
         err(f"goal {gid}: no considerations; additive utility is deprecated by docs/07 D3")
 notes.append(f"ok  plans: {len(plans)} templates, every plan names a goal and every plan_ref resolves")
+
+# --- the declared day (docs/01 schedule, docs/04 invariant 10) --------
+# The coverage rule itself is checked above, beside the rest of the schedule. What is
+# left here is the half that compares the authored day to the episode's: the day it is
+# written for, and the beats, which are the only authored times the clock can queue.
+sched_rows = load("data/world/schedules.json")["payload"]
+horizon = int(ep["clock_end_t"])
+day = str(ep.get("clock_start", "")).split(" ")[0].lower()
+for row in sched_rows:
+    if str(row.get("day", "")) != day:
+        err(f"schedule {row['resident']}: authored for '{row.get('day')}' but the episode opens on {day}")
+beats = ep.get("beats", [])
+if not beats:
+    err("beats: the episode authors none, so the day has no beats to queue")
+else:
+    for b in beats:
+        if not (0 <= int(b["at_t"]) < horizon):
+            err(f"beat {b['id']}: at_t {b['at_t']} is outside the declared day 0..{horizon}")
+    last_beat = max(int(b["at_t"]) for b in beats)
+    if last_beat < horizon * 3 // 4:
+        err(f"beats: the last authored beat is at minute {last_beat} of a {horizon}-minute day, so the last "
+            f"{horizon - last_beat} minutes carry no authored beat")
+    notes.append(f"ok  declared day: every schedule covers 0..{horizon} minutes with no gap, "
+                 f"and the last beat is at {last_beat}")
 
 print("\n".join(notes))
 if errors:

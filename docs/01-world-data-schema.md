@@ -391,6 +391,13 @@ is how far a block can slide when the player creates a meeting; zero means the r
 will not move and the intervention is refused with a reason. `interruptible` marks the
 blocks the episode depends on.
 
+Covering the clock exactly means from minute 0 to the episode's `clock_end_t`, with no
+gap, no overlap, and the last block ending on the declared end. `validate_data.py`
+checks that per resident and names the last authored minute beside the declared end,
+because a schedule that stops at noon still looks finished: every block is plausible,
+every reference resolves, and only the clock shows the missing afternoon. A resident who
+genuinely does nothing for part of the day gets a block that says so, not a gap.
+
 Sami's ladder block is the one that matters: a ten-minute errand at 09:30 with ten
 minutes of flex, and the only reason a nineteen-year-old is inside the hall yard when
 the letter is one metre away. Remove that block and the episode cannot happen. No

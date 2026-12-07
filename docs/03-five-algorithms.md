@@ -382,6 +382,14 @@ tick, producing an infinite loop the player experiences as a freeze. Every rule 
 queues a reaction must queue it at least one tick later, and the tick budget is the
 safety net.
 
+**Second failure mode.** A queue that runs dry before the declared horizon. Nothing in
+the data looks wrong: the schedules cover the day, the beats are plausible and every
+reference resolves. But the clock stops at the last queued item, so the afternoon is
+never simulated, no memory is encoded from it, the digest never covers it, and a test
+that advances to the horizon passes while measuring a shorter day. The horizon is the
+episode's; the queue serves it. docs/04 invariant 10 makes that testable, and
+`validate_data.py` checks the authored half.
+
 **Interface.**
 
 ```gdscript
@@ -417,7 +425,11 @@ This is the sequence the world state manager runs, and the only place all five m
    scheduled in band 2, with a delay of at least one minute.
 7. The causal graph already recorded every event in step 2, with the cause it was
    given, so it does no work here beyond indexing.
-8. The episode director checks beats and outcome predicates, and may close the episode.
+8. The episode director fires the beat that is due, checks outcome predicates, and may
+   close the episode. Every authored beat is queued at its `at_t` when the episode opens,
+   in the scheduled band. This is a queue item and not a poll: the clock is event-stepped,
+   so a director that only checks on ticks some other system caused will never notice the
+   beats nobody else is around for, and the day ends when the queue runs dry.
 
 The order is not arbitrary. Beliefs come before decisions, because a resident who
 learns something this minute should be able to act on it this minute. Memory comes

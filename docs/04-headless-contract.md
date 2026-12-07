@@ -98,6 +98,13 @@ can grey out what cannot be done and explain why, without ever applying anything
    points; a snapshot is how state crosses the boundary and the log file is how history
    does.
 
+10. **The run reaches the declared horizon.** `advance_to(clock_end_t)` leaves the clock
+   inside the declared day's final minute and the log holding events from every quarter of
+   it. The episode declares the day; the queue serves it. A run that ends at the last item
+   that happened to be queued is a defect even when every authored block and beat is
+   plausible, because the hours after that item contribute nothing to state, to memory or
+   to the digest. The test advances a full day with no interventions and asserts both.
+
 ## The snapshot
 
 ```
