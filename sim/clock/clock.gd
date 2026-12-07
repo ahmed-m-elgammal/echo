@@ -76,6 +76,15 @@ func queue_items() -> Array:
 
 
 ## One time step: everything due at the earliest queued second, up to the budget.
+## When the next item is due, or -1 when the queue is empty. A caller that has to run
+## something of its own between two items needs this: without it the only way to ask is to
+## duplicate the queue and look, and the clock is the one that knows.
+func next_due() -> int:
+	if _queue.is_empty():
+		return -1
+	return int(_queue.peek()["t"])
+
+
 func tick() -> Dictionary:
 	_diagnostics = []
 	var out := {"t": _t, "events": [], "notability": 0, "episode_closed": false, "more_pending": false, "diagnostics": []}

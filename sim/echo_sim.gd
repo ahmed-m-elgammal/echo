@@ -48,22 +48,26 @@ func tick() -> Dictionary:
 	return _step_result(result)
 
 
+## One item at a time, so the settle pass runs on every second the clock processes rather than
+## once at the end of a jump: DayLoop owns that loop, because the clock must not know rules exist
+## and this file is at its ceiling. A rule asked once per jump instead of once per tick gets one
+## opportunity instead of sixty.
 func advance_to(t_max: int) -> Dictionary:
 	if _refused:
 		return TickResult.empty()
-	var result := _clock.advance_to(t_max)
-	_settle_now(int(result["t"]))
-	return _step_result(result)
+	var out := DayLoop.run(_clock, Callable(self, "_settle_now"), t_max, -1)
+	out["t"] = _clock.now()
+	return _step_result(out)
 
 
 func advance_to_next_notable(min_notability: int) -> Dictionary:
 	if _refused:
 		return TickResult.empty()
-	var result := _clock.advance_to_next_notable(min_notability)
-	_settle_now(int(result["t"]))
-	var out := _step_result(result)
-	out["notable"] = int(result["notability"]) >= min_notability
-	return out
+	var out := DayLoop.run(_clock, Callable(self, "_settle_now"), -1, min_notability)
+	out["t"] = _clock.now()
+	var result := _step_result(out)
+	result["notable"] = int(out["notability"]) >= min_notability
+	return result
 
 
 ## M2-21 owns the mechanics and their legality language. Until then the ledger is
