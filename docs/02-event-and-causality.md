@@ -60,6 +60,7 @@ has two parents, one belief-driven motive, and one witness.
   "actor": "sami", "target": null,
   "objects": ["obj_letter"],
   "spaces": ["hall_store"],
+  "mechanism": "rule_sami_takes_letter@v1",
   "cause": {
     "direct": [
       {"event": "ev:000409", "kind": "enables"},
@@ -71,10 +72,17 @@ has two parents, one belief-driven motive, and one witness.
       {"ref": "state:space.hall_store.unlocked", "weight": 200},
       {"ref": "rng:rule_sami_takes_letter", "weight": 100}
     ],
-    "rule": "rule_sami_takes_letter",
     "decision": "dec:0088",
     "intervention": null
   },
+  "inputs": {
+    "obj_letter.space": {"value": "hall_store", "from_event": "ev:000409"},
+    "space.hall_store.unlocked": {"value": true, "from_event": null},
+    "belief:sami:f_mariam_brother": {"value": true, "from_event": "ev:000177"}
+  },
+  "trace": "tr:000031",
+  "provenance": "observed",
+  "visibility": "public",
   "knowledge_used": [
     {"resident": "sami", "fact": "f_mariam_brother", "value": true,
      "confidence_milli": 800, "source": "told:nabil", "stale": false}
@@ -88,20 +96,25 @@ has two parents, one belief-driven motive, and one witness.
     {"resident": "rasha", "channel": "sight", "clarity_milli": 450,
      "note": "from her window, across the yard, half asleep"}
   ],
-  "salience": 820,
+  "notability": 820,
   "text": "Sami took the envelope from the store-room shelf.",
-  "pinned": false, "pinned_reason": null
+  "cites": [],
+  "pin_refs": 1,
+  "pinned_reason": "memory:sami:chunk_0044 cites this moment"
 }
 ```
 
-Six things to notice, because each is a design decision:
+Six things to notice in the record itself, because each is a design decision:
 
-- **`seq`** exists so two events in the same minute have a stable order. Replay depends
-  on it; so does the tie-break in the clock.
+- **`seq`** exists so two events in the same second have a stable order. Replay depends
+  on it; so does the tie-break in the clock, which is `(t, phase, priority, seq)` and
+  nothing else (docs/07 D1).
 - **`cause.direct`** holds only events without which this could not have happened at
   that moment. `enables` means a standing condition was satisfied by that event;
   `trigger` means it fired the rule. Two parents is normal and is the point.
-- **`cause.contributing`** is the probability budget, not a mechanism. The four weights
+- **`cause.contributing`** is the probability budget, not a mechanism, and it is not a
+  causal edge either: a weight of 400 says the belief raised the chance, and only the
+  but-for replay can say whether removing it changes the outcome (docs/07 D8). The four weights
   sum to 1000 because they are an authored share of the rule's own `p_permille`. The
   screen shows them as sentences: "he knew the name", "he is fond of his uncle", "the
   store room was open", "he happened to look".
@@ -116,6 +129,34 @@ Six things to notice, because each is a design decision:
 - **`text`** is written at emission, in the past tense, with no interpretation. "Sami
   took the envelope from the store-room shelf." Not "Sami stole the letter." The
   interpretation lives in beliefs, where it can be wrong.
+
+Three more fields arrived with docs/07 D5, and each one closes a gap the six above leave:
+
+- **`mechanism`** is the rule that fired, with its content version. It used to live inside
+  `cause` as `rule`; it is promoted to the top level because two subsystems index it (the
+  debug view and the content lint that checks every mechanism has a render template) and
+  neither should have to walk into `cause` to find it. The version is load-bearing: a
+  rule's behaviour can change between content versions, and a chain from last week's build
+  should say which rule it meant.
+- **`inputs`** is every value the mechanism read, with the id of the event that supplied
+  it, or null for an authored constant. It overlaps `knowledge_used` deliberately, and the
+  two answer different questions: `knowledge_used` is what the *actor believed*, which is
+  what the dialogue lint reads to stop a resident mentioning something they never learned;
+  `inputs` is what the *mechanism read*, which is what a causal edge is built from. The two
+  sets are the same for a decision event and different for a rule that fires on world state
+  with no actor, such as a door locking.
+- **`trace`, `provenance`, `visibility`** decide who may know this happened. `provenance`
+  separates a world fact from a resident's interpretation from the player's act, so the
+  investigation screen hides and labels by filter instead of by convention. `visibility` is
+  `public`, `private` or `hidden`, and a player intervention is always `hidden` from
+  residents until a trace is found. `trace` names the perceivable evidence the event left,
+  or null. It is a reference and not a boolean, because the same trace can be found by
+  different residents at different times and each finding is its own event.
+
+Two retention fields sit on the record rather than in the log, because the thing that
+decides whether an event survives is a memory that cites it: **`cites`** lists the event
+ids a digest summarises, and **`pin_refs`** is a reference count. Non-zero means the event
+is never evicted; forgetting drops the count, and zero means evictable, not deleted.
 
 ## How a cause is recorded, and why not afterwards
 
@@ -275,8 +316,7 @@ says, and the body above is not yet rewritten to match:
 
 - the clock is **integer seconds**, not minutes, still event-stepped (D1);
 - goal scoring is the **multiplicative** form with MUST/WANT buckets, not additive terms (D3);
-- the event record gains `mechanism`, `inputs`, `trace`, `provenance`, `visibility`, `cites`
-  and `pin_refs`, and `salience` becomes `notability` (D5);
+- the event record's new fields are in the field-by-field section above (D5);
 - **absences are events**: an expectation that passes its deadline commits
   `expectation_failed` (D7).
 
