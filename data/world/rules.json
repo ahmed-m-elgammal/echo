@@ -276,6 +276,21 @@
    "_authored_for_note": "the door to the third outcome family, in the back room behind the crates. What sends her down there is what she saw from her window: the guard reads f_rasha_saw, which rule_rasha_sees_sami grants her and nothing else does, so a broken witness chain leaves her with no reason to go. Her own flat is still her space at the yard-to-shop transition, which is the minute that rule reads; the back-room slice at 16:20 is the only minute of her day spent near the crates, and she is alone in the room for it."
   },
   {
+   "id": "rule_the_room_hears_it",
+   "summary": "half an hour into the meeting rasha says out loud what she saw from her window, and the room starts to name the boy",
+   "when": "t == 750 and state.episode.letter_missing_public and rasha.space == 'hall_main' and nabil.space == 'hall_main' and abdo.space == 'hall_main'",
+   "then": [
+    "belief.gain nabil f_sami_took 700",
+    "belief.gain abdo f_sami_took 700",
+    "emit conversation.held {topic: the_hall}",
+    "rel.delta nabil sami trust -100"
+   ],
+   "p_permille": 400,
+   "priority": 600,
+   "beat_ref": "b_meeting",
+   "_authored_for_note": "the spread that makes the public sorting-out reachable, and the one rule whose probability is a rate rather than a hazard. The guard names a single tick, 19:30, half an hour into a meeting that opened at 19:00, so p_permille 400 is the chance the room hears her on that evening rather than a per-tick chance of it eventually happening: a rule whose guard stays true for the rest of the day draws on every tick and reaches certainty, which would make this family the default and take the variation out of the day. Nabil and Abdo are the two who believe her, and both have to be in the hall: move either of them out and the room does not hear it at all, whatever the draw."
+  },
+  {
    "id": "rule_mariam_stops_asking",
    "summary": "mariam has her answer, so she stops asking the room for it",
    "when": "mariam.believes f_letter_content and not state.episode.mariam_withdrew",

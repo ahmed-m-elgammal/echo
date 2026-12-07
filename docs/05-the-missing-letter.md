@@ -134,9 +134,13 @@ she gets it in front of everyone, which costs her exactly the thing her second g
 protecting. The argument stops being about a letter and becomes about competence and
 money: Nabil's back room, Abdo's eyes, Yusra's register.
 
-Reachable by leaving the letter where the meeting will find it, by putting Rasha and
-Nabil in the same room before seven, or by letting the confrontation run and then
-planting the sublease where the room can see it.
+It happens when the room hears it. Half an hour into the meeting, Rasha says out loud what
+she saw from her window, and Nabil and Abdo believe her. That is a coin weighted at 400 per
+mille rather than a switch, so the plain day lands here about two seeds in five and in
+fam_late_arrival in the other three. It needs the loss to be public already, and it needs both
+of the men she tells to be in the hall: a player who moves either of them out, or who gets
+Mariam her letter before seven so that she has nothing to ask the room, makes this family
+unreachable in that run.
 
 ### C. Nothing happens
 
