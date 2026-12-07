@@ -12,6 +12,7 @@ func run(h: TestHarness) -> void:
 	_a_trait_is_not_a_need(h)
 	_a_time_term_carries_seconds(h)
 	_a_refusal_says_what_was_expected(h)
+	_a_term_names_what_it_holds(h)
 
 
 func _parse(text: String) -> Dictionary:
@@ -32,7 +33,7 @@ func _every_documented_form(h: TestHarness) -> void:
 		["r.transition hall_yard->shop_front", "transition"],
 		["object_in(obj_letter, obj_tray)", "object_in"],
 		["object_visible(obj_letter)", "object_visible"],
-		["space.locked_by(obj_key)", "space_locked_by"],
+		["hall_store.locked_by(obj_key)", "space_locked_by"],
 		["rel(a, b).trust_milli >= 300", "rel"],
 		["need(r, rest) < 400", "need"],
 		["t == 720", "time"],
@@ -98,3 +99,18 @@ func _a_refusal_says_what_was_expected(h: TestHarness) -> void:
 	h.expect(problem.contains("rule_probe"), "the refusal names the rule")
 	h.expect(problem.contains("sami.glances"), "the token it could not read")
 	h.expect(problem.contains("expected"), "and what the parser expected instead")
+
+
+## A key whose name describes the wrong thing outlives every refactor that does not break:
+## `object_in`'s container was keyed "space", and `space.locked_by` dropped its subject
+## entirely, so an evaluator would have read a container as a location and a lock with no
+## lock. Both are unused by content today, which is exactly why the shape has to be right
+## before the evaluator is written against it.
+func _a_term_names_what_it_holds(h: TestHarness) -> void:
+	h.suite("rules: a term's keys name what they hold")
+	var inside: Dictionary = (_parse("object_in(obj_letter, obj_tray)")["terms"] as Array)[0]
+	h.equal(String(inside["container"]), "obj_tray", "object_in carries its container")
+	h.equal(inside.has("space"), false, "object_in does not call its container a space")
+	var lock: Dictionary = (_parse("hall_store.locked_by(obj_keys)")["terms"] as Array)[0]
+	h.equal(String(lock["space"]), "hall_store", "a locked_by term carries the space it locks")
+	h.equal(String(lock["object"]), "obj_keys", "a locked_by term carries the object that locks it")

@@ -81,7 +81,7 @@ static func _term(piece: String, rule_id: String, problems: Array) -> Dictionary
 
 
 ## Every form with parentheses in it, which is where the grammar's shapes differ most:
-## a bare call (`object_visible(o)`, `space.locked_by(o)`), a call with a suffix
+## a bare call (`object_visible(o)`, `hall_store.locked_by(o)`), a call with a suffix
 ## (`rel(a, b).trust_milli >= 300`, `r.belief(f).confidence_milli >= 600`), a call with a
 ## comparison after it (`need(r, n) < 400`), and the counting form (`count(r in cast
 ## where P) >= 2`). One reader for all four keeps the paren handling in one place.
@@ -110,13 +110,17 @@ static func _call_term(text: String, rule_id: String, problems: Array) -> Dictio
 		match name:
 			"object_in":
 				if args.size() == 2:
-					return {"kind": "object_in", "object": args[0], "space": args[1]}
+					# The second argument is a container, which may be a space or an object
+					# that holds things; calling it "space" made the term read as a location.
+					return {"kind": "object_in", "object": args[0], "container": args[1]}
 			"object_visible":
 				if args.size() == 1:
 					return {"kind": "object_visible", "object": args[0]}
-			"space.locked_by":
-				if args.size() == 1:
-					return {"kind": "space_locked_by", "object": args[0]}
+		# `<space>.locked_by(o)`: the subject before the dot is the space, as with
+		# `rel(a, b).field`. A term without its subject cannot be evaluated.
+		if name.ends_with(".locked_by") and args.size() == 1:
+			return {"kind": "space_locked_by",
+				"space": name.substr(0, name.length() - ".locked_by".length()), "object": args[0]}
 		return {}
 	# The comparison may start the rest ("< 400") or follow a suffix (".field >= 300"), so
 	# it is searched with a leading space on both sides rather than assuming one.

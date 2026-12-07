@@ -102,7 +102,7 @@ or a goal without touching code, because the grammar already covers what they ne
 | `object_in(a, b)` | object a is inside container b |
 | `object_visible(o)` | object o is in a space the resident can see |
 | `r.holds o` | the resident is carrying that object: it is in their inventory, which is not a space |
-| `space.locked_by(o)` | a space is locked by object o |
+| `<space>.locked_by(o)` | the space named before the dot is locked by object o, as `hall_store.locked_by(obj_keys)` |
 | `rel(a, b).trust_milli >= n` | relationship scalar test |
 | `need(r, n) < v` | need below a threshold |
 | `t == n`, `t >= n` | clock test |
