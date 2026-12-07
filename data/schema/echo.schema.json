@@ -1973,7 +1973,7 @@
             "offset_span_milli": {
               "type": "integer",
               "minimum": 0,
-              "description": "the activation offset a salience of 1000 earns, in thousandths (belief-and-memory 4.4). At 3000 a memory the episode cannot afford to lose surfaces without a cue for most of a day."
+              "description": "the activation offset a salience of 1000 earns, in thousandths (belief-and-memory 4.4)"
             },
             "overlap_bonus_milli": {
               "type": "integer",
@@ -2014,6 +2014,10 @@
               "type": "integer",
               "minimum": 1,
               "description": "how many memories one retrieval returns (docs/03 section 3: three)"
+            },
+            "offset_floor_milli": {
+              "type": "integer",
+              "description": "the offset a memory that only just cleared the encode threshold earns: a small negative, so an ordinary memory sits below the recall line at four hours rather than on it, and needs the cue. Without a floor the least salient memory sits within one noise draw of the line and the same world remembers or forgets on a draw."
             }
           },
           "required": [
@@ -2026,7 +2030,8 @@
             "offset_span_milli",
             "overlap_bonus_milli",
             "retrieval_threshold_milli",
-            "top_k"
+            "top_k",
+            "offset_floor_milli"
           ]
         },
         "memory_participant_bonus": {

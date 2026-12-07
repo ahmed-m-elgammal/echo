@@ -12,9 +12,8 @@ extends RefCounted
 ## because one attempt has one noise term: drawing per candidate would let a big
 ## candidate set inflate the winner.
 ##
-## Bounded: `live_cap` chunks, and a cold line per evicted one up to `cold_cap`.
-## Eviction releases the chunk's pin, which is what makes "zero means evictable"
-## true, and a chunk that another resident also holds leaves the event pinned.
+## Bounded: `live_cap` chunks, a cold line per eviction. Eviction releases the chunk's
+## pin, which is what makes "zero means evictable" true.
 
 const STREAM_PREFIX := "memory:"
 const MAX_OVERLAP := 5
@@ -254,12 +253,16 @@ func _noise(rng: SimRng, t: int) -> int:
 	var stream := "%s%s:%d" % [STREAM_PREFIX, str(actor), t]
 	return rng.draw(stream, 2 * span + 1) - span
 
+## Authored salience onto the activation offset: the floor at the encode threshold, the
+## span at 1000. The floor is negative on purpose, so the least salient memory sits below
+## the recall line with a cue still able to reach it.
 func _offset_for(salience: int) -> int:
 	var threshold := _int("encode_threshold")
 	var span := _int("offset_span_milli")
+	var floor_offset := _int("offset_floor_milli")
 	if salience <= threshold or threshold >= 1000:
-		return 0
-	return (salience - threshold) * span / maxi(1, 1000 - threshold)
+		return floor_offset
+	return floor_offset + (salience - threshold) * (span - floor_offset) / maxi(1, 1000 - threshold)
 
 ## Lowest score first, oldest then id to break ties: deterministic eviction order.
 func _evict_weakest(t: int) -> void:

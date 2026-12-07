@@ -10,7 +10,7 @@
     "pin_ceiling": 400,
     "memory": {
       "encode_threshold": 400,
-      "offset_span_milli": 1500,
+      "offset_span_milli": 2250,
       "overlap_bonus_milli": 40,
       "retrieval_threshold_milli": 2000,
       "noise_milli": 250,
@@ -18,7 +18,8 @@
       "association_max_milli": 2000,
       "live_cap": 120,
       "cold_cap": 200,
-      "top_k": 3
+      "top_k": 3,
+      "offset_floor_milli": -300
     },
     "memory_participant_bonus": 100
   }

@@ -11,7 +11,7 @@ const CueScript := preload("res://sim/cognition/retrieval_cue.gd")
 const PinsScript := preload("res://sim/cognition/pin_ledger.gd")
 
 const TUNING := {
-	"encode_threshold": 400, "offset_span_milli": 1500, "overlap_bonus_milli": 40,
+	"encode_threshold": 400, "offset_span_milli": 2250, "offset_floor_milli": -300, "overlap_bonus_milli": 40,
 	"retrieval_threshold_milli": 2000, "noise_milli": 250, "mismatch_penalty_milli": 1000,
 	"association_max_milli": 2000, "live_cap": 120, "cold_cap": 200, "top_k": 3,
 }

@@ -12,7 +12,7 @@ const CueScript := preload("res://sim/cognition/retrieval_cue.gd")
 
 ## The memory tuning as data/world/tuning.json ships it.
 const MEMORY := {
-	"encode_threshold": 400, "offset_span_milli": 1500, "overlap_bonus_milli": 40,
+	"encode_threshold": 400, "offset_span_milli": 2250, "offset_floor_milli": -300, "overlap_bonus_milli": 40,
 	"retrieval_threshold_milli": 2000, "noise_milli": 250, "mismatch_penalty_milli": 1000,
 	"association_max_milli": 2000, "live_cap": 120, "cold_cap": 200, "top_k": 3,
 }
@@ -234,9 +234,20 @@ func _the_documents_own_test(h: TestHarness) -> void:
 			cued_hits += 1
 		if uncued.size() > 0 and cued.size() == 0:
 			cue_never_hurts = false
-	h.equal(cued_hits, 40, "the room brings an ordinary memory back on every draw")
+	h.expect(cued_hits >= 38, "the room brings an ordinary memory back on at least 38 of 40 draws (%d)" % cued_hits)
 	h.expect(cue_never_hurts, "and the cue never costs a recall that happened without it")
-	h.expect(uncued_hits <= 20, "without a cue it surfaces on a minority of draws (%d of 40)" % uncued_hits)
+	h.expect(uncued_hits <= 2, "without a cue it surfaces on at most 2 of 40 draws (%d)" % uncued_hits)
+	var rasha_hours := 0
+	var rasha_day := 0
+	for seed in range(1, 41):
+		var store: RefCounted = StoreScript.new(&"rasha", MEMORY.duplicate(true), null)
+		store.encode("ev:000001", 600, ["place:hall", "person:nour"], 600)
+		if store.retrieve(CueScript.make(), 840, SimRng.new(seed)).size() > 0:
+			rasha_hours += 1
+		if store.retrieve(CueScript.make(), 2040, SimRng.new(seed)).size() > 0:
+			rasha_day += 1
+	h.expect(rasha_hours >= 38, "a salient memory surfaces with no cue at four hours on at least 38 of 40 draws (%d)" % rasha_hours)
+	h.expect(rasha_day <= 1, "and is gone by the next day on at least 39 of 40 (%d recalled)" % rasha_day)
 
 
 func _node(t: int, direct: Array) -> Dictionary:
