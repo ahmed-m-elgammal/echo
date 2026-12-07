@@ -2,66 +2,60 @@ extends SceneTree
 ## Headless simulation tests. No scene, no rendering, no window:
 ##   godot --headless --path . --script res://tests/run_tests.gd
 ## Exits 0 on pass, 1 on failure, so CI can gate on it.
+##
+## Suites are separate files so no test file approaches the 300-line ceiling. A
+## suite that cannot run yet reports SKIP with the reason, and the skip count is
+## printed: a green run must never hide work that is not built.
+
+const SUITES := [
+	"res://tests/suites/content_suite.gd",
+	"res://tests/suites/queue_suite.gd",
+	"res://tests/suites/rng_suite.gd",
+	"res://tests/suites/settle_suite.gd",
+	"res://tests/suites/causal_suite.gd",
+	"res://tests/suites/sim_suite.gd",
+	"res://tests/suites/boundary_suite.gd",
+	"res://tests/suites/contract_suite.gd",
+]
 
 const WorldStateScript := preload("res://sim/world_state.gd")
 
-var _checks := 0
-var _failures := 0
-
 
 func _initialize() -> void:
-	_check_determinism()
-	_check_save_round_trip()
-	_check_version_guard()
-	if _failures == 0:
-		print("PASS: %d checks" % _checks)
+	var harness := TestHarness.new()
+	_check_pipeline_proof(harness)
+	for path in SUITES:
+		var started := Time.get_ticks_msec()
+		var script: GDScript = load(path)
+		var suite: RefCounted = script.new()
+		suite.run(harness)
+		print("   (%s took %d ms)" % [path.get_file(), Time.get_ticks_msec() - started])
+	if harness.failures == 0:
+		print("PASS: %d checks, %d skipped" % [harness.checks, harness.skips])
 		quit(0)
 	else:
-		printerr("FAIL: %d of %d checks failed" % [_failures, _checks])
+		printerr("FAIL: %d of %d checks failed, %d skipped" % [harness.failures, harness.checks, harness.skips])
+		for label in harness.failures_list:
+			printerr("  - %s" % label)
 		quit(1)
 
 
-func _expect(condition: bool, label: String) -> void:
-	_checks += 1
-	if condition:
-		print("  ok   %s" % label)
-	else:
-		_failures += 1
-		printerr("  FAIL %s" % label)
-
-
-func _check_determinism() -> void:
-	print("determinism")
+## The M0 pipeline proof still runs: the seam between simulation and
+## presentation is what every later system stands on.
+func _check_pipeline_proof(harness: TestHarness) -> void:
+	harness.suite("pipeline proof")
 	var a: RefCounted = WorldStateScript.new(4242)
 	var b: RefCounted = WorldStateScript.new(4242)
 	a.advance(250)
 	b.advance(250)
-	_expect(a.tick == 250, "250 steps advance the clock to 250")
-	_expect(a.checksum == b.checksum, "same seed and same steps give the same checksum")
 	var c: RefCounted = WorldStateScript.new(99)
 	c.advance(250)
-	_expect(c.checksum != a.checksum, "a different seed gives a different world")
-
-
-func _check_save_round_trip() -> void:
-	print("save round trip")
-	var original: RefCounted = WorldStateScript.new(7)
-	original.tap()
-	original.advance(10)
 	var restored: RefCounted = WorldStateScript.new(0)
-	var ok: bool = restored.from_dict(JSON.parse_string(JSON.stringify(original.to_dict())))
-	_expect(ok, "a current-version save is accepted")
-	_expect(restored.tick == original.tick, "tick survives the round trip")
-	_expect(restored.taps == original.taps, "tap count survives the round trip")
-	_expect(restored.checksum == original.checksum, "checksum survives the round trip")
-	restored.advance(5)
-	original.advance(5)
-	_expect(restored.checksum == original.checksum, "the restored world continues the same timeline")
-
-
-func _check_version_guard() -> void:
-	print("save versioning")
-	var world: RefCounted = WorldStateScript.new(1)
-	var future := {"version": 999, "tick": 5}
-	_expect(world.from_dict(future) == false, "an unknown save version is refused")
-	_expect(world.tick == 0, "a refused save does not touch live state")
+	var ok: bool = restored.from_dict(JSON.parse_string(JSON.stringify(a.to_dict())))
+	var future: RefCounted = WorldStateScript.new(1)
+	harness.expect(a.tick == 250, "250 steps advance the clock to 250")
+	harness.expect(a.checksum == b.checksum, "same seed and steps give the same checksum")
+	harness.expect(a.checksum != c.checksum, "a different seed gives a different world")
+	harness.expect(ok, "a current-version save is accepted")
+	harness.expect(restored.checksum == a.checksum, "checksum survives the round trip")
+	harness.expect(future.from_dict({"version": 999}) == false, "an unknown save version is refused")

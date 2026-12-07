@@ -46,6 +46,14 @@ jobs:
       - name: Check the data schema contract
         run: python3 tests/schema_contract_check.py
 
+      - name: Validate the authored data
+        run: |
+          python3 data/validate_data.py
+          python3 data/validate_network.py
+
+      - name: Check the code rules
+        run: ./tools/check_code_rules.sh
+
       - name: Export the web build
         run: |
           set -euo pipefail

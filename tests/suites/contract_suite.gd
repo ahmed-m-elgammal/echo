@@ -1,0 +1,97 @@
+extends RefCounted
+## docs/04's fourteen contract checks, enumerated in full. A check that can run
+## now runs; one that needs a system that is not built reports SKIP with the
+## task that will build it, so the run is honest about what "green" covers.
+
+const ContentFilesScript := preload("res://scripts/content_files.gd")
+
+var _config: Dictionary = {}
+
+
+func run(h: TestHarness) -> void:
+	var files := ContentFilesScript.read_all()
+	_config = {"content": files, "schema": String(files["schema/echo.schema.json"])}
+	h.suite("contract: docs/04, check by check")
+	_check_1(h)
+	_check_2(h)
+	h.skip("3 intervention determinism", "M2-21 builds the intervention ledger")
+	h.skip("4 order independence", "M2-21")
+	h.skip("5 schedules run", "M2-09 runs the authored day")
+	h.skip("6 knowledge gating", "M2-11 perception and M2-12 belief")
+	h.skip("7 belief gating", "M2-12")
+	_check_8(h)
+	_check_9(h)
+	h.skip("10 compaction safety", "M2-20 compacts the log")
+	h.skip("11 log bound", "M2-20")
+	h.skip("12 four interventions", "M2-21 to M2-23")
+	h.skip("13 three families", "M2-24 outcome evaluation")
+	_check_14(h)
+
+
+func _check_1(h: TestHarness) -> void:
+	var a := EchoSim.create(&"the_missing_letter", 99, _config)
+	var b := EchoSim.create(&"the_missing_letter", 99, _config)
+	var same := true
+	for beat in 60:
+		a.advance_to((beat + 1) * 840)
+		b.advance_to((beat + 1) * 840)
+		if a.digest() != b.digest():
+			same = false
+			break
+	h.expect(same, "1 determinism: identical digest at every beat")
+
+
+func _check_2(h: TestHarness) -> void:
+	var original := EchoSim.create(&"the_missing_letter", 5, _config)
+	original.advance_to(300 * 60)
+	var snap: Dictionary = original.snapshot()
+	var restored := EchoSim.create(&"the_missing_letter", 5, _config)
+	restored.restore(snap)
+	original.advance_to(840 * 60)
+	restored.advance_to(840 * 60)
+	var ids_a: Array = []
+	for event in original.q_events({}):
+		ids_a.append(String(event["id"]))
+	var ids_b: Array = []
+	for event in restored.q_events({}):
+		ids_b.append(String(event["id"]))
+	h.expect(original.digest() == restored.digest() and ids_a == ids_b, "2 restore: identical digest and event ids")
+
+
+func _check_8(h: TestHarness) -> void:
+	var sim := EchoSim.create(&"the_missing_letter", 5, _config)
+	sim.advance_to(50400)
+	var orphans: Array = []
+	for event in sim.q_events({}):
+		var mechanism := String(event.get("mechanism", ""))
+		var direct: Array = event["cause"]["direct"]
+		var inputs: Dictionary = event.get("inputs", {})
+		var authored := inputs.has("authored_source") and bool(inputs["authored_source"]["value"])
+		if mechanism != "" and direct.is_empty() and not authored:
+			orphans.append(String(event["id"]))
+	h.expect(orphans.is_empty(), "8 chain completeness: every mechanism event has a parent or is an episode seed %s" % str(orphans))
+
+
+func _check_9(h: TestHarness) -> void:
+	var sim := EchoSim.create(&"the_missing_letter", 5, _config)
+	sim.advance_to(50400)
+	var dangling: Array = []
+	for event in sim.q_events({}):
+		var graph: Dictionary = sim.q_chain(String(event["id"]), &"both", 4)
+		for missing in graph["missing"]:
+			if not dangling.has(missing):
+				dangling.append(missing)
+	h.expect(dangling.is_empty(), "9 chain resolution: no dangling ids %s" % str(dangling))
+
+
+func _check_14(h: TestHarness) -> void:
+	var sim := EchoSim.create(&"the_missing_letter", 5, _config)
+	sim.advance_to(9000)
+	var snap: Dictionary = sim.snapshot()
+	var loaded := EchoSim.create(&"the_missing_letter", 5, _config)
+	loaded.restore(snap)
+	var next: Dictionary = loaded.advance_to(10000)
+	var straight := EchoSim.create(&"the_missing_letter", 5, _config)
+	straight.advance_to(9000)
+	var straight_next: Dictionary = straight.advance_to(10000)
+	h.equal(next["events"], straight_next["events"], "14 save round trip: the next tick emits the same event ids")
