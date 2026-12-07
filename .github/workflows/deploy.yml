@@ -11,8 +11,13 @@ permissions:
   id-token: write
 
 concurrency:
-  group: pages
-  cancel-in-progress: true
+  # One run per ref at a time. A push to main queues behind the run already in progress
+  # instead of cancelling it: a cancelled run is indistinguishable from a failed one in
+  # the history, and it hides the green that makes a ceiling worth trusting. The bench
+  # in particular needs the run to finish, and four of six runs were dying cancelled.
+  # Any other ref keeps the old behaviour, where superseding a run is what you want.
+  group: pages-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 env:
   GODOT_VERSION: 4.7.2
