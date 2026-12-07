@@ -29,6 +29,9 @@ func _save_through_text(h: TestHarness) -> void:
 	sim.advance_to(9000)
 	var as_text := JSON.stringify(sim.snapshot())
 	var reloaded: Variant = JSON.parse_string(as_text)
+	# The save layer writes the log beside the snapshot (docs/04 invariant 9), so
+	# a real load hands the records back with it.
+	reloaded["log"] = sim.q_events({})
 	var loaded := EchoSim.create(&"the_missing_letter", 5, _config)
 	loaded.restore(reloaded)
 	h.expect(not Snapshot.contains_float(loaded.snapshot()), "no float reaches state through a save file")

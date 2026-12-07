@@ -38,6 +38,12 @@ func line_of(rel: String, path: String) -> int:
 	return line
 
 
+## A validator path is relative to the payload; line_of wants the payload prefix,
+## and a bare "payload" when the problem is the object itself.
+static func payload_path(path: String) -> String:
+	return "payload" if path == "" else "payload." + path
+
+
 func span_line(rel: String, index: int) -> int:
 	var spans: Array = _spans.get(rel, [])
 	if index < 0 or index >= spans.size():

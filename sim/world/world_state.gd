@@ -40,7 +40,7 @@ func build(space_rows: Array, object_rows: Array, relationship_rows: Array,
 		var block := ScheduleLoader.block_at(schedules.get(resident_id, {}), 0)
 		residents[String(resident_id)] = {
 			"space": String(block["space"]) if not block.is_empty() else "",
-			"needs": residents_by_id[resident_id]["needs"].duplicate(),
+			"needs": _needs_with_clock(residents_by_id[resident_id]["needs"]),
 			"held": [],
 			"plan": [],
 		}
@@ -51,6 +51,16 @@ func build(space_rows: Array, object_rows: Array, relationship_rows: Array,
 			"resentment_milli": int(row["resentment_milli"]),
 			"respect_milli": int(row["respect_milli"]),
 		}
+
+
+## A need carries the tick it was last changed, because belief and need decay
+## need an age and a value alone cannot say how stale it is (docs/04's snapshot
+## shows needs with last_update_t).
+func _needs_with_clock(needs: Dictionary) -> Dictionary:
+	var out := {}
+	for kind in needs.keys():
+		out[String(kind)] = {"value": int(needs[kind]), "last_update_t": 0}
+	return out
 
 
 func objects_in(space_id: String) -> Array:

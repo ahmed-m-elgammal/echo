@@ -8,7 +8,43 @@ const LogScript := preload("res://sim/causal/causal_log.gd")
 func run(h: TestHarness) -> void:
 	_shape(h)
 	_edges(h)
+	_ids_are_names(h)
+	_windows(h)
 	_performance(h)
+
+
+## docs/02 "Event ids": an id is assigned once and a restore takes it from the
+## record, so a gap left by a tombstone does not renumber what follows it.
+func _ids_are_names(h: TestHarness) -> void:
+	h.suite("causal: ids are names, and a restore keeps them")
+	var log: RefCounted = LogScript.new()
+	var a: String = log.commit(_record(10, "object.taken", []))
+	var b: String = log.commit(_record(20, "object.moved", [{"event": a, "kind": "enables"}]))
+	var c: String = log.commit(_record(30, "object.moved", [{"event": b, "kind": "enables"}]))
+	h.equal(log.next_event_id(), 4, "the counter is state and points past the last id")
+	var kept: Array = [log.get_event(a), log.get_event(c)]
+	var second: RefCounted = LogScript.new()
+	second.load(kept)
+	h.equal(second.size(), 2, "a restore with a gap keeps both records")
+	h.expect(not second.get_event(c).is_empty(), "the record keeps its own id through a restore")
+	h.expect(second.get_event(b).is_empty(), "the missing id is missing, not renumbered into")
+	h.equal(second.next_event_id(), 4, "the counter survives the gap, so no id is reissued")
+	var next: String = second.commit(_record(40, "object.moved", []))
+	h.equal(next, "ev:000004", "the next commit takes the counter, not the array length")
+	var back: Dictionary = second.chain(c, "back", 3)
+	h.equal(back["nodes"].size(), 1, "the chain stops at the gap instead of walking to a wrong parent")
+	h.expect(back["missing"].has(b), "the gap shows up as missing rather than as a wrong morning")
+
+
+## The timeline asks for a window, and the window is what gets copied.
+func _windows(h: TestHarness) -> void:
+	h.suite("causal: a time window touches only its own seconds")
+	var log: RefCounted = LogScript.new()
+	for i in 100:
+		log.commit(_record(i * 60, "object.moved", []))
+	h.equal(log.records_matching({"from_t": 1200, "to_t": 1800}).size(), 11, "a window returns the events inside it")
+	h.equal(log.records_matching({"from_t": 1200, "to_t": 1800, "limit": 3}).size(), 3, "the limit applies during matching")
+	h.equal(log.records_matching({}).size(), 100, "no window returns the whole log")
 
 
 func _record(t: int, kind: String, direct: Array, notability: int = 100) -> Dictionary:

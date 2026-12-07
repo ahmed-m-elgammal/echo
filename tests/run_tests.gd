@@ -28,6 +28,12 @@ func _initialize() -> void:
 	for path in SUITES:
 		var started := Time.get_ticks_msec()
 		var script: GDScript = load(path)
+		# A suite that fails to compile must fail the run. Without this the whole
+		# file is silently skipped and the total simply drops, which is a green
+		# tick over a suite that never ran.
+		if script == null or not script.can_instantiate():
+			harness.expect(false, "%s failed to compile, so none of its checks ran" % path.get_file())
+			continue
 		var suite: RefCounted = script.new()
 		suite.run(harness)
 		print("   (%s took %d ms)" % [path.get_file(), Time.get_ticks_msec() - started])

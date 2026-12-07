@@ -4,12 +4,20 @@ extends RefCounted
 ## record the investigation screen reads, and the simulation never reads it to
 ## decide anything: that rule is what makes compaction and replay safe (docs/02).
 ##
-## Append is O(1), an id lookup is O(1), and the reverse index means a forward
-## chain never scans the log. Nothing here is quadratic at realistic event
-## counts, which is the property tests/causal_suite.gd asserts.
+## An id is assigned once, at commit, from a counter that is state, and after
+## that it is a name (docs/02 "Event ids"). Nothing here re-derives an id from a
+## record's position, because the first eviction would renumber every later event
+## and every cause edge citing one would point at a different morning, silently.
+## Gaps are allowed; a tombstone holds an id and five facts and nothing else.
+##
+## Records are indexed by id and by the second they happened in, so a timeline
+## query with a time window touches only that window instead of deep-copying the
+## whole log (docs/04's investigation screen).
 
 var _records: Array = []
-var _index: Dictionary = {}
+var _by_id: Dictionary = {}
+var _by_second: Dictionary = {}
+var _seconds: Array = []
 var _children: Dictionary = {}
 var _next_id := 1
 var _rejected: Array = []
@@ -24,16 +32,9 @@ func commit(record: Dictionary) -> String:
 		_rejected.append(problem)
 		return ""
 	var id := "ev:%06d" % _next_id
-	record["id"] = id
 	_next_id += 1
-	_index[id] = _records.size()
-	_records.append(record)
-	var direct: Array = record["cause"]["direct"]
-	for edge in direct:
-		var parent := String(edge["event"])
-		var children: Array = _children.get(parent, [])
-		children.append(id)
-		_children[parent] = children
+	record["id"] = id
+	_append(record)
 	return id
 
 
@@ -45,25 +46,39 @@ func head() -> String:
 	return "" if _records.is_empty() else String(_records[-1]["id"])
 
 
+## The counter is checkpoint state (docs/02): without it a restore reissues an id
+## a tombstone still holds, and two different moments share one name.
+func next_event_id() -> int:
+	return _next_id
+
+
+func set_next_event_id(value: int) -> void:
+	_next_id = maxi(1, value)
+
+
 func rejected() -> Array:
 	return _rejected
 
 
 func get_event(event_id: String) -> Dictionary:
-	if not _index.has(event_id):
+	if not _by_id.has(event_id):
 		return {}
-	return _records[int(_index[event_id])]
+	return _by_id[event_id]
 
 
 func all_records() -> Array:
 	return _records
 
 
-## A copy, so a query can never be used to write into the log.
+## A copy, so a query can never be used to write into the log. With a time
+## window the second index picks the candidates and the limit stops the copying
+## early, which is the difference between a timeline that opens and one that
+## stutters.
 func records_matching(filter: Dictionary) -> Array:
-	var out: Array = []
 	var limit := int(filter.get("limit", 0))
-	for record in _records:
+	var out: Array = []
+	for id in _candidate_ids(filter):
+		var record: Dictionary = _by_id[id]
 		if not _matches(record, filter):
 			continue
 		out.append(record.duplicate(true))
@@ -81,6 +96,9 @@ func chain(event_id: String, direction: String, depth: int) -> Dictionary:
 	var missing: Array = []
 	var seen := {}
 	var seen_edges := {}
+	# A node enters the frontier once. In a graph where two children share parents
+	# the frontier would otherwise double every level, and depth is a query
+	# argument a caller chooses.
 	var queued := {event_id: true}
 	var frontier: Array = [event_id]
 	var step := 0
@@ -98,7 +116,7 @@ func chain(event_id: String, direction: String, depth: int) -> Dictionary:
 				seen[node_id] = true
 				nodes.append(node_id)
 			if direction == "back" or direction == "both":
-				for edge in record["cause"]["direct"]:
+				for edge in record.get("cause", {}).get("direct", []):
 					var parent := String(edge["event"])
 					_add_edge(edges, seen_edges, parent, node_id, String(edge["kind"]))
 					if not seen.has(parent) and not queued.has(parent):
@@ -109,7 +127,7 @@ func chain(event_id: String, direction: String, depth: int) -> Dictionary:
 					var child_record := get_event(String(child))
 					var kind := "cause"
 					if not child_record.is_empty():
-						for edge in child_record["cause"]["direct"]:
+						for edge in child_record.get("cause", {}).get("direct", []):
 							if String(edge["event"]) == node_id:
 								kind = String(edge["kind"])
 								break
@@ -123,17 +141,80 @@ func chain(event_id: String, direction: String, depth: int) -> Dictionary:
 
 
 func to_records() -> Array:
-	return _records
+	return _records.duplicate(true)
 
 
-func from_records(records: Array) -> void:
+## Restore. The id comes from the record, never from its position, and a record
+## that is not in the log's own shape (a tombstone, which keeps only the id, the
+## tick, the type, the actor, the place and a summary key) is kept as it is: it
+## is what a citation points at.
+func load(records: Array) -> void:
 	_records = []
-	_index = {}
+	_by_id = {}
+	_by_second = {}
+	_seconds = []
 	_children = {}
 	_next_id = 1
 	for record in records:
-		commit(record)
-	_next_id = _records.size() + 1
+		if not (record is Dictionary):
+			continue
+		var id := String(record.get("id", ""))
+		if not EventRecord.is_event_id(id) or _by_id.has(id):
+			continue
+		var copy: Dictionary = record.duplicate(true)
+		_append(copy)
+		_next_id = maxi(_next_id, int(id.substr(3)) + 1)
+
+
+func _append(record: Dictionary) -> void:
+	var id := String(record["id"])
+	_by_id[id] = record
+	_records.append(record)
+	_index_second(id, int(record["t"]))
+	var cause: Dictionary = record.get("cause", {})
+	for edge in cause.get("direct", []):
+		var parent := String(edge["event"])
+		var children: Array = _children.get(parent, [])
+		children.append(id)
+		_children[parent] = children
+
+
+func _index_second(id: String, t: int) -> void:
+	if not _by_second.has(t):
+		_by_second[t] = []
+		_insert_second(t)
+	_by_second[t].append(id)
+
+
+## `_seconds` stays sorted so a window is a contiguous slice of it.
+func _insert_second(t: int) -> void:
+	var low := 0
+	var high := _seconds.size()
+	while low < high:
+		var mid := (low + high) / 2
+		if int(_seconds[mid]) < t:
+			low = mid + 1
+		else:
+			high = mid
+	_seconds.insert(low, t)
+
+
+func _candidate_ids(filter: Dictionary) -> Array:
+	var ids: Array = []
+	if not filter.has("from_t") and not filter.has("to_t"):
+		for record in _records:
+			ids.append(String(record["id"]))
+		return ids
+	var from_t := int(filter.get("from_t", -1))
+	var to_t := int(filter.get("to_t", 1 << 40))
+	for t in _seconds:
+		if int(t) < from_t:
+			continue
+		if int(t) > to_t:
+			break
+		for id in _by_second[t]:
+			ids.append(String(id))
+	return ids
 
 
 func _add_edge(edges: Array, seen: Dictionary, from_id: String, to_id: String, kind: String) -> void:
@@ -145,7 +226,7 @@ func _add_edge(edges: Array, seen: Dictionary, from_id: String, to_id: String, k
 
 
 func _matches(record: Dictionary, filter: Dictionary) -> bool:
-	if filter.has("type") and String(record["type"]) != String(filter["type"]):
+	if filter.has("type") and String(record.get("type", "")) != String(filter["type"]):
 		return false
 	if filter.has("actor") and String(record.get("actor", "")) != String(filter["actor"]):
 		return false
@@ -157,7 +238,7 @@ func _matches(record: Dictionary, filter: Dictionary) -> bool:
 		return false
 	if filter.has("to_t") and int(record["t"]) > int(filter["to_t"]):
 		return false
-	if filter.has("min_notability") and int(record["notability"]) < int(filter["min_notability"]):
+	if filter.has("min_notability") and int(record.get("notability", 0)) < int(filter["min_notability"]):
 		return false
 	if filter.has("provenance") and String(record.get("provenance", "")) != String(filter["provenance"]):
 		return false

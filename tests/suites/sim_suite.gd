@@ -78,6 +78,10 @@ func _restore(h: TestHarness) -> void:
 	h.expect(not Snapshot.contains_float(snap), "no float reaches the snapshot")
 	h.equal(int(snap["t"]), 9000, "the snapshot is taken where the run is")
 	h.expect(original.q_events({}).size() >= 2, "some of the day has already happened")
+	# The log is history and lives in the save layer (docs/04 invariant 9), so a
+	# real load hands it back next to the snapshot. That is what this line stands
+	# in for, and it is why the restore has to take each id from its record.
+	snap["log"] = original.q_events({})
 	var restored := EchoSim.create(&"the_missing_letter", 777, _config)
 	restored.restore(snap)
 	h.equal(restored.digest(), original.digest(), "restore reproduces the state hash exactly")
@@ -91,10 +95,13 @@ func _restore(h: TestHarness) -> void:
 	for event in restored.q_events({}):
 		ids_b.append(String(event["id"]))
 	h.equal(ids_b, ids_a, "the restored run emits the same event ids")
-	var without_log := snap.duplicate(true)
-	without_log.erase("log")
-	without_log.erase("log_head")
-	h.equal(Snapshot.digest(without_log), digest_at_snapshot, "the digest is a function of state, not of the log")
+	h.expect(not original.snapshot().has("log"), "the snapshot carries log_head and not the log")
+	var handed := original.snapshot()
+	var before := original.digest()
+	handed["queue"].clear()
+	handed["residents"].clear()
+	handed["memories"].clear()
+	h.equal(original.digest(), before, "editing a returned snapshot leaves the simulation untouched")
 
 
 func _refusals(h: TestHarness) -> void:

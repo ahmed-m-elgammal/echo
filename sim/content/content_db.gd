@@ -32,7 +32,7 @@ const WORLD_FILES := [
 ## since $defs.plan landed; the mechanism stays so the next gap is visible.
 const UNSCHEMAED_FILES: Array = []
 const TUNING_FILE := "world/tuning.json"
-const TUNING_KEYS := ["tick_budget", "settle_iteration_cap", "notability_expectation_failed"]
+const TUNING_KEYS := ["tick_budget", "settle_iteration_cap", "notability_expectation_failed", "notable_floor"]
 const EVENT_TEXT_FILE := "world/event_text.json"
 const EPISODE_PREFIX := "episodes/"
 const EPISODE_SUFFIX := ".json"
@@ -222,6 +222,8 @@ func _load_tuning() -> void:
 	if not (payload is Dictionary):
 		_errors.append(_issue(TUNING_FILE, 1, "payload", "tuning payload must be an object"))
 		return
+	for problem in _check.validate_def("tuning", payload):
+		_at(TUNING_FILE, ContentSourceMap.payload_path(String(problem["path"])), String(problem["message"]))
 	for key in TUNING_KEYS:
 		if not payload.has(key):
 			_errors.append(_issue(TUNING_FILE, 1, "payload." + key, "tuning value is missing"))
@@ -242,8 +244,18 @@ func _load_event_texts() -> void:
 	_lines.add_file(EVENT_TEXT_FILE, text)
 	for problem in _check.validate_def("", doc):
 		_at(EVENT_TEXT_FILE, String(problem["path"]), String(problem["message"]))
-	for row in doc.get("payload", []):
-		_event_texts["%s:%s" % [row["event"], row["key"]]] = String(row["text"])
+	var rows: Array = doc.get("payload", [])
+	for i in rows.size():
+		if not (rows[i] is Dictionary):
+			continue
+		var row: Dictionary = rows[i]
+		for problem in _check.validate_def("event_text", row):
+			var path := "payload[%d]" % i
+			if String(problem["path"]) != "":
+				path += "." + String(problem["path"])
+			_at(EVENT_TEXT_FILE, path, String(problem["message"]))
+		if row.has("event") and row.has("key"):
+			_event_texts["%s:%s" % [row["event"], row["key"]]] = String(row.get("text", ""))
 	for expectation in _episode.get("expectations", []):
 		var key := "expectation_failed:%s" % String(expectation["what"])
 		if not _event_texts.has(key):

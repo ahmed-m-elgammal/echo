@@ -90,7 +90,8 @@ func _edges(h: TestHarness) -> void:
 	advance.schedule(120, 2, 1, {"kind": "late"})
 	_seen = []
 	var ran: Dictionary = advance.advance_to(3600)
-	h.equal(int(ran["t"]), 3600, "advance_to stops at the asked time")
+	h.equal(int(ran["t"]), 120, "advance_to leaves now at the last second it processed")
+	h.equal(advance.now(), 120, "a bound with nothing due does not move the clock")
 	h.equal(_seen.size(), 1, "advance_to runs everything due before the bound")
 	advance.schedule(7200, 2, 1, {"kind": "notable"})
 	var notable: Dictionary = advance.advance_to_next_notable(1)

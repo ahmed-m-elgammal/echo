@@ -116,8 +116,10 @@ func advance_to(t_max: int) -> Dictionary:
 		_merge(out, step)
 		if bool(step["episode_closed"]):
 			break
-	if _t < t_max:
-		_t = t_max
+	# `t` does not jump to t_max. The clock's current second is the last second it
+	# actually processed, so a caller that chunks its advance calls cannot change
+	# what a handler stamped into the ledger: two ways of reaching the same moment
+	# leave the same state (docs/04 invariant 8).
 	out["t"] = _t
 	return out
 

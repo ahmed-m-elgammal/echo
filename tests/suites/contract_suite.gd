@@ -45,6 +45,9 @@ func _check_2(h: TestHarness) -> void:
 	var original := EchoSim.create(&"the_missing_letter", 5, _config)
 	original.advance_to(300 * 60)
 	var snap: Dictionary = original.snapshot()
+	# docs/04 invariant 9: the snapshot carries log_head, and the save layer writes
+	# the log beside it. This is the save layer's half of the round trip.
+	snap["log"] = original.q_events({})
 	var restored := EchoSim.create(&"the_missing_letter", 5, _config)
 	restored.restore(snap)
 	original.advance_to(840 * 60)

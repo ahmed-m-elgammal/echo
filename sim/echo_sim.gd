@@ -9,9 +9,8 @@ extends RefCounted
 ## ledger). The digest is a function of state, not history, so two paths that
 ## reach the same world hash the same.
 
-const SAVE_VERSION := 1
+const SAVE_VERSION := 2
 const UNSUPPORTED := "unsupported_intervention"
-const NOTABLE_FLOOR := 1
 
 var _db := ContentDb.new()
 var _world := WorldState.new()
@@ -29,8 +28,10 @@ var _issues: Array = []
 var _notices: Array = []
 var _closed := false
 var _ledger: Array = []
+var _pins: Dictionary = {}
 var _tokens := 0
 var _diagnostics: Array = []
+var _notable_floor := 1
 
 
 ## config carries the content the layer read for it: {"content": {path: text},
@@ -93,8 +94,10 @@ func snapshot() -> Dictionary:
 		"seq": _clock.next_seq() - 1,
 		"streams": _rng.counters(),
 		"queue": _clock.queue_items(),
-		"log": _log.to_records(),
+		"next_event_id": _log.next_event_id(),
 		"log_head": _log.head(),
+		"memories": [],
+		"pins": _pins.duplicate(true),
 		"episode_state": {"closed": _closed, "tokens": _tokens, "expectations": _expectations.to_dict()},
 		"interventions": _ledger.duplicate(true),
 	}
@@ -106,9 +109,10 @@ func snapshot() -> Dictionary:
 func restore(snap: Dictionary) -> void:
 	if _refused:
 		return
-	if int(snap.get("v", -1)) != SAVE_VERSION:
+	if not SaveMigrations.supported(int(snap.get("v", -1))):
 		_diagnostics.append("restore refused: snapshot version %s" % str(snap.get("v", "missing")))
 		return
+	snap = SaveMigrations.migrate(snap)
 	if String(snap.get("episode", "")) != _episode_id:
 		_diagnostics.append("restore refused: snapshot is for '%s'" % str(snap.get("episode", "missing")))
 		return
@@ -125,7 +129,12 @@ func restore(snap: Dictionary) -> void:
 	})
 	_clock.restore(int(clean["t"]), int(clean["seq"]), clean["queue"])
 	_rng.restore_counters(clean["streams"])
-	_log.from_records(clean["log"])
+	# The log is history, not state (docs/04 invariant 9): a snapshot carries the
+	# head and the counter, and the records arrive from the save layer when it has
+	# them. A restore without them keeps whatever log the simulation already holds.
+	if clean.has("log"):
+		_log.load(clean["log"])
+	_log.set_next_event_id(int(clean.get("next_event_id", 1)))
 	_expectations.from_dict(clean["episode_state"]["expectations"])
 	_closed = bool(clean["episode_state"]["closed"])
 	_tokens = int(clean["episode_state"]["tokens"])
@@ -220,6 +229,7 @@ func _boot(episode_id: String, seed: int, config: Dictionary) -> void:
 	_clock.set_dispatcher(Callable(self, "_dispatch"))
 	_settle = SettlePass.new(_db.tuning_int("settle_iteration_cap"))
 	_expectations = Expectations.new(_db, _clock, _names)
+	_notable_floor = _db.tuning_int("notable_floor")
 	_tokens = int(_db.episode()["budget"]["tokens_start"])
 
 
@@ -269,7 +279,7 @@ func _step_result(result: Dictionary) -> Dictionary:
 	return {
 		"t": int(result["t"]),
 		"events": events,
-		"notable": int(result["notability"]) >= NOTABLE_FLOOR,
+		"notable": int(result["notability"]) >= _notable_floor,
 		"episode_closed": bool(result["episode_closed"]),
 		"more_pending": bool(result["more_pending"]),
 	}
