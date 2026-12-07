@@ -2017,7 +2017,9 @@
             },
             "offset_floor_milli": {
               "type": "integer",
-              "description": "the offset a memory that only just cleared the encode threshold earns: a small negative, so an ordinary memory sits below the recall line at four hours rather than on it, and needs the cue. Without a floor the least salient memory sits within one noise draw of the line and the same world remembers or forgets on a draw."
+              "description": "the offset a memory that only just cleared the encode threshold earns: a small negative, so an ordinary memory sits below the recall line at four hours rather than on it, and needs the cue. Without a floor the least salient memory sits within one noise draw of the line and the same world remembers or forgets on a draw.",
+              "minimum": -1000,
+              "maximum": 0
             }
           },
           "required": [

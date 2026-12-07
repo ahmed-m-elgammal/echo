@@ -52,7 +52,7 @@ Three files carry numbers and words rather than records, and each owns exactly o
 - **`data/world/tuning.json`** owns the behaviour-changing numbers that must not live in
   a `.gd` file: the tick's event budget, the settle-pass iteration cap, the notability of a
   failed expectation, the notability floor at which a tick flags an event as notable, the
-  pin ceiling, and a closed `memory` block of ten numbers for the ACT-R store. One object,
+  pin ceiling, and a closed `memory` block of eleven numbers for the ACT-R store. One object,
   `$defs.tuning`, seven keys, every one of them required and every one an integer. Adding a
   number here is a content change; adding one to code is a review failure.
 - **`data/world/event_text.json`** owns the one legible line every event renders as, keyed

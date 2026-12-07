@@ -208,7 +208,10 @@ the -900 in this section was the simpler no-spreading form and is superseded.
 
 Every number in that paragraph is a key, and they hang together: the base level is ACT-R's
 `1000 * ln(sum over retrievals of (t - t_j)^-0.5)`; the salience offset spans 0 to
-`offset_span_milli` (1500); `S` is `association_max_milli` (2000); the 40 per matching tag
+`offset_span_milli` (2250) at notability 1000, linear between, and it starts below zero rather
+than at it: the floor is `offset_floor_milli` (-300), so a memory that only just cleared the
+encode threshold sits under the recall line on purpose, which is what makes the cue necessary
+rather than decorative; `S` is `association_max_milli` (2000); the 40 per matching tag
 is `overlap_bonus_milli`; the soft-tag penalty is `mismatch_penalty_milli` (1000); tau's
 magnitude is `retrieval_threshold_milli` (2000), which is why a distinctive tag at fan 1 is
 worth exactly the threshold and not more; and the attempt is perturbed by `+/- noise_milli`
@@ -236,8 +239,11 @@ noise makes every character an oracle and the mystery collapses.
 encoded moving the tray on Wednesday at low salience, because to him it was furniture
 maintenance. On Thursday he walks into the store room holding a new belief
 (`f_tray_important`) whose tags overlap the memory's tags. The cue now clears the
-threshold and he remembers. That sequence, belief then recall then disclosure, is the
-clearest demonstration in the MVP that memory is doing work a flag could not.
+threshold and he remembers: measured over seeds 1 to 40, with the room named he recalls on
+40 of 40, and uncued at four hours on 0 of 40, scoring 347 milli below the line with 250 of
+noise, 97 milli clear of the noise edge, so the memory is not a coin a noise draw flips. That sequence, belief then recall then
+disclosure, is the clearest demonstration in the MVP that memory is doing work a flag could
+not.
 
 **Failure mode to watch.** Everyone remembering everything at the moment the plot
 needs it, because the tag overlap is too generous. Keep the tag vocabulary small
