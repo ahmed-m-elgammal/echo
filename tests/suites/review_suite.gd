@@ -21,6 +21,7 @@ func run(h: TestHarness) -> void:
 	_snapshot_is_a_copy(h)
 	_restore_never_reissues_a_name(h)
 	_restore_replaces_the_history(h)
+	_digest_ignores_the_head(h)
 
 
 ## A save is a file. Every real save goes through JSON text, which hands numbers
@@ -137,6 +138,20 @@ func _restore_never_reissues_a_name(h: TestHarness) -> void:
 	for id in ids:
 		unique[id] = true
 	h.equal(unique.size(), ids.size(), "no two records share an id after a low restore")
+
+
+## docs/04 invariant 8, and the one line of snapshot.gd that makes it true: the
+## head is history, so it must not reach the hash. The check that used to guard
+## this erased "log" from the snapshot; the log left the snapshot and the check
+## left with it, so log_head was unguarded.
+func _digest_ignores_the_head(h: TestHarness) -> void:
+	h.suite("review: the digest ignores log_head")
+	var sim := EchoSim.create(&"the_missing_letter", 5, _config)
+	sim.advance_to(18000)
+	var snap: Dictionary = sim.snapshot()
+	h.equal(Snapshot.digest(snap), sim.digest(), "a snapshot hashes to the simulation's own digest")
+	snap["log_head"] = "ev:999999"
+	h.equal(Snapshot.digest(snap), sim.digest(), "and a different head hashes the same")
 
 
 ## A load lands in an instance that may already have run. The world is replaced;
