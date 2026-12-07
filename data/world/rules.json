@@ -216,9 +216,23 @@
    "_authored_for_note": "the same hour, the other choice: she spends Abdo's secret to save him."
   },
   {
+   "id": "rule_rasha_hands_letter_to_mariam",
+   "summary": "rasha gives mariam the envelope she found in the back room",
+   "when": "rasha.holds obj_letter and rasha.space == 'building_yard' and mariam.space == 'building_yard'",
+   "then": [
+    "move obj_letter to mariam.inventory",
+    "emit object.moved {obj: obj_letter, to: mariam}",
+    "memory.encode rasha salience 700"
+   ],
+   "p_permille": 1000,
+   "priority": 940,
+   "beat_ref": "b_aftermath",
+   "_authored_for_note": "the yard at 20:30, when the hall has emptied and they are the only two people in it. Not in the room: a girl does not hand a woman her brother's letter in front of the neighbours, and it also keeps the meeting what it was, a room asking a question nobody can answer yet. The yard is the first space the two of them share all day, and the guard names it rather than a clock, because the reason is who is standing there."
+  },
+  {
    "id": "rule_mariam_reads_letter",
    "summary": "mariam reads the letter",
-   "when": "mariam.holds obj_letter and mariam.space.private",
+   "when": "mariam.holds obj_letter",
    "then": [
     "belief.gain mariam f_letter_content 950",
     "belief.gain mariam f_tarek_share 900",
@@ -229,7 +243,7 @@
    "p_permille": 1000,
    "priority": 950,
    "beat_ref": "b_meeting",
-   "_authored_for_note": "the outcome the player is probably aiming at, and the meeting is where holding it matters: whoever holds what speaks, or does not."
+   "_authored_for_note": "the outcome the player is probably aiming at, and the meeting is where holding it matters: whoever holds what speaks, or does not. The guard used to require a private space, which was a term the day could not satisfy on the one path that delivers the letter: she receives it in the hall at 18:30 and never goes home inside the horizon, so the rule was reading a condition its own delivery made impossible."
   },
   {
    "id": "rule_mariam_withdraws",
@@ -250,6 +264,7 @@
    "summary": "rasha goes down to the back room looking for what the boy from the hall was carrying, and opens the envelope behind the crates",
    "when": "rasha.space == 'shop_back' and object_visible(obj_letter) and rasha.believes f_rasha_saw and rasha.believes f_sami_took == false",
    "then": [
+    "move obj_letter to rasha.inventory",
     "belief.gain rasha f_letter_content 900",
     "belief.gain rasha f_tarek_share 850",
     "emit object.read {obj: obj_letter, by: rasha}",
@@ -259,6 +274,18 @@
    "priority": 900,
    "beat_ref": "b_setup",
    "_authored_for_note": "the door to the third outcome family, in the back room behind the crates. What sends her down there is what she saw from her window: the guard reads f_rasha_saw, which rule_rasha_sees_sami grants her and nothing else does, so a broken witness chain leaves her with no reason to go. Her own flat is still her space at the yard-to-shop transition, which is the minute that rule reads; the back-room slice at 16:20 is the only minute of her day spent near the crates, and she is alone in the room for it."
+  },
+  {
+   "id": "rule_mariam_stops_asking",
+   "summary": "mariam has her answer, so she stops asking the room for it",
+   "when": "mariam.believes f_letter_content and not state.episode.mariam_withdrew",
+   "then": [
+    "state.episode.mariam_withdrew = true"
+   ],
+   "p_permille": 1000,
+   "priority": 700,
+   "beat_ref": "b_aftermath",
+   "_authored_for_note": "the other half of the close. A woman who has read the letter has nothing left to ask the room for, and a woman who has not gives up at 18:30; both stop asking, and until this rule existed the flag could only record the second. Without it the plain day, where she reads it, would have scored a Mariam who was still asking at nine at night."
   },
   {
    "id": "rule_meeting_opens",

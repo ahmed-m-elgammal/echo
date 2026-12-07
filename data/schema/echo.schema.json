@@ -1468,6 +1468,13 @@
             "$ref": "#/$defs/outcomePredicate"
           }
         },
+        "state_paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "every state path the day can write, as dotted paths without the state. prefix. The state store refuses a write it was not told about, so this list is what a rule's effect and pre_clock.state both have to appear in. validate_guards.py checks it both ways: a path written by a rule or by pre_clock and not declared fails, and a declared path nothing writes fails."
+        },
         "outcome_state": {
           "type": "array",
           "items": {

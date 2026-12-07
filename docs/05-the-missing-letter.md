@@ -32,6 +32,7 @@ That is all. The player is told what Mariam expects, not what happened.
 | Thu 16:20 | Rasha, down in the back room looking for what the boy was carrying, opens the envelope behind the crates | Rasha |
 | Thu 19:00 | The meeting opens on the roof quote | everyone |
 | Thu 19:00 | Mariam asks the room where her brother's letter is. The loss stops being private | Mariam |
+| Thu 20:30 | In the emptied yard, Rasha gives Mariam the envelope she found in the back room. Mariam reads it there | Rasha, Mariam |
 
 The hiding is not tied to the 17:00 setup beat. The rule has no time term, so it happens
 the minute Nabil has asked him, and the letter is behind the crates from then on.
@@ -96,7 +97,7 @@ predicates that count for it and the direction. The same run scores differently 
 "get her the letter quietly" and under "find out what happened", which is what the
 episode format means by evaluating against the player's stated objective.
 
-Four outcome families are signatures over those predicates. The most specific matching
+Three outcome families are signatures over those predicates. The most specific matching
 signature wins; any others that also match are reported as secondary, so the summary can
 say that this was mostly one story with a trace of another.
 
@@ -104,9 +105,20 @@ say that this was mostly one story with a trace of another.
 
 Signature: Mariam has it, and no more than one person knows who took it.
 
-The chain of displacements stays private. Mariam reads the letter; the roof gets fixed;
-Nabil keeps his back room; Abdo never learns he moved anything. The cost is carried by
-Yusra alone, and whether she confesses is a second axis the player does not control.
+This is the family a plain run lands in, and it lands there through the chain rather than by
+arrangement. Rasha sees the boy cross the yard at 09:41, the sight goes round the shop, Nabil
+asks him about the hall, and the envelope ends up behind the crates in the back room. She is
+alone in that room at 16:20 and opens it. She does not carry it into the meeting; she waits
+until the hall has emptied at 20:30 and gives it to Mariam in the yard, and Mariam reads it
+there. Nobody intervenes for any of it.
+
+Late is the whole of it. By 20:30 the meeting has already happened: Mariam asked the room
+where her brother's letter was, the loss stopped being private, and the room blamed Yusra for
+it. The letter arriving does not undo that. Abdo has by then remembered moving the tray and
+said so, so this is not a quiet repair; it is the truth arriving in the wrong order, after the
+cost has been paid. Whether Yusra confesses is a second axis the player does not control, and
+she does not confess in the plain day: by the time Mariam knows what the letter says, the two
+of them are no longer in the same room.
 
 Reachable at least four ways: move the ladder out of the yard so the take never happens;
 move the letter from the cupboard to Mariam's yard before 09:41; put Yusra and Abdo in
@@ -126,31 +138,7 @@ Reachable by leaving the letter where the meeting will find it, by putting Rasha
 Nabil in the same room before seven, or by letting the confrontation run and then
 planting the sublease where the room can see it.
 
-### C. Someone else reads it
-
-Signature: Mariam never gets it, and somebody reads it.
-
-Rasha finds the envelope in the back room and opens it. Mariam spends the evening without an
-answer, and the episode resolves a different relationship: Rasha and the woman across the
-yard.
-
-Sami and Yusra were named here as readers too, and the file does not carry them. No
-intervention puts an object into a resident's hands, so a reader rule for Yusra would be a
-rule nothing could ever fire. Sami's only route to holding the letter is his own take, so a
-rule gated on his holding it would fire in every run and turn an outcome the player chooses
-into something that always happens. A named reader with no rule is the same lie as a flag
-with no producer, so the writeup names what the data has.
-
-In a plain run it is Rasha who opens it, and that is what the gate on her rule is for: the
-guard reads the belief her window gave her, the one the witness rule grants and nothing else
-does, so the chain that starts at 09:41 is what sends her down to the back room at 16:20. No
-player is needed for that. Break the chain before it carries, and she has no reason to go.
-
-This is the family that proves the episode is not four endings. The letter is not a
-prize to be collected; it is a document that changes whoever holds it, and the player
-can choose whose hands those are.
-
-### D. Nothing happens
+### C. Nothing happens
 
 Signature: nobody reads it, and Mariam stops asking.
 
@@ -163,8 +151,8 @@ family, and the day the player leaves alone has to be able to go more than one w
 
 ## Why these are families and not endings
 
-No family is reachable by one sequence. A is reachable four ways; B by at least three;
-C by the plain day, when the chain carries and Rasha goes down to the back room. Within each family the sub-state varies: Yusra confesses or does not, the roof
+No family is reachable by one sequence. A is the plain day as well as four ways in; B by at
+least three. Within each family the sub-state varies: Yusra confesses or does not, the roof
 is approved or deferred, Nabil admits the credit book or does not. Two runs in the same
 family can end with different relationship axes and a different meeting outcome.
 

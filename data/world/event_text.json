@@ -24,6 +24,7 @@
     {"event": "object.moved", "key": "obj_tray", "text": "The tray came off the wet floor and went into the cupboard."},
     {"event": "object.missing", "key": "obj_letter", "text": "The letter was not in the tray."},
     {"event": "object.taken", "key": "obj_letter", "text": "Sami took the letter out of the cupboard."},
+    {"event": "object.moved", "key": "obj_letter", "text": "The letter went from Rasha's hand to Mariam's.", "_note": "the same pair is emitted if a player moves the letter, which would read this line; the fix is filling the actor at render time, not a second key"},
     {"event": "object.read", "key": "obj_letter", "text": "The letter was opened and read.", "_note": "two rules emit this, one for each reader, so the line cannot name who: the event carries by, and a rule event has no placeholder filled at render time"},
     {"event": "conversation.held", "key": "the_hall", "text": "Rasha said the boy from the shop had come out of the hall."},
     {"event": "conversation.held", "key": "the_post", "text": "The talk came round to the post, and to who had signed for it.", "_note": "Yusra's lie and her confession both emit this, so the line names the subject and not the claim either one makes"},

@@ -248,11 +248,7 @@ OBJ = {o["id"]: o for o in json.load(open("data/world/objects.json"))["payload"]
 
 # The one hand no producer reaches today, with the decision it waits on. An entry that
 # becomes reachable fails the build, so landing the hand-off means deleting this line.
-POSSESSION_PENDING = {
-    "mariam.holds obj_letter": "no rule moves the letter into her hands: the Rasha-to-Mariam "
-                               "hand-off is what would, and it also decides whether the plain "
-                               "day ends in family C or family A",
-}
+POSSESSION_PENDING = {}
 
 hand_writes = set()      # (resident, object) a rule puts in that resident's hands
 for rule in payload:
@@ -300,6 +296,27 @@ for rule in payload:
 for oid in sorted(OBJ):
     if oid not in placed and oid not in moved:
         errors.append("%s is nowhere: it starts in no space and no rule moves it" % oid)
+
+# --- every state path is declared, and every declaration is written ---------------------
+# The state store refuses a write to a path it was not told about, which is the right default
+# and the wrong place to find out: a flag a rule writes and the episode does not declare is a
+# rule that fails at runtime instead of at validation. Same shape as outcome_state, both
+# directions, so a thirteenth flag cannot appear quietly.
+declared_paths = set()
+for path in sorted(glob.glob(EPISODES)):
+    payload_ep = json.load(open(path)).get("payload") or {}
+    if "beats" not in payload_ep:
+        continue
+    declared_paths.update(str(p) for p in payload_ep.get("state_paths") or [])
+wrote_paths = written | authored
+for path in sorted(wrote_paths):
+    if path not in declared_paths:
+        errors.append("state.%s is written by a rule or by pre_clock and the episode does not "
+                      "declare it in state_paths, so the state store would refuse the write" % path)
+for path in sorted(declared_paths):
+    if path not in wrote_paths:
+        errors.append("state.%s is declared in state_paths and nothing writes it, so the list has "
+                      "outlived the flag" % path)
 
 # --- can every term of a guard be true at the same tick? -----------------
 # A producer says a term could be true; the schedule says whether anyone is in the room; and
@@ -432,6 +449,8 @@ if errors:
 print("guards: %d rules, every state term has a producer (%d pending)" % (len(payload), len(pending_seen)))
 print("outcome: %d flags written by a rule, %d also read by a rule, %d declared as outcome inputs"
       % (len(written), len(written & rule_readers), len(declared)))
+print("state: %d paths declared, %d written by a rule or pre_clock"
+      % (len(declared_paths), len(wrote_paths)))
 print("possession: %d hands a guard reads, %d moves into a hand, %d objects placed (%d pending)"
       % (len(hand_reads), len(hand_writes), len(placed | moved), len(possession_pending_seen)))
 print("vocabulary: %d trait or need names a guard reads that the resident does not have"
