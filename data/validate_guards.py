@@ -106,17 +106,39 @@ for flag in PENDING:
         errors.append("PENDING entry %s is no longer needed; delete it from "
                       "validate_guards.py" % flag)
 
-# --- what a guard may read about a person ----------------------------
-# A resident has beliefs, a space, objects they hold, transitions, traits and needs. Anything
-# else a guard wants to know is a flag under state.episode, because no effect can write a
-# resident attribute: five guards once read abdo.was_asked and the like, and nothing could
-# ever set them, so most of the back half of the day was unreachable with every check green.
+# --- a guard may only read what a person is, and that vocabulary exists ---
+# Five guards once read resident attributes nothing can write, and one read a trait that is
+# not in the vocabulary at all. Both are the same defect: a guard term that no part of the
+# content could ever make true. This section names the vocabulary and refuses anything
+# outside it, including a real trait that this particular resident does not have.
 READABLE = {"believes", "space", "holds", "transition"}
 residents = {r["id"]: r for r in json.load(open("data/world/residents.json"))["payload"]}
 traits = {t["id"] for t in json.load(open("data/world/traits.json"))["payload"]}
 needs = {n["id"] for n in json.load(open("data/world/needs.json"))["payload"]}
-readable = READABLE | traits | needs
 
+vocabulary = []
+for rule in payload:
+    when = str(rule.get("when", ""))
+    for m in re.finditer(r"(\w+)\.(\w+)", when):
+        who, attr = m.group(1), m.group(2)
+        if who not in residents or attr in READABLE:
+            continue
+        if attr in traits:
+            if attr not in (residents[who].get("traits") or []):
+                vocabulary.append("%s: guard reads %s.%s, and %s is not one of %s's traits"
+                                  % (rule["id"], who, attr, attr, who))
+            continue
+        if attr in needs:
+            if attr not in (residents[who].get("needs") or {}):
+                vocabulary.append("%s: guard reads %s.%s, and %s has no %s value"
+                                  % (rule["id"], who, attr, who, attr))
+            continue
+        vocabulary.append("%s: guard reads %s.%s, which is neither an attribute a guard may "
+                          "read nor a trait or need in the vocabulary; a flag lives under "
+                          "state.episode (docs/01)" % (rule["id"], who, attr))
+errors.extend(vocabulary)
+
+# --- a positive belief read needs a producer ------------------------------
 def negated(text, start, end):
     """True when the term at [start:end] is read as absent: `not X` or `X == false`."""
     if re.search(r"\bnot\s+$", text[:start]):
@@ -131,17 +153,7 @@ def belief_reads(when):
     return [(m.group(1), m.group(2), negated(when, m.start(), m.end()))
             for m in re.finditer(r"(\w+)\.believes\s+(\w+)", when)]
 
-for rule in payload:
-    when = str(rule.get("when", ""))
-    for m in re.finditer(r"(\w+)\.(\w+)", when):
-        who, attr = m.group(1), m.group(2)
-        if who in residents and attr not in readable:
-            errors.append("%s: guard reads %s.%s, and no effect can write a resident "
-                          "attribute; flags live under state.episode (docs/01)"
-                          % (rule["id"], who, attr))
-
-# --- a positive belief read needs a producer -------------------------
-initial = set()      # (resident, fact) held at t=0
+initial = set()      # (resident, fact) held before the day
 granted = set()      # (resident, fact) a rule grants
 broadcast = set()    # facts granted to the room
 predicates = []      # outcome predicate and objective expressions, for the reader check
@@ -156,7 +168,7 @@ for path in sorted(glob.glob(EPISODES)):
     for p in ep.get("outcome_predicates") or []:
         predicates.append(str(p.get("expr", "")))
     for o in ep.get("objectives") or []:
-        predicates.extend(str(s) for s in o.get("scores") or [])
+        predicates.extend(str(x) for x in o.get("scores") or [])
 for rule in payload:
     for op in rule.get("then", []):
         m = re.match(r"\s*belief\.(?:gain|revise)\s+(\w+)\s+(\w+)", op)
@@ -165,6 +177,7 @@ for rule in payload:
                 broadcast.add(m.group(2))
             else:
                 granted.add((m.group(1), m.group(2)))
+
 for rule in payload:
     for who, fact, neg in belief_reads(str(rule.get("when", ""))):
         if neg:
@@ -175,7 +188,7 @@ for rule in payload:
                       "belief, no belief.gain for that resident, no broadcast to the room"
                       % (rule["id"], who, fact))
 
-# --- a written flag needs a reader -----------------------------------
+# --- a written flag needs a reader ---------------------------------------
 readers = set()
 for rule in payload:
     for path, _ in state_reads(str(rule.get("when", ""))):
@@ -188,42 +201,18 @@ for path in sorted(written):
         errors.append("state.%s is written by a rule and read by nothing: no guard, no outcome "
                       "predicate and no objective mentions it" % path)
 
-# --- what can fire from the authored start ---------------------------
-# The producer checks say a guard's terms could be true; this says whether the day can put
-# them together, and the schedule half of it says whether anyone is in the room.
-known_facts = set(initial)
-known_flags = set(authored)
-fireable = []
-changed = True
-while changed:
-    changed = False
-    for rule in payload:
-        if rule["id"] in fireable:
-            continue
-        when = str(rule.get("when", ""))
-        ok = all((w, f) in known_facts or f in broadcast for w, f, neg in belief_reads(when) if not neg)
-        if ok:
-            ok = all(p in known_flags for p, neg in state_reads(when) if not neg)
-        if not ok:
-            continue
-        fireable.append(rule["id"])
-        for op in rule.get("then", []):
-            m = re.match(r"\s*state\.episode\.([A-Za-z0-9_.]+)\s*=", op)
-            if m:
-                known_flags.add("episode." + m.group(1))
-            m = re.match(r"\s*belief\.(?:gain|revise)\s+(\w+)\s+(\w+)", op)
-            if m:
-                if m.group(1) == "room":
-                    broadcast.add(m.group(2))
-                else:
-                    known_facts.add((m.group(1), m.group(2)))
-        changed = True
-
+# --- can every term of a guard be true at the same tick? -----------------
+# A producer says a term could be true; the schedule says whether anyone is in the room; and
+# the two have to agree at one minute. This is the pass that separates "every term has a
+# producer" from "this rule can fire", which is the gap all six of tonight's findings lived
+# in. Availability is the earliest tick a belief or flag can exist, propagated until stable.
 blocks = {row["resident"]: row["blocks"]
           for row in json.load(open("data/world/schedules.json"))["payload"]}
-private = {s["id"] for s in json.load(open("data/world/spaces.json"))["payload"] if s.get("private")}
+private = {s["id"] for s in json.load(open("data/world/spaces.json"))["payload"]
+           if s.get("private")}
 horizon = int((episode or {}).get("clock_end_t", 840))
 pre_clock = (episode or {}).get("pre_clock") or {}
+INF = float("inf")
 
 def space_at(resident, minute):
     # at the pre-clock tick the world is the one the episode authored, not the schedule's
@@ -251,51 +240,103 @@ def window(rule):
         elif op == "<": hi = min(hi, n - 1)
     return range(lo, hi + 1)
 
-def presence_ok(rule):
-    """True when one minute in the guard's window satisfies every presence term at once."""
+def presence_terms(rule):
+    """One predicate per space or transition term, each true at a minute that satisfies it."""
     when = str(rule.get("when", ""))
-    minutes = list(window(rule))
-    if not minutes:
-        return False, "its time window is empty"
-    checks = []
+    out = []
     for m in re.finditer(r"(\w+)\.space\s*==\s*'(\w+)'", when):
         who, want = m.group(1), m.group(2)
-        checks.append((lambda t, who=who, want=want: space_at(who, t) == want,
-                       "%s is never in %s" % (who, want)))
+        out.append((lambda t, who=who, want=want: space_at(who, t) == want,
+                    "%s is never in %s" % (who, want)))
     for m in re.finditer(r"(\w+)\.space\s*==\s*(\w+)\.space", when):
         a, b = m.group(1), m.group(2)
-        checks.append((lambda t, a=a, b=b: space_at(a, t) is not None and space_at(a, t) == space_at(b, t),
-                       "%s and %s are never in the same space" % (a, b)))
+        out.append((lambda t, a=a, b=b: space_at(a, t) is not None
+                    and space_at(a, t) == space_at(b, t),
+                    "%s and %s are never in the same space" % (a, b)))
     for m in re.finditer(r"(\w+)\.space\.private", when):
         who = m.group(1)
-        checks.append((lambda t, who=who: space_at(who, t) in private,
-                       "%s is never in a private space" % who))
+        out.append((lambda t, who=who: space_at(who, t) in private,
+                    "%s is never in a private space" % who))
     for m in re.finditer(r"(\w+)\.transition\s+(\w+)->(\w+)", when):
         who, a, b = m.group(1), m.group(2), m.group(3)
-        checks.append((lambda t, who=who, a=a, b=b: space_at(who, t) == a and space_at(who, t + 1) == b,
-                       "%s never moves %s to %s" % (who, a, b)))
-    for pred, why in checks:
+        out.append((lambda t, who=who, a=a, b=b: space_at(who, t) == a
+                    and space_at(who, t + 1) == b,
+                    "%s never moves %s to %s" % (who, a, b)))
+    return out
+
+def presence_ok(rule):
+    terms = presence_terms(rule)
+    minutes = list(window(rule))
+    for pred, why in terms:
         minutes = [t for t in minutes if pred(t)]
         if not minutes:
             return False, why + " during its window"
     return True, ""
 
-unaided, need_player = [], []
-for rule in payload:
-    if rule["id"] not in fireable:
-        continue
-    ok, why = presence_ok(rule)
-    (unaided if ok else need_player).append(rule["id"])
-dead = [r["id"] for r in payload if r["id"] not in fireable]
+avail_fact = {k: -10 ** 9 for k in initial}
+avail_bcast = {}
+avail_flag = {path: int(pre_clock.get("at_t", 0)) for path in authored}
+earliest = {}
+
+def first_minute(rule):
+    when = str(rule.get("when", ""))
+    need = -10 ** 9
+    for who, fact, neg in belief_reads(when):
+        if neg:
+            continue
+        need = max(need, min(avail_fact.get((who, fact), INF), avail_bcast.get(fact, INF)))
+    for path, neg in state_reads(when):
+        if neg:
+            continue
+        need = max(need, avail_flag.get(path, INF))
+    if need == INF:
+        return INF
+    terms = presence_terms(rule)
+    for t in window(rule):
+        if t >= need and all(pred(t) for pred, _ in terms):
+            return t
+    return INF
+
+for _ in range(200):
+    changed = False
+    for rule in payload:
+        t = first_minute(rule)
+        if t < earliest.get(rule["id"], INF):
+            earliest[rule["id"]] = t
+            changed = True
+            for op in rule.get("then", []):
+                m = re.match(r"\s*state\.episode\.([A-Za-z0-9_.]+)\s*=", op)
+                if m:
+                    key = "episode." + m.group(1)
+                    avail_flag[key] = min(avail_flag.get(key, INF), t)
+                m = re.match(r"\s*belief\.(?:gain|revise)\s+(\w+)\s+(\w+)", op)
+                if m:
+                    if m.group(1) == "room":
+                        avail_bcast[m.group(2)] = min(avail_bcast.get(m.group(2), INF), t)
+                    else:
+                        key = (m.group(1), m.group(2))
+                        avail_fact[key] = min(avail_fact.get(key, INF), t)
+    if not changed:
+        break
+
+satisfiable = [r["id"] for r in payload if earliest.get(r["id"], INF) < INF]
+blocked = [r["id"] for r in payload if earliest.get(r["id"], INF) == INF]
+no_presence = [r["id"] for r in payload if not presence_ok(r)[0]]
 
 for line in errors:
     print("guard: " + line, file=sys.stderr)
 if errors:
-    print("FAIL: %d guard term(s) with no producer" % len(errors), file=sys.stderr)
+    print("FAIL: %d guard problem(s)" % len(errors), file=sys.stderr)
     sys.exit(1)
+
 print("guards: %d rules, every state term has a producer (%d pending)" % (len(payload), len(pending_seen)))
-print("reach: %d of %d rules fire unaided from the authored start, %d more need the player, %d dead"
-      % (len(unaided), len(payload), len(need_player), len(dead)))
-for rid in need_player:
+print("vocabulary: %d trait or need names a guard reads that the resident does not have"
+      % len(vocabulary))
+print("presence: %d of %d guards name a space or a move nobody makes when the rule could fire"
+      % (len(no_presence), len(payload)))
+print("reach: %d of %d rules have a tick at which every term can be true at once"
+      % (len(satisfiable), len(payload)))
+for rid in blocked:
     rule = [r for r in payload if r["id"] == rid][0]
-    print("  player: %s (%s)" % (rid, presence_ok(rule)[1]))
+    ok, why = presence_ok(rule)
+    print("  blocked: %s (%s)" % (rid, why if not ok else "a term is produced only by a rule that never fires"))

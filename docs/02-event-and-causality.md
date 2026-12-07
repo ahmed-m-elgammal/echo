@@ -227,6 +227,12 @@ has two parents, one belief-driven motive, and one witness.
 }
 ```
 
+One thing the chain does not say, and should not: the lie does not convict Yusra. The blame
+rule's only term about her is that she has not confessed, and what puts the room on her is
+the signature, the one hard piece of evidence in the episode. The lie costs her Mariam's
+trust, which is a wound and not a mechanism, and a guard that claimed otherwise would be
+asserting a cause the content does not carry.
+
 Six things to notice in the record itself, because each is a design decision:
 
 - **`seq`** exists so two events in the same second have a stable order. Replay depends
