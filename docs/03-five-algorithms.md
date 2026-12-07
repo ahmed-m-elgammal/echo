@@ -53,10 +53,18 @@ step of the chosen plan. It does not move the resident, change beliefs, or touch
 **The MVP-honest version.** Utility picks the goal; a forward search picks the plan.
 Two separate steps, and the second one is deliberately dumb.
 
-- **Goal scoring.** Additive integer terms from `goal.utility`, clamped to
-  `[-2000, 4000]`. Highest unsatisfied goal wins; ties broken by goal id so the result
-  is stable. Inertia: the current goal keeps `+300` until it is satisfied, abandoned,
-  or invalidated, which stops residents dithering between goals a few points apart.
+- **Goal scoring.** Multiplicative, per docs/07 D3: `goal.considerations[]` are the axes,
+  each normalised to `[0, 1000]` integers, run through a curve preset, then raised to an
+  integer per-mille exponent, and the axes are multiplied. The product is evaluated in
+  float and quantized to integer milli-units before any comparison, so nothing that gates
+  a decision is a float. A zero axis is a veto, which is the reason for the change: with
+  additive terms a veto had to be faked with an enormous term and the debug numbers
+  stopped being readable.
+- **Buckets and commitment.** A goal is `must` or `want`; if any `must` goal scores above
+  zero the `want` goals are dropped entirely. The incumbent keeps a 1.15 commitment bonus
+  and a challenger needs 1.10 to take the seat, which stops residents dithering between
+  goals a few points apart. Inside a 2 percent band the tie is broken on the resident's
+  own seeded stream, so a replay reproduces the coin flip.
 - **Planning.** Forward A* over the ten actions in `data/world/actions.json`, depth
   cap 3, cost 1 per action plus `duration_minutes/10`. Ten actions is small enough
   that a full search costs microseconds. If no plan exists the goal is marked
@@ -320,16 +328,26 @@ processed. It emits `clock.advanced` once per tick.
 - Mutate needs every tick. Needs are a pure function of time and the last write, so
   decay is computed when a need is read, not when the clock moves. This is what keeps a
   fourteen-hour day to a few thousand events instead of a million.
-- Tie-break by insertion accident. Ordering is `(t, priority, seq)` where `seq` is a
-  monotonic counter, so two events at the same minute always resolve the same way.
+- Tie-break by insertion accident. Ordering is `(t, phase, priority, seq)`, a total
+  order where `seq` is a monotonic counter, so two events at the same second always
+  resolve the same way and a replay reproduces the order exactly.
 - Let a tick do unbounded work. A tick processes at most 500 due items and then yields
   with `more_pending`, so the renderer never stalls.
 
-**The MVP-honest version.** A binary min-heap keyed on `(t, priority, seq)`. Four
-priority bands: 0 for cancellation and invalidation, 1 for scheduled activities, 2 for
-reactions, 3 for decay and maintenance. `tick()` pops everything due at the earliest
-time and returns. `advance_to(t_max)` loops. `advance_to_next_notable()` runs until an
-event with salience above 600 or an episode beat.
+**The unit of time is one simulated second, stored as `int`** (docs/07 D1). Day 1
+00:00:00 is tick 0. Content is authored in minutes and the compiler multiplies by 60, so
+a designer never types a large number, and a minute tick cannot express the difference
+between 09:18:10 and 09:18:40 without falling back on insertion order.
+
+**The MVP-honest version.** A binary min-heap keyed on `(t, phase, priority, seq)`.
+`phase` is the coarse stage inside a tick: 0 perceive, 1 decide, 2 act, 3 consequence, so
+everyone perceives a tick's outcomes before anyone decides on them. `priority` is the
+authored band inside the phase: 0 cancellation and invalidation, 1 scheduled activities,
+2 reactions, 3 decay and maintenance. `tick()` pops everything due at the earliest time
+and runs the settle pass, which fires conditional rules until quiescent, capped at 32
+iterations, and forces quiescence with a logged diagnostic if it hits the cap.
+`advance_to(t_max)` loops. `advance_to_next_notable(min_notability)` runs until an event
+whose notability clears the threshold or an episode beat.
 
 **Where a simpler approach beats it.** Nothing beats it here. The clock is the one
 place where the named algorithm is load-bearing and must not be simplified: a
@@ -339,19 +357,19 @@ the other four.
 
 **Failure mode to watch.** An event that schedules itself and re-queues in the same
 tick, producing an infinite loop the player experiences as a freeze. Every rule that
-queues a reaction must queue it at least one minute later, and the tick budget is the
+queues a reaction must queue it at least one tick later, and the tick budget is the
 safety net.
 
 **Interface.**
 
 ```gdscript
 class_name Clock
-func schedule(at_t: int, priority: int, payload: Dictionary) -> String
+func schedule(at_t: int, phase: int, priority: int, payload: Dictionary) -> String
 func cancel(schedule_id: String) -> bool
 func now() -> int
 func tick() -> TickResult
 func advance_to(t_max: int) -> TickResult
-func advance_to_next_notable(min_salience: int) -> TickResult
+func advance_to_next_notable(min_notability: int) -> TickResult
 func pending_count() -> int
 ```
 
