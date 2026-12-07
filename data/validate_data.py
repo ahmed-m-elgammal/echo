@@ -524,6 +524,100 @@ else:
     notes.append(f"ok  referents: {refs_read[0]} names in {len(rule_recs)} rules resolve to a row or a "
                  f"vocabulary, across {effects_read[0]} effects")
 
+# --- the outcome layer's names -----------------------------------------------------------
+# The outcome predicates are a third grammar and nothing read it, which is how `axis(mariam,
+# tarek)` survived: tarek has no resident row and no relationship row, so a family that scored on
+# that predicate could never be scored. The forms in use are `belief(r, f)`, `r.held(o)`,
+# `axis(a, b)`, the count over the cast with the guard table inside it, and a declared state path.
+# A predicate that can never read anything is a family that can never be reached, which is what the
+# family precedence work was for.
+declared_preds = {p["id"]: p for p in ep["outcome_predicates"]}
+declared_paths = set(ep["state_paths"])
+rel_pairs = {(row["from"], row["to"]) for row in load("data/world/relationships.json")["payload"]}
+outcome_errors = []
+
+def oe(msg):
+    outcome_errors.append(msg)
+
+def check_outcome(expr, where):
+    # The outcome layer writes the count as a value with the comparison inside it,
+    # `count(r in cast where belief(r, f).confidence_milli >= 600)`, which is the scale a count
+    # predicate has; the guard grammar writes the same thing as a test with the comparison outside.
+    for m in re.finditer(r"count\((\w+) in cast where (.*)\)", expr):
+        inner, bound = m.group(2), m.group(1)
+        for im in re.finditer(r"belief\((\w+), (\w+)\)", inner):
+            if im.group(1) != bound and im.group(1) not in RES_IDS:
+                oe(f"{where}: belief subject '{im.group(1)}' names no resident")
+            if im.group(2) not in facts:
+                oe(f"{where}: fact '{im.group(2)}' names no fact")
+        for im in re.finditer(r"\b(\w+)\.(\w+)", inner):
+            if (im.group(1) == bound or im.group(1) in RES_IDS) and im.group(2) not in (
+                    "space", "believes", "belief", "holds", "transition"):
+                oe(f"{where}: field '{im.group(2)}' on {im.group(1)} is not one the grammar reads")
+        expr = expr.replace(m.group(0), " ")
+    for m in re.finditer(r"belief\((\w+), (\w+)\)", expr):
+        if m.group(1) not in RES_IDS:
+            oe(f"{where}: belief subject '{m.group(1)}' names no resident")
+        if m.group(2) not in facts:
+            oe(f"{where}: fact '{m.group(2)}' names no fact")
+    for m in re.finditer(r"(\w+)\.believes (\w+)", expr):
+        if m.group(1) not in RES_IDS:
+            oe(f"{where}: '{m.group(1)}' names no resident")
+        if m.group(2) not in facts:
+            oe(f"{where}: fact '{m.group(2)}' names no fact")
+    for m in re.finditer(r"(\w+)\.held\((\w+)\)", expr):
+        if m.group(1) not in RES_IDS:
+            oe(f"{where}: '{m.group(1)}' names no resident")
+        if m.group(2) not in objects:
+            oe(f"{where}: object '{m.group(2)}' names no object")
+    for m in re.finditer(r"axis\((\w+), (\w+)\)", expr):
+        for g in (1, 2):
+            if m.group(g) not in RES_IDS:
+                oe(f"{where}: axis end '{m.group(g)}' names no resident, and an axis is a "
+                   f"relationship between two of them")
+        if (m.group(1), m.group(2)) not in rel_pairs:
+            oe(f"{where}: axis({m.group(1)}, {m.group(2)}) names no relationship row")
+    for m in re.finditer(r"state\.(episode\.[\w.]+)", expr):
+        if m.group(1) not in declared_paths:
+            oe(f"{where}: state path '{m.group(1)}' is not declared in state_paths")
+    for m in re.finditer(r"\b(\w+)\.(\w+)", expr):
+        if m.group(1) in RES_IDS and m.group(2) not in ("believes", "held"):
+            oe(f"{where}: field '{m.group(2)}' on {m.group(1)} is not one the outcome grammar "
+               f"reads (believes, held())")
+
+for _p in ep["outcome_predicates"]:
+    check_outcome(_p["expr"], "outcome predicate " + _p["id"])
+
+referenced = set()
+for _fam in ep["outcome_families"]:
+    for _m in re.finditer(r"\bop_\w+", _fam["signature"]):
+        referenced.add(_m.group(0))
+        if _m.group(0) not in declared_preds:
+            oe(f"family {_fam['id']}: signature names '{_m.group(0)}', which is not a declared predicate")
+for _ob in ep["objectives"]:
+    for _score in _ob["scores"]:
+        _m = re.match(r"[+-](op_\w+)(?::(\w+))?$", _score.strip())
+        if not _m:
+            oe(f"objective {_ob['id']}: score '{_score}' is not +op or -op with an optional :value")
+            continue
+        _pid, _val = _m.group(1), _m.group(2)
+        referenced.add(_pid)
+        if _pid not in declared_preds:
+            oe(f"objective {_ob['id']}: scores '{_pid}', which is not a declared predicate")
+        elif _val and _val not in (declared_preds[_pid].get("values") or []):
+            oe(f"objective {_ob['id']}: scores {_pid}:{_val}, and {_pid} declares no value '{_val}'")
+unscored = [pid for pid in declared_preds if pid not in referenced]
+for _e in outcome_errors:
+    err(_e)
+if not outcome_errors:
+    notes.append(f"ok  outcomes: every name in {len(declared_preds)} predicates resolves, every "
+                 f"family signature and objective score names a declared predicate, and every "
+                 f":value is one the predicate declares")
+# Unscored predicates are not a defect: a sub-state axis that varies within a family is worth
+# naming and nothing has to score it. They are counted so the set does not grow by accident.
+if unscored:
+    notes.append(f"note outcomes: {len(unscored)} predicate(s) nothing scores: " + ", ".join(unscored))
+
 # A belief.gain that names a resident who is authored to hold that fact at least as strongly is a
 # silent downgrade: nothing states whether gain sets or raises, and under the set reading it writes
 # a resident's own knowledge down. Both readings are safe if the line is not there at all.

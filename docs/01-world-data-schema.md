@@ -347,7 +347,7 @@ because the first moved it.
 It is not that nothing in the design reads them. The planner scores goals on need pressure, on
 relationship scalars toward everyone present and on trait modifiers (docs/03, algorithm 3), so
 once it is built all three can move a resident between beats. What none of them can do is change
-the story: every outcome flag is decided by the 26 rules, and no rule reads a relationship or a
+the story: every outcome flag is decided by the rules, and no rule reads a relationship or a
 trait.
 
 The fix is not to scatter those terms into guards now. A term added today would move the outcome
@@ -591,3 +591,25 @@ state a rule wrote; the paths live under `episode.`, which is the namespace rule
 write, so `pre_clock` is a second writer of that namespace rather than a namespace of its
 own, and a key outside it fails the build. Nothing is cleared when the clock starts; docs/02
 states the pass.
+
+### outcome predicates, families and objectives
+
+The outcome layer is a third grammar and it is written in the episode, not in the world. A
+predicate is an expression over five forms:
+
+| Form | Means |
+|---|---|
+| `r.believes f_id` | that resident holds the fact |
+| `r.held(o)` | that resident is holding the object; the outcome layer's spelling of the guard's `r.holds o` |
+| `axis(a, b)` | the relationship between two residents, classified `repaired`, `unchanged` or `worsened` against its authored values. Both ends have to be residents and the row has to exist |
+| `count(v in cast where P)` | how many of the cast satisfy P, with P written in the guard table above and `v` standing for one of them. The comparison sits inside the count, because the count is a value rather than a test |
+| `state.episode.<path>` | a declared state path, from `state_paths` |
+
+joined by `and`, `or` and `not`. A family's `signature` and an objective's `scores` name
+predicates by id, and an objective may name one of the predicate's declared values after a colon,
+as `+op_meeting_roof:approved` does. Every name resolves: a resident, a fact, an object, both ends
+of an axis and the row between them, a state path declared in `state_paths`. A predicate naming
+something the world does not have can never read anything, and a family scoring on it can never be
+reached, which is why `axis(mariam, tarek)` became the belief it was standing in for: Tarek is not
+a resident and has no relationship row, so nothing could have read it. Predicates nothing scores
+are allowed and are counted, because a sub-state axis that varies inside a family is worth naming.

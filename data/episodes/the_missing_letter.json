@@ -410,7 +410,7 @@
         "scores": [
           "+op_letter_delivered",
           "-op_truth_public",
-          "+op_mariam_tarek_axis:repaired",
+          "+op_mariam_believes_return",
           "-op_blame_yusra"
         ]
       },
@@ -501,15 +501,10 @@
         "label": "What happened to the roof"
       },
       {
-        "id": "op_mariam_tarek_axis",
-        "expr": "axis(mariam, tarek)",
-        "scale": "enum",
-        "values": [
-          "repaired",
-          "unchanged",
-          "worsened"
-        ],
-        "label": "Mariam and her brother"
+        "id": "op_mariam_believes_return",
+        "expr": "mariam.believes f_tarek_returning",
+        "scale": "bool",
+        "label": "Mariam thinks her brother is coming back"
       },
       {
         "id": "op_rasha_nabil_axis",
