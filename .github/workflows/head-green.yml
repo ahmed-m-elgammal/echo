@@ -12,6 +12,11 @@ name: Head is green
 # the issue opens for that reason. A CI that has quietly stopped is worse than a red one,
 # because red at least tells you.
 #
+# A cancelled run is quiet rather than red. Cancelling a pending run is what a newer push
+# does, and this project accepts that: every run tests the whole tree, so the newer one
+# covers it. A cancellation with nothing newer behind it is a different thing, main with no
+# proof at all, and the heartbeat is what decides that case by age.
+#
 # Limit worth knowing: this cannot report its own absence. If this workflow is disabled or
 # its schedule breaks, nothing here fires. The heartbeat covers the deploy side going quiet.
 
@@ -71,14 +76,24 @@ jobs:
             reason="the newest run on main has been $status for ${age} hours"
           else
             age=$(age_of "$finished")
-            if [ "$conclusion" = "success" ] && [ "$age" -lt "$STALE_HOURS" ]; then
+            if [ "$conclusion" = "cancelled" ]; then
+              # The newest run in this query is the newest one there is, so a cancellation
+              # cannot be checked against a newer run that superseded it; the age decides.
+              # Fresh: a push may have just replaced it and its own run may not have
+              # registered yet, so stay quiet. Old: nothing newer has run, main has no proof,
+              # and the heartbeat speaks.
+              if [ "$age" -lt "$STALE_HOURS" ]; then
+                echo "the newest run on main was cancelled ${age}h ago and nothing newer has run yet; quiet, the heartbeat speaks at ${STALE_HOURS}h"
+                exit 0
+              fi
+              reason="the newest run on main was cancelled ${age} hours ago and nothing newer has run since, so main has no proof at all"
+            elif [ "$conclusion" = "success" ] && [ "$age" -lt "$STALE_HOURS" ]; then
               if [ -n "$open" ]; then
                 gh issue close "$open" --repo "$REPO" --comment "main is green again: $sha passed."
               fi
               echo "HEAD is green ($sha, ${age}h ago)"
               exit 0
-            fi
-            if [ "$conclusion" = "success" ]; then
+            elif [ "$conclusion" = "success" ]; then
               reason="the newest completed run on main is ${age} hours old, past the ${STALE_HOURS}h heartbeat, so a green head is stale rather than proven"
             else
               reason="the newest completed run on main finished $conclusion"
