@@ -33,6 +33,7 @@ func run(h: TestHarness) -> void:
 	_digest_ignores_the_head(h)
 	_forget_has_a_clock(h)
 	_the_documents_own_test(h)
+	_memory_is_state(h)
 
 
 ## A save is a file. Every real save goes through JSON text, which hands numbers
@@ -248,6 +249,47 @@ func _the_documents_own_test(h: TestHarness) -> void:
 			rasha_day += 1
 	h.expect(rasha_hours >= 38, "a salient memory surfaces with no cue at four hours on at least 38 of 40 draws (%d)" % rasha_hours)
 	h.expect(rasha_day <= 1, "and is gone by the next day on at least 39 of 40 (%d recalled)" % rasha_day)
+
+
+## The store, its pins and the per-need clock are state: they reach the snapshot, they
+## are in the digest, and they survive a save written as text. Nothing asserted any of
+## that, so a snapshot that quietly dropped "memories" would still pass every contract
+## test, and a memory could come back citing an event the restored log had renumbered.
+func _memory_is_state(h: TestHarness) -> void:
+	h.suite("review: memory, pins and the need clock are state, not history")
+	var sim := EchoSim.create(&"the_missing_letter", 5, _config)
+	sim.advance_to(18000)
+	var snap: Dictionary = sim.snapshot()
+	var rows: Array = snap["memories"]
+	h.expect(rows.size() > 0, "the run encoded memories (%d)" % rows.size())
+	h.expect((snap["pins"]["refs"] as Dictionary).size() > 0, "and pinned the events they cite")
+	var without := snap.duplicate(true)
+	without["memories"] = []
+	h.expect(Snapshot.digest(without) != Snapshot.digest(snap), "the memories are in the digest")
+	var unpinned := snap.duplicate(true)
+	unpinned["pins"] = {"refs": {}, "holders": {}}
+	h.expect(Snapshot.digest(unpinned) != Snapshot.digest(snap), "so are the pins")
+
+	var residents: Dictionary = snap["residents"]
+	var first: Dictionary = residents[residents.keys()[0]]
+	var needs: Dictionary = first["needs"]
+	var shaped := true
+	for kind in needs.keys():
+		if not (needs[kind] is Dictionary) or not needs[kind].has("value") or not needs[kind].has("last_update_t"):
+			shaped = false
+	h.expect(shaped and not needs.is_empty(), "every need carries a value and the second it was last written")
+
+	var reloaded: Variant = JSON.parse_string(JSON.stringify(snap))
+	reloaded["log"] = sim.q_events({})
+	var loaded := EchoSim.create(&"the_missing_letter", 5, _config)
+	loaded.restore(reloaded)
+	h.equal((loaded.snapshot()["memories"] as Array).size(), rows.size(), "a save written as text carries every memory")
+	h.equal(loaded.digest(), sim.digest(), "and the restored world hashes the same")
+	var dead := 0
+	for row in loaded.snapshot()["memories"]:
+		if loaded.q_event(str(row.get("event", ""))).is_empty():
+			dead += 1
+	h.equal(dead, 0, "and every memory cites an event the restored log still holds")
 
 
 func _node(t: int, direct: Array) -> Dictionary:
