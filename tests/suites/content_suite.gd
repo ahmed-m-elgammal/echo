@@ -1,0 +1,101 @@
+extends RefCounted
+## The content loader: the real data loads, and every way it can be wrong is
+## refused with the file and the line rather than with a default.
+##
+## The negative cases print engine errors on purpose (push_error is how a
+## refusal reaches the log), so stderr noise here is expected.
+
+const ContentFilesScript := preload("res://scripts/content_files.gd")
+const SchemaCheckScript := preload("res://sim/content/schema_check.gd")
+
+var _base: Dictionary = {}
+var _schema: String = ""
+
+
+func run(h: TestHarness) -> void:
+	_base = ContentFilesScript.read_all()
+	_schema = String(_base["schema/echo.schema.json"])
+	h.suite("content: the real data loads")
+	var db := ContentDb.new()
+	var result := db.load_from(_base, _schema)
+	h.expect(bool(result["ok"]), "data/ validates against the schema")
+	if not result["ok"]:
+		for issue in result["errors"]:
+			printerr("      " + db.format_issue(issue))
+	h.equal(db.records("resident").size(), 7, "seven residents")
+	h.equal(db.records("location").size(), 5, "five locations")
+	h.equal(db.records("object").size(), 15, "fifteen objects")
+	h.equal(db.records("fact").size(), 29, "twenty-nine facts")
+	h.equal(db.records("rule").size(), 19, "nineteen rules")
+	h.equal(db.records("schedule").size(), 7, "one schedule per resident")
+	h.equal(db.records("relationship").size(), 42, "forty-two directed pairs")
+	h.equal(db.episode_id(), "the_missing_letter", "the episode is the one authored")
+	h.equal(db.clock_end_t(), 840 * 60, "a fourteen-hour day is 50400 integer seconds")
+	h.equal(db.tuning_int("tick_budget"), 500, "tuning: tick budget")
+	h.equal(db.tuning_int("settle_iteration_cap"), 32, "tuning: settle cap")
+	h.equal(db.minutes_to_ticks(161), 9660, "content minutes compile to ticks")
+	h.expect(not db.by_id("resident", "mariam").is_empty(), "a record is reachable by id")
+	h.expect(db.by_id("resident", "nobody").is_empty(), "an unknown id resolves to nothing")
+	h.expect(db.notices().size() == 1, "one notice: plans.json has no schema definition")
+	h.expect(db.event_text("expectation_failed", "letter_arrives") != "", "the event text lint found a template")
+
+	h.suite("content: a bad value names the file and the line")
+	var broken := _variant("world/residents.json", "\"age\": 41,", "\"age\": \"41\",")
+	var db2 := ContentDb.new()
+	var bad := db2.load_from(broken, _schema)
+	h.expect(not bool(bad["ok"]), "a string where the schema wants an integer is refused")
+	var issue := _first_issue(bad["errors"], "world/residents.json")
+	h.equal(String(issue["file"]), "world/residents.json", "the issue names the file")
+	h.equal(int(issue["line"]), _line_of(String(broken["world/residents.json"]), "\"age\": \"41\""), "the issue names the line")
+	h.equal(db2.records("resident").size(), 0, "a refused database hands out no content")
+
+	h.suite("content: the other ways a record is wrong")
+	h.expect(not _loads(_variant("world/traits.json", "\"readable_in_play\"", "\"readable_in_play_typo\"")), "a field the schema does not allow is refused")
+	h.expect(not _loads(_variant("world/traits.json", "\"id\": \"proud\"", "\"id\": \"Proud\"")), "an id that breaks the pattern is refused")
+	h.expect(not _loads(_variant("world/needs.json", "\"kind\": \"clock\"", "\"kind\": \"sometimes\"")), "a value outside an enum is refused")
+	h.expect(not _loads(_variant("world/needs.json", "", "")), "a missing file is refused")
+	h.expect(not _loads(_variant("world/traits.json", "{", "{,", false)), "invalid JSON is refused with its line")
+	var no_tuning := _variant("world/tuning.json", "\"tick_budget\": 500,", "")
+	var db3 := ContentDb.new()
+	var missing := db3.load_from(no_tuning, _schema)
+	h.expect(not bool(missing["ok"]), "a missing tuning value is refused, not defaulted")
+	var no_text := _variant("world/event_text.json", "\"key\": \"letter_arrives\"", "\"key\": \"letter_arrives_typo\"")
+	h.expect(not _loads(no_text), "an expectation without an event text is refused")
+
+	h.suite("content: the schema checker itself")
+	var check := SchemaCheckScript.new(JSON.parse_string(_schema))
+	h.equal(check.validate_def("Id", "good_id").size(), 0, "a valid id passes")
+	h.equal(check.validate_def("Id", "Bad").size(), 1, "an invalid id fails once")
+	h.equal(check.validate_def("scheduleBlock", {}).size(), 6, "six missing required fields are six errors")
+	h.expect(not check.has_def("plan"), "the schema has no plan definition, which is the notice plans.json carries")
+
+
+func _variant(file: String, from: String, to: String, replace: bool = true) -> Dictionary:
+	var copy := _base.duplicate()
+	if not copy.has(file):
+		return copy
+	var text := String(copy[file])
+	if from == "":
+		copy.erase(file)
+		return copy
+	copy[file] = text.replace(from, to) if replace else to
+	return copy
+
+
+func _loads(source: Dictionary) -> bool:
+	var db := ContentDb.new()
+	return bool(db.load_from(source, _schema)["ok"])
+
+
+func _first_issue(issues: Array, file: String) -> Dictionary:
+	for issue in issues:
+		if String(issue["file"]) == file:
+			return issue
+	return {}
+
+
+func _line_of(text: String, needle: String) -> int:
+	var at := text.find(needle)
+	if at < 0:
+		return -1
+	return text.substr(0, at).count("\n") + 1
