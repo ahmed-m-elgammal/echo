@@ -1,0 +1,577 @@
+{
+ "_note": "Twenty-eight authored facts. A belief is a resident's (possibly different) value for one of these ids. is_true is always true here: a false fact is a fact whose canonical value is a false proposition, not a lie. Lies live in beliefs and in the text of objects. f_tarek_returning_later and f_letter_private_request have no learnable_by route on purpose: they only become learnable if the player alters the letter, and the alter writes the route at that moment.",
+ "schema_version": "1.0.0",
+ "kind": "manifest",
+ "payload": [
+  {
+   "id": "f_letter_posted",
+   "about": "episode",
+   "claim": "Tarek Haddad posted a registered letter to Mariam, care of the community hall, on Tuesday.",
+   "value": true,
+   "is_true": true,
+   "importance": 700,
+   "learnable_by": [
+    {
+     "resident": "yusra",
+     "channel": "read",
+     "via": "the courier's book",
+     "confidence_milli": 900
+    }
+   ]
+  },
+  {
+   "id": "f_letter_arrived",
+   "about": "obj_letter",
+   "claim": "The letter reached the hall on Wednesday at 16:40 and Yusra signed for it.",
+   "value": true,
+   "is_true": true,
+   "importance": 850,
+   "learnable_by": [
+    {
+     "resident": "yusra",
+     "channel": "witnessed",
+     "via": "signed for it herself",
+     "confidence_milli": 950
+    },
+    {
+     "resident": "abdo",
+     "channel": "told",
+     "via": "yusra, wednesday",
+     "confidence_milli": 600
+    }
+   ]
+  },
+  {
+   "id": "f_letter_content",
+   "about": "obj_letter",
+   "claim": "Tarek is coming back, is signing his share of the shop back to the family, and asks Mariam to read the letter aloud at the tenants' meeting.",
+   "value": true,
+   "is_true": true,
+   "importance": 950,
+   "learnable_by": [
+    {
+     "resident": "mariam",
+     "channel": "read",
+     "via": "the letter",
+     "confidence_milli": 950
+    },
+    {
+     "resident": "sami",
+     "channel": "read",
+     "via": "the letter, if he opens it",
+     "confidence_milli": 900
+    },
+    {
+     "resident": "rasha",
+     "channel": "read",
+     "via": "the letter, if she opens it",
+     "confidence_milli": 900
+    }
+   ]
+  },
+  {
+   "id": "f_tarek_share",
+   "about": "obj_letter",
+   "claim": "Tarek still holds a share of the shop's goodwill, whatever Nabil believes.",
+   "value": true,
+   "is_true": true,
+   "importance": 900,
+   "learnable_by": [
+    {
+     "resident": "nabil",
+     "channel": "read",
+     "via": "the letter",
+     "confidence_milli": 900
+    },
+    {
+     "resident": "mariam",
+     "channel": "read",
+     "via": "the letter",
+     "confidence_milli": 900
+    },
+    {
+     "resident": "sami",
+     "channel": "read",
+     "via": "the letter",
+     "confidence_milli": 850
+    }
+   ]
+  },
+  {
+   "id": "f_tarek_returning",
+   "about": "obj_letter",
+   "claim": "Tarek returns on the first of next month.",
+   "value": true,
+   "is_true": true,
+   "importance": 700,
+   "learnable_by": [
+    {
+     "resident": "mariam",
+     "channel": "read",
+     "via": "the letter",
+     "confidence_milli": 900
+    }
+   ]
+  },
+  {
+   "id": "f_tarek_returning_later",
+   "about": "obj_letter",
+   "claim": "Tarek returns a week later than he wrote.",
+   "value": false,
+   "is_true": true,
+   "importance": 400,
+   "learnable_by": []
+  },
+  {
+   "id": "f_letter_read_aloud",
+   "about": "obj_letter",
+   "claim": "Tarek asks Mariam to read the letter at the meeting so the neighborhood sees the share signed back.",
+   "value": true,
+   "is_true": true,
+   "importance": 800,
+   "learnable_by": [
+    {
+     "resident": "mariam",
+     "channel": "read",
+     "via": "the letter",
+     "confidence_milli": 900
+    }
+   ]
+  },
+  {
+   "id": "f_letter_private_request",
+   "about": "obj_letter",
+   "claim": "Tarek asks Mariam to keep the letter between them.",
+   "value": false,
+   "is_true": true,
+   "importance": 400,
+   "learnable_by": []
+  },
+  {
+   "id": "f_tray_important",
+   "about": "obj_tray_label",
+   "claim": "The mail tray holds registered post that must be handed to the addressee and must not be cleared.",
+   "value": true,
+   "is_true": true,
+   "importance": 750,
+   "learnable_by": [
+    {
+     "resident": "abdo",
+     "channel": "read",
+     "via": "the tray label",
+     "confidence_milli": 900
+    },
+    {
+     "resident": "yusra",
+     "channel": "authored",
+     "via": "she wrote the label",
+     "confidence_milli": 1000
+    }
+   ]
+  },
+  {
+   "id": "f_tray_moved",
+   "about": "obj_tray",
+   "claim": "Abdo moved the mail tray into the store cupboard on Wednesday evening because the floor was wet.",
+   "value": true,
+   "is_true": true,
+   "importance": 900,
+   "learnable_by": [
+    {
+     "resident": "abdo",
+     "channel": "witnessed",
+     "via": "he did it",
+     "confidence_milli": 1000
+    }
+   ]
+  },
+  {
+   "id": "f_sami_took",
+   "about": "obj_letter",
+   "claim": "Sami took the envelope from the store cupboard shelf on Thursday morning.",
+   "value": true,
+   "is_true": true,
+   "importance": 1000,
+   "learnable_by": [
+    {
+     "resident": "sami",
+     "channel": "witnessed",
+     "via": "he did it",
+     "confidence_milli": 1000
+    },
+    {
+     "resident": "rasha",
+     "channel": "witnessed",
+     "via": "from her window, imprecise",
+     "confidence_milli": 450
+    }
+   ]
+  },
+  {
+   "id": "f_sami_motive",
+   "about": "obj_letter",
+   "claim": "Sami took it because the name on it frightens his uncle, and he never opened it.",
+   "value": true,
+   "is_true": true,
+   "importance": 800,
+   "learnable_by": [
+    {
+     "resident": "sami",
+     "channel": "witnessed",
+     "via": "he did it",
+     "confidence_milli": 1000
+    }
+   ]
+  },
+  {
+   "id": "f_letter_missing",
+   "about": "obj_letter",
+   "claim": "The letter is not in the mail tray.",
+   "value": true,
+   "is_true": true,
+   "importance": 700,
+   "learnable_by": [
+    {
+     "resident": "yusra",
+     "channel": "witnessed",
+     "via": "looked twice",
+     "confidence_milli": 1000
+    }
+   ]
+  },
+  {
+   "id": "f_yusra_lied",
+   "about": "episode",
+   "claim": "Yusra told Mariam the post had not come.",
+   "value": true,
+   "is_true": true,
+   "importance": 800,
+   "learnable_by": [
+    {
+     "resident": "yusra",
+     "channel": "witnessed",
+     "via": "she said it",
+     "confidence_milli": 1000
+    },
+    {
+     "resident": "mariam",
+     "channel": "told",
+     "via": "yusra, thursday morning",
+     "confidence_milli": 700
+    }
+   ]
+  },
+  {
+   "id": "f_sublease",
+   "about": "obj_sublease",
+   "claim": "Nabil sublets the shop's back room to a phone repairman and calls it renovation.",
+   "value": true,
+   "is_true": true,
+   "importance": 900,
+   "learnable_by": [
+    {
+     "resident": "nabil",
+     "channel": "witnessed",
+     "via": "he does",
+     "confidence_milli": 1000
+    },
+    {
+     "resident": "sami",
+     "channel": "witnessed",
+     "via": "he takes the rent some weeks",
+     "confidence_milli": 900
+    },
+    {
+     "resident": "rasha",
+     "channel": "inferred",
+     "via": "she has seen the same man twice a week for months",
+     "confidence_milli": 500
+    }
+   ]
+  },
+  {
+   "id": "f_supplier_debt",
+   "about": "obj_ledger",
+   "claim": "The shop is three months behind with its supplier.",
+   "value": true,
+   "is_true": true,
+   "importance": 700,
+   "learnable_by": [
+    {
+     "resident": "nabil",
+     "channel": "witnessed",
+     "via": "he is",
+     "confidence_milli": 1000
+    },
+    {
+     "resident": "sami",
+     "channel": "inferred",
+     "via": "he has taken the calls",
+     "confidence_milli": 600
+    }
+   ]
+  },
+  {
+   "id": "f_nabil_debt",
+   "about": "obj_ledger",
+   "claim": "Nabil short-changed Rasha's mother on a credit book two winters ago and never corrected it.",
+   "value": true,
+   "is_true": true,
+   "importance": 650,
+   "learnable_by": [
+    {
+     "resident": "nabil",
+     "channel": "witnessed",
+     "via": "he did",
+     "confidence_milli": 900
+    },
+    {
+     "resident": "rasha",
+     "channel": "witnessed",
+     "via": "she has the book",
+     "confidence_milli": 950
+    }
+   ]
+  },
+  {
+   "id": "f_abdo_eyes",
+   "about": "episode",
+   "claim": "Ustaz Abdo cannot read at arm's length any more and has told only Hoda.",
+   "value": true,
+   "is_true": true,
+   "importance": 900,
+   "learnable_by": [
+    {
+     "resident": "abdo",
+     "channel": "witnessed",
+     "via": "his own eyes",
+     "confidence_milli": 1000
+    },
+    {
+     "resident": "hoda",
+     "channel": "told",
+     "via": "in the consulting room, october",
+     "confidence_milli": 950
+    }
+   ]
+  },
+  {
+   "id": "f_meeting_roof",
+   "about": "obj_notice",
+   "claim": "Tonight's meeting is about the roof quote and the winter fund.",
+   "value": true,
+   "is_true": true,
+   "importance": 600,
+   "learnable_by": [
+    {
+     "resident": "yusra",
+     "channel": "authored",
+     "via": "she wrote the notice",
+     "confidence_milli": 1000
+    }
+   ]
+  },
+  {
+   "id": "f_meeting_roof_only",
+   "about": "obj_notice",
+   "claim": "Tonight's meeting is about the roof quote only.",
+   "value": false,
+   "is_true": true,
+   "importance": 500,
+   "learnable_by": [
+    {
+     "resident": "yusra",
+     "channel": "authored",
+     "via": "she rewrote the notice",
+     "confidence_milli": 1000
+    }
+   ]
+  },
+  {
+   "id": "f_meeting_late",
+   "about": "obj_notice",
+   "claim": "Tonight's meeting is at eight.",
+   "value": false,
+   "is_true": true,
+   "importance": 500,
+   "learnable_by": [
+    {
+     "resident": "yusra",
+     "channel": "authored",
+     "via": "she rewrote the notice",
+     "confidence_milli": 1000
+    }
+   ]
+  },
+  {
+   "id": "f_rasha_saw",
+   "about": "episode",
+   "claim": "Rasha saw a young man leave the hall yard on Thursday morning with something flat under his jacket.",
+   "value": true,
+   "is_true": true,
+   "importance": 750,
+   "learnable_by": [
+    {
+     "resident": "rasha",
+     "channel": "witnessed",
+     "via": "from her window",
+     "confidence_milli": 700
+    }
+   ]
+  },
+  {
+   "id": "f_referral_lost",
+   "about": "obj_hoda_file",
+   "claim": "Yusra's clinic referral went missing on her watch in September, and the stub proves it was in the tray the whole time.",
+   "value": true,
+   "is_true": true,
+   "importance": 600,
+   "learnable_by": [
+    {
+     "resident": "hoda",
+     "channel": "witnessed",
+     "via": "she reissued it",
+     "confidence_milli": 900
+    },
+    {
+     "resident": "yusra",
+     "channel": "inferred",
+     "via": "she found it in the wrong slot weeks later",
+     "confidence_milli": 700
+    }
+   ]
+  },
+  {
+   "id": "f_roof_quote_amount",
+   "about": "obj_roof_quote",
+   "claim": "The roof quote is 14,200 pounds, valid for thirty days.",
+   "value": true,
+   "is_true": true,
+   "importance": 500,
+   "learnable_by": [
+    {
+     "resident": "yusra",
+     "channel": "read",
+     "via": "the quote",
+     "confidence_milli": 950
+    },
+    {
+     "resident": "nabil",
+     "channel": "read",
+     "via": "the quote",
+     "confidence_milli": 900
+    },
+    {
+     "resident": "abdo",
+     "channel": "told",
+     "via": "yusra",
+     "confidence_milli": 700
+    }
+   ]
+  },
+  {
+   "id": "f_hall_bill_paid",
+   "about": "episode",
+   "claim": "Mariam Haddad pays the hall's electricity bill anonymously.",
+   "value": true,
+   "is_true": true,
+   "importance": 600,
+   "learnable_by": [
+    {
+     "resident": "mariam",
+     "channel": "witnessed",
+     "via": "she does",
+     "confidence_milli": 1000
+    },
+    {
+     "resident": "hoda",
+     "channel": "inferred",
+     "via": "she saw the payment slip in mariam's hand once",
+     "confidence_milli": 400
+    }
+   ]
+  },
+  {
+   "id": "f_mariam_wrote_twice",
+   "about": "episode",
+   "claim": "Mariam wrote to Tarek twice in eight years and got no answer.",
+   "value": true,
+   "is_true": true,
+   "importance": 600,
+   "learnable_by": [
+    {
+     "resident": "mariam",
+     "channel": "witnessed",
+     "via": "she did",
+     "confidence_milli": 1000
+    }
+   ]
+  },
+  {
+   "id": "f_mariam_brother",
+   "about": "episode",
+   "claim": "Mariam has a brother, Tarek, and has not spoken to him in eight years.",
+   "value": true,
+   "is_true": true,
+   "importance": 700,
+   "learnable_by": [
+    {
+     "resident": "mariam",
+     "channel": "witnessed",
+     "via": "she knows",
+     "confidence_milli": 1000
+    },
+    {
+     "resident": "abdo",
+     "channel": "authored",
+     "via": "he taught both of them",
+     "confidence_milli": 900
+    },
+    {
+     "resident": "nabil",
+     "channel": "authored",
+     "via": "he bought from tarek",
+     "confidence_milli": 900
+    }
+   ]
+  },
+  {
+   "id": "f_clinic_funding",
+   "about": "episode",
+   "claim": "The clinic's funding review in January is worse than Hoda has told anyone.",
+   "value": true,
+   "is_true": true,
+   "importance": 650,
+   "learnable_by": [
+    {
+     "resident": "hoda",
+     "channel": "witnessed",
+     "via": "she has the letter",
+     "confidence_milli": 1000
+    }
+   ]
+  },
+  {
+   "id": "f_referral_cause",
+   "about": "episode",
+   "claim": "The September referral was in the wrong slot of the tray the whole time; nobody lost it.",
+   "value": true,
+   "is_true": true,
+   "importance": 500,
+   "learnable_by": [
+    {
+     "resident": "yusra",
+     "channel": "witnessed",
+     "via": "she found it in the wrong slot weeks later",
+     "confidence_milli": 800
+    },
+    {
+     "resident": "hoda",
+     "channel": "told",
+     "via": "yusra, if she ever says it",
+     "confidence_milli": 900
+    }
+   ]
+  }
+ ]
+}

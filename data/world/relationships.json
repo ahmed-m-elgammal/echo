@@ -1,0 +1,385 @@
+{
+ "_note": "All 42 directed pairs are authored, not defaulted: a pair with all zeros is a pair that has never mattered. Seven GDD relationship axes are collapsed to four scalars; suspicion is derived from trust plus beliefs, and dependency is a fact, not a number.",
+ "schema_version": "1.0.0",
+ "kind": "manifest",
+ "payload": [
+  {
+   "from": "mariam",
+   "to": "yusra",
+   "trust_milli": 200,
+   "affection_milli": 100,
+   "resentment_milli": 0,
+   "respect_milli": 300
+  },
+  {
+   "from": "mariam",
+   "to": "nabil",
+   "trust_milli": -300,
+   "affection_milli": -200,
+   "resentment_milli": 500,
+   "respect_milli": -100,
+   "history": [
+    {
+     "t": -4204800,
+     "what": "the shop goodwill went to Nabil on a handshake after the fight, and Mariam was not in the room",
+     "delta_trust": -400
+    }
+   ]
+  },
+  {
+   "from": "mariam",
+   "to": "sami",
+   "trust_milli": 0,
+   "affection_milli": 0,
+   "resentment_milli": 0,
+   "respect_milli": 0
+  },
+  {
+   "from": "mariam",
+   "to": "abdo",
+   "trust_milli": 500,
+   "affection_milli": 200,
+   "resentment_milli": 0,
+   "respect_milli": 600
+  },
+  {
+   "from": "mariam",
+   "to": "hoda",
+   "trust_milli": 400,
+   "affection_milli": 100,
+   "resentment_milli": 0,
+   "respect_milli": 500
+  },
+  {
+   "from": "mariam",
+   "to": "rasha",
+   "trust_milli": 200,
+   "affection_milli": 50,
+   "resentment_milli": 0,
+   "respect_milli": 200
+  },
+  {
+   "from": "yusra",
+   "to": "mariam",
+   "trust_milli": 400,
+   "affection_milli": 200,
+   "resentment_milli": 0,
+   "respect_milli": 600
+  },
+  {
+   "from": "yusra",
+   "to": "nabil",
+   "trust_milli": 100,
+   "affection_milli": 100,
+   "resentment_milli": 100,
+   "respect_milli": 200
+  },
+  {
+   "from": "yusra",
+   "to": "sami",
+   "trust_milli": 200,
+   "affection_milli": 150,
+   "resentment_milli": 0,
+   "respect_milli": 100
+  },
+  {
+   "from": "yusra",
+   "to": "abdo",
+   "trust_milli": 600,
+   "affection_milli": 300,
+   "resentment_milli": 0,
+   "respect_milli": 700
+  },
+  {
+   "from": "yusra",
+   "to": "hoda",
+   "trust_milli": 500,
+   "affection_milli": 100,
+   "resentment_milli": 100,
+   "respect_milli": 600,
+   "history": [
+    {
+     "t": -129600,
+     "what": "the referral went missing on her watch and Hoda reissued it without ever mentioning it",
+     "delta_trust": 100
+    }
+   ]
+  },
+  {
+   "from": "yusra",
+   "to": "rasha",
+   "trust_milli": 200,
+   "affection_milli": 50,
+   "resentment_milli": 100,
+   "respect_milli": 200
+  },
+  {
+   "from": "nabil",
+   "to": "mariam",
+   "trust_milli": -200,
+   "affection_milli": -100,
+   "resentment_milli": 400,
+   "respect_milli": 100,
+   "history": [
+    {
+     "t": -4204800,
+     "what": "he bought the goodwill from her brother and she has never once congratulated him",
+     "delta_trust": -300
+    }
+   ]
+  },
+  {
+   "from": "nabil",
+   "to": "yusra",
+   "trust_milli": 300,
+   "affection_milli": 200,
+   "resentment_milli": 0,
+   "respect_milli": 300
+  },
+  {
+   "from": "nabil",
+   "to": "sami",
+   "trust_milli": 600,
+   "affection_milli": 700,
+   "resentment_milli": 0,
+   "respect_milli": 300
+  },
+  {
+   "from": "nabil",
+   "to": "abdo",
+   "trust_milli": 400,
+   "affection_milli": 300,
+   "resentment_milli": 0,
+   "respect_milli": 600
+  },
+  {
+   "from": "nabil",
+   "to": "hoda",
+   "trust_milli": 300,
+   "affection_milli": 100,
+   "resentment_milli": 0,
+   "respect_milli": 500
+  },
+  {
+   "from": "nabil",
+   "to": "rasha",
+   "trust_milli": -200,
+   "affection_milli": -300,
+   "resentment_milli": 400,
+   "respect_milli": -200,
+   "history": [
+    {
+     "t": -1051200,
+     "what": "she called him a thief in his own shop and he has not forgotten it",
+     "delta_trust": -400
+    }
+   ]
+  },
+  {
+   "from": "sami",
+   "to": "mariam",
+   "trust_milli": 100,
+   "affection_milli": 50,
+   "resentment_milli": 0,
+   "respect_milli": 300
+  },
+  {
+   "from": "sami",
+   "to": "yusra",
+   "trust_milli": 300,
+   "affection_milli": 300,
+   "resentment_milli": 0,
+   "respect_milli": 200
+  },
+  {
+   "from": "sami",
+   "to": "nabil",
+   "trust_milli": 500,
+   "affection_milli": 700,
+   "resentment_milli": 0,
+   "respect_milli": 400
+  },
+  {
+   "from": "sami",
+   "to": "abdo",
+   "trust_milli": 600,
+   "affection_milli": 600,
+   "resentment_milli": 0,
+   "respect_milli": 700
+  },
+  {
+   "from": "sami",
+   "to": "hoda",
+   "trust_milli": 300,
+   "affection_milli": 100,
+   "resentment_milli": 0,
+   "respect_milli": 400
+  },
+  {
+   "from": "sami",
+   "to": "rasha",
+   "trust_milli": 100,
+   "affection_milli": 50,
+   "resentment_milli": 0,
+   "respect_milli": 200
+  },
+  {
+   "from": "abdo",
+   "to": "mariam",
+   "trust_milli": 500,
+   "affection_milli": 200,
+   "resentment_milli": 0,
+   "respect_milli": 600
+  },
+  {
+   "from": "abdo",
+   "to": "yusra",
+   "trust_milli": 600,
+   "affection_milli": 400,
+   "resentment_milli": 0,
+   "respect_milli": 500
+  },
+  {
+   "from": "abdo",
+   "to": "nabil",
+   "trust_milli": 300,
+   "affection_milli": 300,
+   "resentment_milli": 100,
+   "respect_milli": 400
+  },
+  {
+   "from": "abdo",
+   "to": "sami",
+   "trust_milli": 500,
+   "affection_milli": 500,
+   "resentment_milli": 0,
+   "respect_milli": 200,
+   "history": [
+    {
+     "t": -86400,
+     "what": "the boy let him win at backgammon and then pretended he had not",
+     "delta_trust": 100
+    }
+   ]
+  },
+  {
+   "from": "abdo",
+   "to": "hoda",
+   "trust_milli": 600,
+   "affection_milli": 200,
+   "resentment_milli": 0,
+   "respect_milli": 600
+  },
+  {
+   "from": "abdo",
+   "to": "rasha",
+   "trust_milli": 200,
+   "affection_milli": 100,
+   "resentment_milli": 100,
+   "respect_milli": 200
+  },
+  {
+   "from": "hoda",
+   "to": "mariam",
+   "trust_milli": 400,
+   "affection_milli": 100,
+   "resentment_milli": 0,
+   "respect_milli": 500
+  },
+  {
+   "from": "hoda",
+   "to": "yusra",
+   "trust_milli": 300,
+   "affection_milli": 150,
+   "resentment_milli": 0,
+   "respect_milli": 300
+  },
+  {
+   "from": "hoda",
+   "to": "nabil",
+   "trust_milli": 100,
+   "affection_milli": 0,
+   "resentment_milli": 200,
+   "respect_milli": 200
+  },
+  {
+   "from": "hoda",
+   "to": "sami",
+   "trust_milli": 300,
+   "affection_milli": 100,
+   "resentment_milli": 0,
+   "respect_milli": 200
+  },
+  {
+   "from": "hoda",
+   "to": "abdo",
+   "trust_milli": 600,
+   "affection_milli": 300,
+   "resentment_milli": 0,
+   "respect_milli": 500
+  },
+  {
+   "from": "hoda",
+   "to": "rasha",
+   "trust_milli": 300,
+   "affection_milli": 100,
+   "resentment_milli": 0,
+   "respect_milli": 300
+  },
+  {
+   "from": "rasha",
+   "to": "mariam",
+   "trust_milli": 300,
+   "affection_milli": 100,
+   "resentment_milli": 0,
+   "respect_milli": 400
+  },
+  {
+   "from": "rasha",
+   "to": "yusra",
+   "trust_milli": 200,
+   "affection_milli": 100,
+   "resentment_milli": 100,
+   "respect_milli": 200
+  },
+  {
+   "from": "rasha",
+   "to": "nabil",
+   "trust_milli": -400,
+   "affection_milli": -300,
+   "resentment_milli": 700,
+   "respect_milli": -200,
+   "history": [
+    {
+     "t": -1051200,
+     "what": "he short-changed her mother on the credit book and called it a mistake in front of three neighbors",
+     "delta_trust": -500
+    }
+   ]
+  },
+  {
+   "from": "rasha",
+   "to": "sami",
+   "trust_milli": 100,
+   "affection_milli": 0,
+   "resentment_milli": 100,
+   "respect_milli": 100
+  },
+  {
+   "from": "rasha",
+   "to": "abdo",
+   "trust_milli": 300,
+   "affection_milli": 100,
+   "resentment_milli": 0,
+   "respect_milli": 400
+  },
+  {
+   "from": "rasha",
+   "to": "hoda",
+   "trust_milli": 400,
+   "affection_milli": 150,
+   "resentment_milli": 0,
+   "respect_milli": 500
+  }
+ ]
+}

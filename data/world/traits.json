@@ -1,0 +1,105 @@
+{
+  "_note": "Closed vocabulary for the MVP. A trait exists only if it moves at least one decision modifier (Appendix B). Adding a trait means adding a modifier, not an adjective.",
+  "schema_version": "1.0.0",
+  "kind": "manifest",
+  "payload": [
+    {
+      "id": "proud",
+      "name": "Proud",
+      "modifiers": { "esteem_weight": 250, "disclosure": -150, "conflict_avoid": -100, "blame_external": 100 },
+      "readable_in_play": "straightens when corrected",
+      "evidence": ["refuses a second helping", "answers a question with a question about your own work"]
+    },
+    {
+      "id": "meticulous",
+      "name": "Meticulous",
+      "modifiers": { "detail_attention": 250, "routine_rigidity": 150, "perception": 100 },
+      "readable_in_play": "notices what is a centimetre out of place",
+      "evidence": ["straightens the tray before leaving the room", "reads a label twice"]
+    },
+    {
+      "id": "guarded",
+      "name": "Guarded",
+      "modifiers": { "disclosure": -250, "credulity": -100, "helping": -50 },
+      "readable_in_play": "answers the question you asked and not the one you meant",
+      "evidence": ["changes the subject to the weather", "leaves a room when it gets personal"]
+    },
+    {
+      "id": "earnest",
+      "name": "Earnest",
+      "modifiers": { "helping": 200, "disclosure": 100, "credulity": 100 },
+      "readable_in_play": "takes on more than she was asked for",
+      "evidence": ["stays late to finish someone else's job", "believes a promise at face value"]
+    },
+    {
+      "id": "anxious",
+      "name": "Anxious",
+      "modifiers": { "risk_tolerance": -200, "credulity": 150, "conflict_avoid": 150, "perception": 100 },
+      "readable_in_play": "checks the same thing three times",
+      "evidence": ["rehearses a sentence before saying it", "assumes the worst reading of silence"]
+    },
+    {
+      "id": "generous",
+      "name": "Generous",
+      "modifiers": { "helping": 200, "esteem_weight": -100, "disclosure": 50 },
+      "readable_in_play": "gives away what he cannot afford to give",
+      "evidence": ["adds a handful of dates to a bag he already undercharged for", "pays for the coffee he did not drink"]
+    },
+    {
+      "id": "defensive",
+      "name": "Defensive",
+      "modifiers": { "blame_external": 250, "disclosure": -150, "conflict_avoid": 50 },
+      "readable_in_play": "explains before he is asked",
+      "evidence": ["mentions the accounts before anyone mentions money", "raises his voice at a quiet question"]
+    },
+    {
+      "id": "curious",
+      "name": "Curious",
+      "modifiers": { "perception": 200, "credulity": 100, "risk_tolerance": 100 },
+      "readable_in_play": "asks the follow-up question",
+      "evidence": ["opens the drawer to see how it is built", "reads the newspaper over a shoulder"]
+    },
+    {
+      "id": "restless",
+      "name": "Restless",
+      "modifiers": { "routine_rigidity": -200, "risk_tolerance": 200, "deliberation": -100 },
+      "readable_in_play": "is already halfway out of the chair",
+      "evidence": ["takes the long way for no reason", "changes the plan mid-sentence"]
+    },
+    {
+      "id": "loyal",
+      "name": "Loyal",
+      "modifiers": { "loyalty": 250, "disclosure": -100, "blame_external": -100 },
+      "readable_in_play": "takes the blame before the facts",
+      "evidence": ["covers for someone who did not ask to be covered for", "will not repeat a thing said in confidence"]
+    },
+    {
+      "id": "watchful",
+      "name": "Watchful",
+      "modifiers": { "perception": 250, "blame_external": 100, "deliberation": 50 },
+      "readable_in_play": "knows who came and went",
+      "evidence": ["sits facing the door", "answers a question about last Tuesday"]
+    },
+    {
+      "id": "pedantic",
+      "name": "Pedantic",
+      "modifiers": { "detail_attention": 200, "routine_rigidity": 200, "conflict_avoid": -50 },
+      "readable_in_play": "corrects the date, then the name",
+      "evidence": ["keeps a register nobody asked for", "will not let a small inaccuracy pass"]
+    },
+    {
+      "id": "kind",
+      "name": "Kind",
+      "modifiers": { "helping": 250, "disclosure": -50, "blame_external": -150 },
+      "readable_in_play": "makes room without being noticed",
+      "evidence": ["sits with the person nobody sits with", "carries a chair across the yard"]
+    },
+    {
+      "id": "blunt",
+      "name": "Blunt",
+      "modifiers": { "disclosure": 200, "conflict_avoid": -150, "credulity": -50 },
+      "readable_in_play": "says the true thing at the wrong volume",
+      "evidence": ["names the elephant in one sentence", "does not soften a no"]
+    }
+  ]
+}

@@ -1,0 +1,668 @@
+{
+ "_note": "One day: Thursday. t=0 is 07:00, t=840 is 21:00. flex_minutes is how far a block can slide when create_meeting nudges it; 0 means the resident will not move and the intervention is refused. interruptible=false blocks are the ones the episode depends on.",
+ "schema_version": "1.0.0",
+ "kind": "manifest",
+ "payload": [
+  {
+   "resident": "mariam",
+   "day": "thursday",
+   "blocks": [
+    {
+     "from": 0,
+     "to": 90,
+     "space": "mariam_flat",
+     "activity": "tea, shutters open, watching the hall yard",
+     "flex_minutes": 15,
+     "interruptible": true,
+     "needs_served": [
+      "hunger"
+     ]
+    },
+    {
+     "from": 90,
+     "to": 150,
+     "space": "building_yard",
+     "activity": "hanging washing, waiting for the hall to open",
+     "flex_minutes": 30,
+     "interruptible": true,
+     "needs_served": [
+      "belonging"
+     ]
+    },
+    {
+     "from": 150,
+     "to": 330,
+     "space": "mariam_flat",
+     "activity": "Mrs Fawzi's curtains, pinned and re-pinned",
+     "flex_minutes": 20,
+     "interruptible": true,
+     "needs_served": [
+      "duty"
+     ]
+    },
+    {
+     "from": 330,
+     "to": 390,
+     "space": "shop_front",
+     "activity": "buying thread and hearing whatever is being said",
+     "flex_minutes": 20,
+     "interruptible": true,
+     "needs_served": [
+      "hunger"
+     ]
+    },
+    {
+     "from": 390,
+     "to": 690,
+     "space": "mariam_flat",
+     "activity": "sewing, alone",
+     "flex_minutes": 30,
+     "interruptible": true,
+     "needs_served": [
+      "duty"
+     ]
+    },
+    {
+     "from": 690,
+     "to": 810,
+     "space": "hall_main",
+     "activity": "tenants' meeting, third row, near the door",
+     "flex_minutes": 0,
+     "interruptible": false,
+     "needs_served": [
+      "duty"
+     ]
+    },
+    {
+     "from": 810,
+     "to": 840,
+     "space": "building_yard",
+     "activity": "standing in the yard before going up",
+     "flex_minutes": 15,
+     "interruptible": true,
+     "needs_served": []
+    }
+   ]
+  },
+  {
+   "resident": "yusra",
+   "day": "thursday",
+   "blocks": [
+    {
+     "from": 0,
+     "to": 30,
+     "space": "yusra_flat",
+     "activity": "dressing, checking the register against the tray list",
+     "flex_minutes": 10,
+     "interruptible": true,
+     "needs_served": []
+    },
+    {
+     "from": 30,
+     "to": 70,
+     "space": "hall_main",
+     "activity": "unlocking, stacking chairs in fours",
+     "flex_minutes": 15,
+     "interruptible": true,
+     "needs_served": [
+      "duty"
+     ]
+    },
+    {
+     "from": 70,
+     "to": 90,
+     "space": "hall_store",
+     "activity": "checking the mail tray",
+     "flex_minutes": 0,
+     "interruptible": false,
+     "needs_served": [
+      "duty"
+     ]
+    },
+    {
+     "from": 90,
+     "to": 120,
+     "space": "hall_main",
+     "activity": "writing tonight's agenda on the board",
+     "flex_minutes": 15,
+     "interruptible": true,
+     "needs_served": [
+      "duty"
+     ]
+    },
+    {
+     "from": 120,
+     "to": 180,
+     "space": "clinic_waiting",
+     "activity": "collecting her own prescription",
+     "flex_minutes": 30,
+     "interruptible": true,
+     "needs_served": [
+      "energy"
+     ]
+    },
+    {
+     "from": 180,
+     "to": 300,
+     "space": "hall_main",
+     "activity": "phoning the courier, then the post office, then the courier again",
+     "flex_minutes": 0,
+     "interruptible": false,
+     "needs_served": [
+      "security"
+     ]
+    },
+    {
+     "from": 300,
+     "to": 480,
+     "space": "hall_main",
+     "activity": "looking for the roof quote, laying out chairs",
+     "flex_minutes": 20,
+     "interruptible": true,
+     "needs_served": [
+      "duty"
+     ]
+    },
+    {
+     "from": 480,
+     "to": 600,
+     "space": "hall_yard",
+     "activity": "waiting for the contractor who does not come",
+     "flex_minutes": 30,
+     "interruptible": true,
+     "needs_served": []
+    },
+    {
+     "from": 600,
+     "to": 690,
+     "space": "hall_main",
+     "activity": "final setup, water glasses, the register open",
+     "flex_minutes": 10,
+     "interruptible": true,
+     "needs_served": [
+      "duty"
+     ]
+    },
+    {
+     "from": 690,
+     "to": 840,
+     "space": "hall_main",
+     "activity": "running the meeting",
+     "flex_minutes": 0,
+     "interruptible": false,
+     "needs_served": [
+      "duty"
+     ]
+    }
+   ]
+  },
+  {
+   "resident": "nabil",
+   "day": "thursday",
+   "blocks": [
+    {
+     "from": 0,
+     "to": 150,
+     "space": "shop_front",
+     "activity": "opening, deliveries, the radio on the news station",
+     "flex_minutes": 20,
+     "interruptible": true,
+     "needs_served": [
+      "hunger"
+     ]
+    },
+    {
+     "from": 150,
+     "to": 240,
+     "space": "cafe_terrace",
+     "activity": "morning coffee and committee talk",
+     "flex_minutes": 30,
+     "interruptible": true,
+     "needs_served": [
+      "belonging"
+     ]
+    },
+    {
+     "from": 240,
+     "to": 360,
+     "space": "shop_front",
+     "activity": "the counter",
+     "flex_minutes": 20,
+     "interruptible": true,
+     "needs_served": [
+      "duty"
+     ]
+    },
+    {
+     "from": 360,
+     "to": 420,
+     "space": "shop_back",
+     "activity": "counting the week, checking the drawer",
+     "flex_minutes": 0,
+     "interruptible": false,
+     "needs_served": [
+      "security"
+     ]
+    },
+    {
+     "from": 420,
+     "to": 600,
+     "space": "shop_front",
+     "activity": "the counter, telling the same story twice",
+     "flex_minutes": 20,
+     "interruptible": true,
+     "needs_served": [
+      "esteem"
+     ]
+    },
+    {
+     "from": 600,
+     "to": 690,
+     "space": "shop_back",
+     "activity": "moving crates, folding the drawer paper away",
+     "flex_minutes": 0,
+     "interruptible": false,
+     "needs_served": [
+      "security"
+     ]
+    },
+    {
+     "from": 690,
+     "to": 840,
+     "space": "hall_main",
+     "activity": "the meeting, at the front, with the accounts",
+     "flex_minutes": 0,
+     "interruptible": false,
+     "needs_served": [
+      "esteem"
+     ]
+    }
+   ]
+  },
+  {
+   "resident": "sami",
+   "day": "thursday",
+   "blocks": [
+    {
+     "from": 0,
+     "to": 150,
+     "space": "shop_front",
+     "activity": "deliveries, stacking, the awning still torn",
+     "flex_minutes": 15,
+     "interruptible": true,
+     "needs_served": [
+      "duty"
+     ]
+    },
+    {
+     "from": 150,
+     "to": 180,
+     "space": "hall_yard",
+     "activity": "borrowing the hall ladder for the awning",
+     "flex_minutes": 10,
+     "interruptible": true,
+     "needs_served": [
+      "duty"
+     ]
+    },
+    {
+     "from": 180,
+     "to": 330,
+     "space": "shop_front",
+     "activity": "the counter",
+     "flex_minutes": 20,
+     "interruptible": true,
+     "needs_served": [
+      "duty"
+     ]
+    },
+    {
+     "from": 330,
+     "to": 390,
+     "space": "cafe_terrace",
+     "activity": "backgammon with Ustaz Abdo",
+     "flex_minutes": 30,
+     "interruptible": true,
+     "needs_served": [
+      "belonging"
+     ]
+    },
+    {
+     "from": 390,
+     "to": 600,
+     "space": "shop_front",
+     "activity": "the counter, watching the street",
+     "flex_minutes": 20,
+     "interruptible": true,
+     "needs_served": [
+      "duty"
+     ]
+    },
+    {
+     "from": 600,
+     "to": 660,
+     "space": "shop_back",
+     "activity": "stocking the crates",
+     "flex_minutes": 0,
+     "interruptible": false,
+     "needs_served": [
+      "security"
+     ]
+    },
+    {
+     "from": 660,
+     "to": 690,
+     "space": "shop_front",
+     "activity": "pulling the shutters half down",
+     "flex_minutes": 10,
+     "interruptible": true,
+     "needs_served": []
+    },
+    {
+     "from": 690,
+     "to": 840,
+     "space": "hall_main",
+     "activity": "the meeting, at the back, next to the door",
+     "flex_minutes": 0,
+     "interruptible": false,
+     "needs_served": []
+    }
+   ]
+  },
+  {
+   "resident": "abdo",
+   "day": "thursday",
+   "blocks": [
+    {
+     "from": 0,
+     "to": 120,
+     "space": "cafe_terrace",
+     "activity": "the newspaper, first coffee, reading aloud to nobody",
+     "flex_minutes": 20,
+     "interruptible": true,
+     "needs_served": [
+      "hunger",
+      "belonging"
+     ]
+    },
+    {
+     "from": 120,
+     "to": 240,
+     "space": "hall_main",
+     "activity": "unlocking, reading the board, straightening chairs",
+     "flex_minutes": 15,
+     "interruptible": true,
+     "needs_served": [
+      "duty"
+     ]
+    },
+    {
+     "from": 240,
+     "to": 330,
+     "space": "hall_back_room",
+     "activity": "resting his eyes",
+     "flex_minutes": 20,
+     "interruptible": true,
+     "needs_served": [
+      "energy"
+     ]
+    },
+    {
+     "from": 330,
+     "to": 390,
+     "space": "cafe_terrace",
+     "activity": "backgammon with Sami",
+     "flex_minutes": 30,
+     "interruptible": true,
+     "needs_served": [
+      "belonging"
+     ]
+    },
+    {
+     "from": 390,
+     "to": 480,
+     "space": "hall_main",
+     "activity": "sitting in the back chair, the door propped",
+     "flex_minutes": 10,
+     "interruptible": true,
+     "needs_served": [
+      "duty"
+     ]
+    },
+    {
+     "from": 480,
+     "to": 600,
+     "space": "cafe_terrace",
+     "activity": "the afternoon, the second newspaper",
+     "flex_minutes": 30,
+     "interruptible": true,
+     "needs_served": [
+      "belonging"
+     ]
+    },
+    {
+     "from": 600,
+     "to": 690,
+     "space": "hall_main",
+     "activity": "setting the long table for the meeting",
+     "flex_minutes": 10,
+     "interruptible": true,
+     "needs_served": [
+      "duty"
+     ]
+    },
+    {
+     "from": 690,
+     "to": 840,
+     "space": "hall_main",
+     "activity": "chairing the meeting",
+     "flex_minutes": 0,
+     "interruptible": false,
+     "needs_served": [
+      "duty"
+     ]
+    }
+   ]
+  },
+  {
+   "resident": "hoda",
+   "day": "thursday",
+   "blocks": [
+    {
+     "from": 0,
+     "to": 60,
+     "space": "clinic_flat",
+     "activity": "breakfast, notes, the funding letter face down",
+     "flex_minutes": 10,
+     "interruptible": true,
+     "needs_served": []
+    },
+    {
+     "from": 60,
+     "to": 300,
+     "space": "clinic_room",
+     "activity": "patients",
+     "flex_minutes": 20,
+     "interruptible": true,
+     "needs_served": [
+      "duty"
+     ]
+    },
+    {
+     "from": 300,
+     "to": 330,
+     "space": "clinic_waiting",
+     "activity": "the queue, the fan, a word with whoever is waiting",
+     "flex_minutes": 20,
+     "interruptible": true,
+     "needs_served": [
+      "duty"
+     ]
+    },
+    {
+     "from": 330,
+     "to": 420,
+     "space": "clinic_room",
+     "activity": "patients",
+     "flex_minutes": 20,
+     "interruptible": true,
+     "needs_served": [
+      "duty"
+     ]
+    },
+    {
+     "from": 420,
+     "to": 480,
+     "space": "cafe_terrace",
+     "activity": "one coffee, alone, facing the street",
+     "flex_minutes": 30,
+     "interruptible": true,
+     "needs_served": [
+      "belonging"
+     ]
+    },
+    {
+     "from": 480,
+     "to": 600,
+     "space": "clinic_room",
+     "activity": "paperwork, the funding letter again",
+     "flex_minutes": 15,
+     "interruptible": true,
+     "needs_served": [
+      "duty"
+     ]
+    },
+    {
+     "from": 600,
+     "to": 690,
+     "space": "clinic_flat",
+     "activity": "changing, eating standing up",
+     "flex_minutes": 15,
+     "interruptible": true,
+     "needs_served": [
+      "hunger"
+     ]
+    },
+    {
+     "from": 690,
+     "to": 780,
+     "space": "hall_main",
+     "activity": "the meeting, back row",
+     "flex_minutes": 0,
+     "interruptible": false,
+     "needs_served": [
+      "duty"
+     ]
+    },
+    {
+     "from": 780,
+     "to": 840,
+     "space": "clinic_room",
+     "activity": "closing up",
+     "flex_minutes": 10,
+     "interruptible": true,
+     "needs_served": [
+      "duty"
+     ]
+    }
+   ]
+  },
+  {
+   "resident": "rasha",
+   "day": "thursday",
+   "blocks": [
+    {
+     "from": 0,
+     "to": 150,
+     "space": "rasha_flat",
+     "activity": "sleeping after the shift",
+     "flex_minutes": 30,
+     "interruptible": true,
+     "needs_served": [
+      "energy"
+     ]
+    },
+    {
+     "from": 150,
+     "to": 180,
+     "space": "rasha_flat",
+     "activity": "awake, at the window, not trying very hard",
+     "flex_minutes": 10,
+     "interruptible": true,
+     "needs_served": []
+    },
+    {
+     "from": 180,
+     "to": 240,
+     "space": "rasha_flat",
+     "activity": "trying to sleep again",
+     "flex_minutes": 20,
+     "interruptible": true,
+     "needs_served": [
+      "energy"
+     ]
+    },
+    {
+     "from": 240,
+     "to": 300,
+     "space": "shop_front",
+     "activity": "bread and milk, and whatever gets said",
+     "flex_minutes": 20,
+     "interruptible": true,
+     "needs_served": [
+      "hunger"
+     ]
+    },
+    {
+     "from": 300,
+     "to": 480,
+     "space": "rasha_flat",
+     "activity": "sleep",
+     "flex_minutes": 30,
+     "interruptible": true,
+     "needs_served": [
+      "energy"
+     ]
+    },
+    {
+     "from": 480,
+     "to": 540,
+     "space": "building_roof",
+     "activity": "air, one cigarette, the whole Borough below",
+     "flex_minutes": 20,
+     "interruptible": true,
+     "needs_served": [
+      "belonging"
+     ]
+    },
+    {
+     "from": 540,
+     "to": 690,
+     "space": "rasha_flat",
+     "activity": "getting ready for the shift",
+     "flex_minutes": 15,
+     "interruptible": true,
+     "needs_served": []
+    },
+    {
+     "from": 690,
+     "to": 810,
+     "space": "hall_main",
+     "activity": "the meeting, at the back, on her way out",
+     "flex_minutes": 0,
+     "interruptible": false,
+     "needs_served": []
+    },
+    {
+     "from": 810,
+     "to": 840,
+     "space": "building_yard",
+     "activity": "leaving for work",
+     "flex_minutes": 10,
+     "interruptible": true,
+     "needs_served": []
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,515 @@
+{
+  "_note": "Seven residents of Haret el-Sabr. The history field is authored and never generated: it is what stops four traits from producing seven permuted stat blocks. if_untouched is the episode's null attractor.",
+  "schema_version": "1.0.0",
+  "kind": "manifest",
+  "payload": [
+    {
+      "id": "mariam",
+      "name": "Mariam Haddad",
+      "age": 41,
+      "pronouns": "she/her",
+      "role": "seamstress, works from the flat; took over her father's trade",
+      "home_space": "mariam_flat",
+      "portrait_id": "por_mariam",
+      "history": "Mariam took over her father's tailoring when his sight went, and kept the flat when her brother Tarek left for Alexandria eight years ago after the fight over the shop's goodwill. She has paid the hall's electricity bill anonymously since the winter the hall's meter was cut, because she believes the Haddads still owe the neighborhood for that fight. She tells people she has no brother, and the ones who have known her longest let her say it. She is the best seamstress in the Borough and the worst person in it at accepting help.",
+      "traits": [
+        "proud",
+        "meticulous",
+        "guarded",
+        "kind"
+      ],
+      "needs": {
+        "energy": 640,
+        "hunger": 700,
+        "belonging": 300,
+        "security": 380,
+        "esteem": 420,
+        "duty": 620
+      },
+      "goals": [
+        "g_mariam_hear_from_tarek",
+        "g_mariam_keep_face"
+      ],
+      "perception": {
+        "acuity_permille": 820,
+        "notices": [
+          "objects_out_of_place",
+          "being_watched",
+          "a hem that is wrong"
+        ],
+        "misses": [
+          "social_subtext",
+          "that someone is being kind to her"
+        ]
+      },
+      "speech": {
+        "register": "clipped and precise, deflects into work talk, never raises her voice and never repeats herself",
+        "tells": [
+          "touches her collar when she is lying",
+          "calls people by their full name when she is angry"
+        ]
+      },
+      "secrets": [
+        {
+          "id": "sec_mariam_bill",
+          "text": "She pays the hall's electricity bill and has never told anyone.",
+          "reveals_fact": "f_hall_bill_paid",
+          "known_by": [
+            "mariam"
+          ],
+          "pressure_to_tell": 150
+        },
+        {
+          "id": "sec_mariam_brother",
+          "text": "She wrote to Tarek twice and got no answer, and she has never told anyone she wrote.",
+          "reveals_fact": "f_mariam_wrote_twice",
+          "known_by": [
+            "mariam"
+          ],
+          "pressure_to_tell": 400
+        }
+      ],
+      "boundaries": [
+        "will not discuss Tarek with anyone she has not known for years",
+        "will not take money or favors from the committee"
+      ],
+      "if_untouched": "Waits in the yard from nine with the washing, works until half past six, goes to the meeting, says nothing about the letter, and sews until two in the morning."
+    },
+    {
+      "id": "yusra",
+      "name": "Yusra Kamel",
+      "age": 23,
+      "pronouns": "she/her",
+      "role": "volunteer at the community hall; two mornings a week at the pharmacy counter",
+      "home_space": "yusra_flat",
+      "portrait_id": "por_yusra",
+      "history": "Yusra took the hall's mail and minutes when she was nineteen because nobody else would, and has not worked out how to put them down. In September a clinic referral went missing on her watch and Dr. Hoda had to reissue it; nobody accused her of anything, which was worse. She keeps the register, the tray, the keys rota and the agenda, and she is the only person in the Borough who knows where all four are. She wants the roof fixed before winter because she promised the committee she would get it done.",
+      "traits": [
+        "earnest",
+        "anxious",
+        "meticulous",
+        "loyal"
+      ],
+      "needs": {
+        "energy": 520,
+        "hunger": 600,
+        "belonging": 560,
+        "security": 320,
+        "esteem": 380,
+        "duty": 780
+      },
+      "goals": [
+        "g_yusra_save_meeting",
+        "g_yusra_avoid_blame"
+      ],
+      "perception": {
+        "acuity_permille": 760,
+        "notices": [
+          "a discrepancy in a list",
+          "who has not been thanked",
+          "the sound of the hall door"
+        ],
+        "misses": [
+          "that she is being lied to kindly",
+          "how she sounds to older people"
+        ]
+      },
+      "speech": {
+        "register": "fast, apologetic, over-explains, starts sentences with 'I was just'",
+        "tells": [
+          "laughs at the end of a sentence that is not funny",
+          "repeats the last word of a question back"
+        ]
+      },
+      "secrets": [
+        {
+          "id": "sec_yusra_referral",
+          "text": "The September referral was in the tray the whole time; she had put it in the wrong slot herself.",
+          "reveals_fact": "f_referral_lost",
+          "known_by": [
+            "yusra"
+          ],
+          "pressure_to_tell": 500
+        },
+        {
+          "id": "sec_yusra_missing",
+          "text": "The letter is missing and she has told Mariam it never arrived.",
+          "reveals_fact": "f_yusra_lied",
+          "known_by": [
+            "yusra"
+          ],
+          "pressure_to_tell": 650
+        }
+      ],
+      "boundaries": [
+        "will not let anyone else hold the register",
+        "will not cry in the hall"
+      ],
+      "if_untouched": "Searches the store room twice, tells Mariam the post has not come, runs the meeting on the roof quote alone, and goes home without saying what is missing."
+    },
+    {
+      "id": "nabil",
+      "name": "Nabil Shukri",
+      "age": 52,
+      "pronouns": "he/him",
+      "role": "shopkeeper; tenants' committee treasurer",
+      "home_space": "flat_above_shop",
+      "portrait_id": "por_nabil",
+      "history": "Nabil bought the goodwill of the corner shop from Tarek Haddad in 2019 on a handshake and a page he cannot now find, and has told the story of that purchase so many times that he believes the version where Tarek was desperate. He has been subletting the shop's back room to a mobile-phone repairman since March and calls it renovation, because the supplier's account is three months behind and the committee would take the shop's licence if they knew. He is genuinely generous with bread and genuinely frightened of being seen as a man who cheats.",
+      "traits": [
+        "proud",
+        "generous",
+        "defensive",
+        "blunt"
+      ],
+      "needs": {
+        "energy": 700,
+        "hunger": 620,
+        "belonging": 600,
+        "security": 280,
+        "esteem": 560,
+        "duty": 500
+      },
+      "goals": [
+        "g_nabil_keep_shop",
+        "g_nabil_keep_face_committee"
+      ],
+      "perception": {
+        "acuity_permille": 700,
+        "notices": [
+          "who is whispering",
+          "money owed to him",
+          "a slight from the committee"
+        ],
+        "misses": [
+          "what his own voice is doing",
+          "that his nephew is covering for him"
+        ]
+      },
+      "speech": {
+        "register": "loud, warm, anecdotal, turns every subject into a story where he was right",
+        "tells": [
+          "says 'wallahi' before a lie",
+          "offers food when he is losing an argument"
+        ]
+      },
+      "secrets": [
+        {
+          "id": "sec_nabil_sublease",
+          "text": "The back room is sublet and the renovation is a story.",
+          "reveals_fact": "f_sublease",
+          "known_by": [
+            "nabil",
+            "sami"
+          ],
+          "pressure_to_tell": 250
+        },
+        {
+          "id": "sec_nabil_debt",
+          "text": "He short-changed Rasha's mother on a credit book two winters ago and never corrected it.",
+          "reveals_fact": "f_nabil_debt",
+          "known_by": [
+            "nabil",
+            "rasha"
+          ],
+          "pressure_to_tell": 300
+        }
+      ],
+      "boundaries": [
+        "will not be called a thief in his own shop",
+        "will not discuss the accounts with anyone who is not on the committee"
+      ],
+      "if_untouched": "Opens at seven, holds court at the cafe at half nine, says nothing about the back room at the meeting, and closes up wondering who has been in the hall."
+    },
+    {
+      "id": "sami",
+      "name": "Sami Fahmy",
+      "age": 19,
+      "pronouns": "he/him",
+      "role": "counter boy at the corner shop; Nabil's nephew",
+      "home_space": "flat_above_shop",
+      "portrait_id": "por_sami",
+      "history": "Sami came to the Borough at fifteen when his mother remarried and there was no room, and Nabil gave him the counter and a bed above the shop without being asked twice. He is saving for a place of his own in Cairo and is about a third of the way there. He plays backgammon with Ustaz Abdo at the cafe because Abdo lets him win sometimes and does not tell him so. He would take a beating before he would let anyone say his uncle cheated them, which is exactly the kind of loyalty that makes a nineteen-year-old do something stupid in ten seconds.",
+      "traits": [
+        "curious",
+        "restless",
+        "loyal",
+        "blunt"
+      ],
+      "needs": {
+        "energy": 760,
+        "hunger": 640,
+        "belonging": 620,
+        "security": 460,
+        "esteem": 400,
+        "duty": 700
+      },
+      "goals": [
+        "g_sami_leave_borough",
+        "g_sami_stay_loyal"
+      ],
+      "perception": {
+        "acuity_permille": 880,
+        "notices": [
+          "who is nervous",
+          "an envelope with a stamp on it",
+          "the difference between a lie and a joke"
+        ],
+        "misses": [
+          "consequences two steps out",
+          "that an adult is frightened of him"
+        ]
+      },
+      "speech": {
+        "register": "quick, funny, deflects with a joke, drops the joke when he is scared",
+        "tells": [
+          "over-explains what he was doing",
+          "says 'ask anybody'"
+        ]
+      },
+      "secrets": [
+        {
+          "id": "sec_sami_letter",
+          "text": "He took the envelope from the hall because it had Tarek Haddad's name on it and he knew what that name does to his uncle.",
+          "reveals_fact": "f_sami_took",
+          "known_by": [
+            "sami"
+          ],
+          "pressure_to_tell": 550
+        },
+        {
+          "id": "sec_sami_unopened",
+          "text": "He never opened it, and that matters more to him than anyone will believe.",
+          "reveals_fact": "f_sami_motive",
+          "known_by": [
+            "sami"
+          ],
+          "pressure_to_tell": 700
+        }
+      ],
+      "boundaries": [
+        "will not say a word against his uncle in front of strangers",
+        "will not be called a thief by someone who has not asked him"
+      ],
+      "if_untouched": "Works the counter, plays backgammon at half twelve, moves the envelope somewhere worse at five when Nabil starts asking questions, and says nothing at the meeting."
+    },
+    {
+      "id": "abdo",
+      "name": "Ustaz Abdel-Rahman Selim",
+      "age": 66,
+      "pronouns": "he/him",
+      "role": "retired schoolteacher; holds the hall keys; reads the newspaper aloud at the cafe",
+      "home_space": "hall_back_room",
+      "portrait_id": "por_abdo",
+      "history": "Abdo taught Arabic in the Borough's school for thirty-one years and still corrects the hand-written notices on the hall board with a pencil he keeps for it. He has held the hall keys since 2011 and takes the responsibility seriously enough to unlock the hall at nine and lock it at nine, every day, including the days nobody comes. His sight has been going for two years and he has arranged his whole routine around not needing it, which is why nobody has noticed, and why a tray label at arm's length is now invisible to him.",
+      "traits": [
+        "pedantic",
+        "kind",
+        "proud"
+      ],
+      "needs": {
+        "energy": 560,
+        "hunger": 700,
+        "belonging": 380,
+        "security": 520,
+        "esteem": 340,
+        "duty": 820
+      },
+      "goals": [
+        "g_abdo_keep_hall",
+        "g_abdo_be_needed"
+      ],
+      "perception": {
+        "acuity_permille": 380,
+        "notices": [
+          "a chair out of line",
+          "a door left unlocked",
+          "the smell of the store room"
+        ],
+        "misses": [
+          "anything written at arm's length",
+          "a face across the yard",
+          "that he has been asked the same question twice"
+        ]
+      },
+      "speech": {
+        "register": "formal, corrects your grammar affectionately, repeats a good sentence twice",
+        "tells": [
+          "says 'I will look into it' when he cannot see it",
+          "calls everyone 'my son' or 'my daughter'"
+        ]
+      },
+      "secrets": [
+        {
+          "id": "sec_abdo_eyes",
+          "text": "He cannot read at arm's length any more and has told nobody.",
+          "reveals_fact": "f_abdo_eyes",
+          "known_by": [
+            "abdo",
+            "hoda"
+          ],
+          "pressure_to_tell": 200
+        },
+        {
+          "id": "sec_abdo_tray",
+          "text": "He moved the mail tray into the cupboard on Wednesday evening because the floor was wet, and forgot.",
+          "reveals_fact": "f_tray_moved",
+          "known_by": [
+            "abdo"
+          ],
+          "pressure_to_tell": 300
+        }
+      ],
+      "boundaries": [
+        "will not hand the keys to anyone under thirty",
+        "will not admit in public that he cannot read something"
+      ],
+      "if_untouched": "Unlocks at nine, sits in the back chair until one, plays backgammon at half twelve, chairs the meeting by habit, and locks up at nine without ever knowing he moved the letter."
+    },
+    {
+      "id": "hoda",
+      "name": "Dr. Hoda Nassar",
+      "age": 38,
+      "pronouns": "she/her",
+      "role": "runs the two-room clinic on the corner",
+      "home_space": "clinic_flat",
+      "portrait_id": "por_hoda",
+      "history": "Hoda came back to the Borough to run the clinic after her marriage ended, which she describes as a coincidence and everyone else describes as a return home. She is the only person Abdo has told about his eyes, in the consulting room, in October, on the condition that she does nothing about it. She has been trying to get the hall for a blood drive for a year because the clinic's funding is reviewed in January and a drive is the cheapest argument she has. She is careful, and the care looks like distance to people who want her to be warm.",
+      "traits": [
+        "watchful",
+        "guarded",
+        "kind"
+      ],
+      "needs": {
+        "energy": 600,
+        "hunger": 660,
+        "belonging": 340,
+        "security": 560,
+        "esteem": 480,
+        "duty": 760
+      },
+      "goals": [
+        "g_hoda_protect_patients",
+        "g_hoda_get_blood_drive"
+      ],
+      "perception": {
+        "acuity_permille": 900,
+        "notices": [
+          "a hand that shakes",
+          "who is standing too close to someone",
+          "a symptom being described as a personality"
+        ],
+        "misses": [
+          "that her carefulness reads as coldness",
+          "gossip she has decided not to hear"
+        ]
+      },
+      "speech": {
+        "register": "measured, asks one more question than you wanted, never repeats a confidence",
+        "tells": [
+          "writes something down when she is uncomfortable",
+          "answers a personal question with a clinical one"
+        ]
+      },
+      "secrets": [
+        {
+          "id": "sec_hoda_eyes",
+          "text": "Abdo told her about his sight in October and asked her to leave it alone.",
+          "reveals_fact": "f_abdo_eyes",
+          "known_by": [
+            "abdo",
+            "hoda"
+          ],
+          "pressure_to_tell": 350
+        },
+        {
+          "id": "sec_hoda_funding",
+          "text": "The clinic's funding review in January is worse than she has told anyone.",
+          "reveals_fact": "f_clinic_funding",
+          "known_by": [
+            "hoda"
+          ],
+          "pressure_to_tell": 250
+        }
+      ],
+      "boundaries": [
+        "will not repeat what is said in the consulting room",
+        "will not ask a favor of the committee she cannot repay"
+      ],
+      "if_untouched": "Sees patients until four, drinks one coffee at the cafe alone, sits at the back of the meeting, does not get her five minutes on the agenda, and locks the clinic at eight."
+    },
+    {
+      "id": "rasha",
+      "name": "Rasha Fouad",
+      "age": 34,
+      "pronouns": "she/her",
+      "role": "night shift at a call centre across the river; lives opposite Mariam",
+      "home_space": "rasha_flat",
+      "portrait_id": "por_rasha",
+      "history": "Rasha works eleven to seven and sleeps in the afternoon, badly, which is how she has come to know the Borough better than the people who live in it during the day. Two winters ago Nabil short-changed her mother on a credit book and called it a mistake in front of three neighbors, and Rasha has been waiting for a way to make him say it out loud ever since. She is not a gossip; she is a witness with nowhere to put what she saw, which is more dangerous.",
+      "traits": [
+        "watchful",
+        "blunt",
+        "defensive",
+        "restless"
+      ],
+      "needs": {
+        "energy": 280,
+        "hunger": 620,
+        "belonging": 400,
+        "security": 420,
+        "esteem": 460,
+        "duty": 400
+      },
+      "goals": [
+        "g_rasha_sleep",
+        "g_rasha_settle_score"
+      ],
+      "perception": {
+        "acuity_permille": 950,
+        "notices": [
+          "who leaves a building and when",
+          "a lie told to be kind",
+          "a face at a window"
+        ],
+        "misses": [
+          "how much of what she saw she actually saw",
+          "that she is tired enough to be wrong"
+        ]
+      },
+      "speech": {
+        "register": "flat, fast, no cushioning, ends statements with a small challenge",
+        "tells": [
+          "says 'I'm not saying anything, I'm saying'",
+          "looks at the door while she talks"
+        ]
+      },
+      "secrets": [
+        {
+          "id": "sec_rasha_saw",
+          "text": "She saw a young man leave the hall on Thursday morning with something flat under his jacket, and she is not certain of the hour.",
+          "reveals_fact": "f_rasha_saw",
+          "known_by": [
+            "rasha"
+          ],
+          "pressure_to_tell": 600
+        },
+        {
+          "id": "sec_rasha_mother",
+          "text": "Her mother's credit book is in her drawer, in her mother's hand, with the wrong total.",
+          "reveals_fact": "f_nabil_debt",
+          "known_by": [
+            "rasha",
+            "nabil"
+          ],
+          "pressure_to_tell": 450
+        }
+      ],
+      "boundaries": [
+        "will not be told she is imagining it",
+        "will not go to the committee about her mother"
+      ],
+      "if_untouched": "Cannot sleep, sees the shop boy come out of the hall yard at twenty to ten, mentions it once in the shop at half eleven, and by the meeting it has become a story she did not start."
+    }
+  ]
+}
