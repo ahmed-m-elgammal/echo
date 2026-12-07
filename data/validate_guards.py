@@ -716,15 +716,22 @@ print("possession: %d hands a guard reads, %d moves into a hand, %d objects plac
       % (len(hand_reads), len(hand_writes), len(placed | moved), len(possession_pending_seen)))
 print("vocabulary: %d guards read a resident attribute, the form the grammar deleted"
       % len(vocabulary))
-print("need terms: %d read by a rule, %d of them reachable from the authored value and the "
-      "deltas the day applies" % (len(need_terms), len(need_terms) - len(unreachable_needs)))
-print("constant terms: %d of %d test a value no rule moves: %d constant by design, "
-      "%d only the player can move, %d dead"
-      % (len(constant_terms), len(dump_terms), len(constant_buckets["by design"]),
-         len(constant_buckets["player"]), len(constant_buckets["dead"])))
-for label in ("by design", "player", "dead"):
-    if constant_buckets[label]:
-        print("  %s: %s" % (label, "; ".join(constant_buckets[label])))
+if not dump_terms:
+    # A zero here would be a measurement that did no work: the term-level checks read the
+    # parser's dump, and without one they have nothing to count. Say so instead of printing
+    # a zero a reader would take for a pass.
+    print("need terms: not measured, no parser dump at %s (set CONTRACT_DUMP)" % DUMP)
+    print("constant terms: not measured, no parser dump at %s" % DUMP)
+else:
+    print("need terms: %d read by a rule, %d of them reachable from the authored value and the "
+          "deltas the day applies" % (len(need_terms), len(need_terms) - len(unreachable_needs)))
+    print("constant terms: %d of %d test a value no rule moves: %d constant by design, "
+          "%d only the player can move, %d dead"
+          % (len(constant_terms), len(dump_terms), len(constant_buckets["by design"]),
+             len(constant_buckets["player"]), len(constant_buckets["dead"])))
+    for label in ("by design", "player", "dead"):
+        if constant_buckets[label]:
+            print("  %s: %s" % (label, "; ".join(constant_buckets[label])))
 print("presence: %d of %d guards name a space or a move nobody makes when the rule could fire"
       % (len(no_presence), len(payload)))
 print("reach: %d of %d rules have a tick at which every term it evaluates can be true at once"
