@@ -294,7 +294,9 @@ In order. Steps 1-3 are doc and data; no gameplay code before step 4.
 
 CI enforces the first six; a reviewer enforces the rest.
 
-- `godot --headless --path . --import` succeeds with no new errors.
+- `godot --headless --path . --import` succeeds with no new errors. Run it before the
+  tests after a pull: a script run without it can load a stale class cache, and a commit
+  that adds a `class_name` then reports fewer suites with no failures instead of an error.
 - `godot --headless --path . --script res://tests/run_tests.gd` exits 0 with the new
   tests included.
 - `python3 data/validate_data.py` and `python3 data/validate_network.py` pass.

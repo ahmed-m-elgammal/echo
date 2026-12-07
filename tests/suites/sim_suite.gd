@@ -23,7 +23,7 @@ func _content_config() -> Dictionary:
 
 func _boot(h: TestHarness) -> void:
 	h.suite("sim: the episode boots from content")
-	var sim := EchoSim.create(&"the_missing_letter", 20261207, _config)
+	var sim := h.sim(&"the_missing_letter", 20261207, _config)
 	var episode: Dictionary = sim.q_episode()
 	h.equal(String(episode["status"]), "running", "the world starts")
 	h.equal(int(episode["clock_end_t"]), 50400, "the day ends at 50400 seconds")
@@ -45,8 +45,8 @@ func _boot(h: TestHarness) -> void:
 
 func _determinism(h: TestHarness) -> void:
 	h.suite("sim: determinism, proven by digest and by event ids")
-	var a := EchoSim.create(&"the_missing_letter", 4242, _config)
-	var b := EchoSim.create(&"the_missing_letter", 4242, _config)
+	var a := h.sim(&"the_missing_letter", 4242, _config)
+	var b := h.sim(&"the_missing_letter", 4242, _config)
 	h.equal(a.digest(), b.digest(), "two fresh worlds with the same seed hash the same")
 	a.advance_to(50400)
 	b.advance_to(50400)
@@ -67,7 +67,7 @@ func _determinism(h: TestHarness) -> void:
 	h.expect(int(first["notability"]) > 0, "an absence is notable")
 
 	h.suite("sim: the event stream does not depend on how time is asked for")
-	var chunked := EchoSim.create(&"the_missing_letter", 4242, _config)
+	var chunked := h.sim(&"the_missing_letter", 4242, _config)
 	for i in 60:
 		chunked.advance_to((i + 1) * 840)
 	h.equal(chunked.digest(), a.digest(), "sixty small advances reach the same state as one large one")
@@ -79,7 +79,7 @@ func _determinism(h: TestHarness) -> void:
 
 func _restore(h: TestHarness) -> void:
 	h.suite("sim: snapshot and restore, taken mid-run")
-	var original := EchoSim.create(&"the_missing_letter", 777, _config)
+	var original := h.sim(&"the_missing_letter", 777, _config)
 	original.advance_to(9000)
 	var snap: Dictionary = original.snapshot()
 	var digest_at_snapshot: String = original.digest()
@@ -90,7 +90,7 @@ func _restore(h: TestHarness) -> void:
 	# real load hands it back next to the snapshot. That is what this line stands
 	# in for, and it is why the restore has to take each id from its record.
 	snap["log"] = original.q_events({})
-	var restored := EchoSim.create(&"the_missing_letter", 777, _config)
+	var restored := h.sim(&"the_missing_letter", 777, _config)
 	restored.restore(snap)
 	h.equal(restored.digest(), original.digest(), "restore reproduces the state hash exactly")
 	original.advance_to(50400)
@@ -128,7 +128,7 @@ func _need_clock(h: TestHarness) -> void:
 	h.expect(not world.touch_need("abdo", "restlessness", -100, 700), "a need the world does not have is refused")
 	h.expect(not world.touch_need("nobody", "rest", -100, 700), "and so is a resident it does not have")
 
-	var sim := EchoSim.create(&"the_missing_letter", 9, _config)
+	var sim := h.sim(&"the_missing_letter", 9, _config)
 	var a: Dictionary = sim.snapshot()
 	var b: Dictionary = a.duplicate(true)
 	var who := String((b["residents"] as Dictionary).keys()[0])
