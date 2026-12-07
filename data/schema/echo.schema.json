@@ -5,7 +5,7 @@
   "description": "Single source of truth for authored world data and for the runtime records the headless simulation emits. Keys beginning with an underscore are notes for humans and are ignored by loaders.",
   "version": "1.0.0",
   "conventions": {
-    "time": "Authored times are integer minutes: schedule block from/to, beat at_t, flex_minutes, clock_end_t. The loader compiles every authored time to integer seconds, so inside the simulation t is integer seconds from episode start (docs/07 D1) while a designer keeps writing minutes (docs/01). No wall clock, no floats, no timezones inside the simulation.",
+    "time": "Authored times are integer minutes: schedule block from/to, beat at_t, flex_minutes, clock_end_t. The loader compiles every authored time to integer seconds, so inside the simulation t is integer seconds from episode start (docs/07 D1) while a designer keeps writing minutes (docs/01). No wall clock, no floats, no timezones inside the simulation. A time may be negative: an authored belief acquired before the episode starts carries a negative t, so the time fields are deliberately unbounded above and below rather than given an arbitrary floor.",
     "scaled": "Every continuous quantity is an integer in thousandths. 1000 == 1.0. Fields end in _milli.",
     "probability": "Probabilities are integer per-mille, 0..1000. Fields end in _permille.",
     "salience": "Integer 0..1000. Drives memory encoding and log retention.",
@@ -75,40 +75,64 @@
           "additionalProperties": false,
           "properties": {
             "deliberation": {
-              "type": "integer"
+              "type": "integer",
+              "minimum": -1000,
+              "maximum": 1000
             },
             "credulity": {
-              "type": "integer"
+              "type": "integer",
+              "minimum": -1000,
+              "maximum": 1000
             },
             "conflict_avoid": {
-              "type": "integer"
+              "type": "integer",
+              "minimum": -1000,
+              "maximum": 1000
             },
             "detail_attention": {
-              "type": "integer"
+              "type": "integer",
+              "minimum": -1000,
+              "maximum": 1000
             },
             "loyalty": {
-              "type": "integer"
+              "type": "integer",
+              "minimum": -1000,
+              "maximum": 1000
             },
             "risk_tolerance": {
-              "type": "integer"
+              "type": "integer",
+              "minimum": -1000,
+              "maximum": 1000
             },
             "disclosure": {
-              "type": "integer"
+              "type": "integer",
+              "minimum": -1000,
+              "maximum": 1000
             },
             "blame_external": {
-              "type": "integer"
+              "type": "integer",
+              "minimum": -1000,
+              "maximum": 1000
             },
             "helping": {
-              "type": "integer"
+              "type": "integer",
+              "minimum": -1000,
+              "maximum": 1000
             },
             "perception": {
-              "type": "integer"
+              "type": "integer",
+              "minimum": -1000,
+              "maximum": 1000
             },
             "routine_rigidity": {
-              "type": "integer"
+              "type": "integer",
+              "minimum": -1000,
+              "maximum": 1000
             },
             "esteem_weight": {
-              "type": "integer"
+              "type": "integer",
+              "minimum": -1000,
+              "maximum": 1000
             }
           }
         },
@@ -154,13 +178,19 @@
         },
         "decay_per_hour_milli": {
           "type": "integer",
-          "description": "clock needs only. 0 for event needs."
+          "description": "clock needs only. 0 for event needs.",
+          "minimum": 0,
+          "maximum": 1000
         },
         "baseline_milli": {
-          "type": "integer"
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000
         },
         "urgent_below_milli": {
-          "type": "integer"
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000
         },
         "satisfied_by": {
           "type": "array",
@@ -171,7 +201,9 @@
         },
         "goal_weight": {
           "type": "integer",
-          "description": "how strongly an urgent value pushes goal utility"
+          "description": "how strongly an urgent value pushes goal utility",
+          "minimum": 0,
+          "maximum": 1000
         }
       }
     },
@@ -251,7 +283,8 @@
         },
         "cooldown_t": {
           "type": "integer",
-          "description": "minutes before a failed goal may be retried"
+          "description": "minutes before a failed goal may be retried",
+          "minimum": 0
         }
       },
       "anyOf": [
@@ -295,7 +328,9 @@
           "type": "string"
         },
         "age": {
-          "type": "integer"
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 200
         },
         "pronouns": {
           "type": "string"
@@ -346,7 +381,9 @@
           "additionalProperties": false,
           "properties": {
             "acuity_permille": {
-              "type": "integer"
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 1000
             },
             "notices": {
               "type": "array",
@@ -583,7 +620,8 @@
           "description": "spaces from which activity here is perceivable"
         },
         "capacity": {
-          "type": "integer"
+          "type": "integer",
+          "minimum": 0
         }
       }
     },
@@ -703,10 +741,14 @@
       "properties": {
         "from": {
           "type": "integer",
-          "description": "minutes since clock start"
+          "description": "minutes since clock start",
+          "minimum": 0,
+          "maximum": 1440
         },
         "to": {
-          "type": "integer"
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1440
         },
         "space": {
           "$ref": "#/$defs/Id"
@@ -723,7 +765,8 @@
         },
         "flex_minutes": {
           "type": "integer",
-          "description": "how far the block can slide when create_meeting nudges it"
+          "description": "how far the block can slide when create_meeting nudges it",
+          "minimum": 0
         },
         "interruptible": {
           "type": "boolean"
@@ -837,7 +880,9 @@
         },
         "importance": {
           "type": "integer",
-          "description": "0..1000. High importance facts stay in memory longer and pin their source events."
+          "description": "0..1000. High importance facts stay in memory longer and pin their source events.",
+          "minimum": 0,
+          "maximum": 1000
         }
       }
     },
@@ -863,10 +908,13 @@
         },
         "value": {},
         "confidence_milli": {
-          "type": "integer"
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000
         },
         "acquired_t": {
-          "type": "integer"
+          "type": "integer",
+          "description": "May be negative for authored history before the episode starts; see conventions.time."
         },
         "source": {
           "type": "string",
@@ -903,10 +951,13 @@
           "type": "string"
         },
         "encoded_t": {
-          "type": "integer"
+          "type": "integer",
+          "description": "May be negative for authored history before the episode starts; see conventions.time."
         },
         "salience": {
-          "type": "integer"
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000
         },
         "tags": {
           "type": "array",
@@ -915,7 +966,8 @@
           }
         },
         "retrievals": {
-          "type": "integer"
+          "type": "integer",
+          "minimum": 0
         },
         "last_retrieved_t": {
           "type": [
@@ -972,7 +1024,8 @@
           }
         },
         "duration_minutes": {
-          "type": "integer"
+          "type": "integer",
+          "minimum": 0
         },
         "emits": {
           "type": [
@@ -1022,11 +1075,15 @@
         },
         "p_permille": {
           "type": "integer",
-          "description": "1000 = deterministic. Below 1000 the rule draws from a named stream so replay is exact."
+          "description": "1000 = deterministic. Below 1000 the rule draws from a named stream so replay is exact.",
+          "minimum": 0,
+          "maximum": 1000
         },
         "priority": {
           "type": "integer",
-          "description": "higher wins when two rules write the same field in the same tick"
+          "description": "higher wins when two rules write the same field in the same tick",
+          "minimum": 0,
+          "maximum": 1000
         },
         "authored_for": {
           "type": "string",
@@ -1088,7 +1145,8 @@
           "description": "reason_code -> sentence shown when that predicate fails"
         },
         "cost_tokens": {
-          "type": "integer"
+          "type": "integer",
+          "minimum": 0
         },
         "effects": {
           "type": "array",
@@ -1138,7 +1196,8 @@
           "$ref": "#/$defs/Id"
         },
         "at_t": {
-          "type": "integer"
+          "type": "integer",
+          "description": "May be negative for authored history before the episode starts; see conventions.time."
         },
         "kind": {
           "enum": [
@@ -1282,7 +1341,8 @@
           "description": "wall-clock label only. The simulation sees t=0."
         },
         "clock_end_t": {
-          "type": "integer"
+          "type": "integer",
+          "minimum": 0
         },
         "cast": {
           "type": "array",
@@ -1440,11 +1500,13 @@
           "pattern": "^ev:[0-9]{6}$"
         },
         "t": {
-          "type": "integer"
+          "type": "integer",
+          "description": "May be negative for authored history before the episode starts; see conventions.time."
         },
         "seq": {
           "type": "integer",
-          "description": "tie-break inside a tick; also the total order for replay"
+          "description": "tie-break inside a tick; also the total order for replay Never negative.",
+          "minimum": 0
         },
         "type": {
           "type": "string",
@@ -1662,7 +1724,8 @@
         },
         "pin_refs": {
           "type": "integer",
-          "description": "Reference count of live pins. One resident forgetting decrements; only a count of zero releases the pin. A pin is never held by a single owner."
+          "description": "Reference count of live pins. One resident forgetting decrements; only a count of zero releases the pin. A pin is never held by a single owner. Never negative.",
+          "minimum": 0
         },
         "notability": {
           "type": "integer",
@@ -1726,7 +1789,8 @@
           "type": "string"
         },
         "t": {
-          "type": "integer"
+          "type": "integer",
+          "description": "May be negative for authored history before the episode starts; see conventions.time."
         },
         "resident": {
           "$ref": "#/$defs/Id"
@@ -1807,7 +1871,8 @@
         },
         "by_t": {
           "type": "integer",
-          "description": "deadline, absolute minutes from episode start"
+          "description": "deadline, absolute minutes from episode start",
+          "minimum": 0
         },
         "on_met": {
           "type": [
@@ -1851,7 +1916,8 @@
         },
         "k": {
           "type": "integer",
-          "description": "shape parameter, per-mille"
+          "description": "shape parameter, per-mille",
+          "minimum": 0
         },
         "threshold": {
           "type": "integer",
@@ -1894,18 +1960,23 @@
         },
         "min": {
           "type": "integer",
-          "description": "bookend min, per-mille"
+          "description": "bookend min, per-mille",
+          "minimum": 0,
+          "maximum": 1000
         },
         "max": {
           "type": "integer",
-          "description": "bookend max, per-mille"
+          "description": "bookend max, per-mille",
+          "minimum": 0,
+          "maximum": 1000
         },
         "curve": {
           "$ref": "#/$defs/curve"
         },
         "weight": {
           "type": "integer",
-          "description": "exponent x1000; 1000 is linear"
+          "description": "exponent x1000; 1000 is linear",
+          "minimum": 1
         },
         "invert": {
           "type": "boolean"
