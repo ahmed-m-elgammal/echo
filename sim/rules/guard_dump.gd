@@ -10,6 +10,13 @@ extends RefCounted
 ## So this dump is not a re-implementation and must never become one. It calls
 ## GuardParser and prints what came back, with the term's kind and its own fields, and
 ## a validator asks its questions of that instead of of the sentence.
+##
+## Two time fields, and only one of them is the clock. `value` is ticks and is the only
+## field the evaluator reads; a time term authored in minutes arrives here multiplied by
+## 60. `authored_minutes` exists so a diagnostic and the seed rule against pre_clock.at_t
+## can quote the number the author wrote. Anything that needs to know when a term fires
+## reads `value`; anything that shows a person the guard reads `authored_minutes`. Reading
+## the human-looking field as the clock is how a term fires an hour early or a day late.
 
 
 ## One row per term: the rule, the term's index in its guard, its kind, and every
