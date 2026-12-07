@@ -54,9 +54,19 @@ perception path, because no resident experiences a beat; a beat is narrative str
 a resident who "perceived" one would be perceiving the script. Its `mechanism` is the beat id
 at a content version (`b_meeting@v1`) and its `inputs` carry the beat's `at_t` and the
 episode id, so the log can say which authored moment a line belongs to without inventing a
-cause for it. Its notability sits below the memory encode threshold, so even a handler that
-tried to encode it would not, and the network checks that rather than trusting it: a node
-marked `perception: none` must have a notability base under `encode_threshold`.
+cause for it. Its notability is **0**, and that is two rules in one number. Notability is what a person
+would notice, and nothing perceives a beat, so a beat is logged because the day's structure
+is real and is never notable because nobody notices structure. It also keeps a beat out of
+`advance_to_next_notable`, which matters more than it looks: a beat has nothing behind it
+until the rule engine lands, so a fast-forward that stopped at one would stop eight times a
+day at nothing and teach the player to hold the button down. If a beat genuinely should stop
+the clock because something happens at it, that something is an authored rule firing at the
+same second, and the rule's own event is what stops it. Notability gates the fast-forward and
+the memory threshold, not retention: a zero-notability event is still in the log.
+
+The network checks the perception half rather than trusting it: a node marked
+`perception: none` must have a notability base under the memory block's `encode_threshold`,
+and 0 is under it by a margin.
 
 That makes `beat.fired` a **root**: a node whose authority is authored content rather than
 another event. Roots have always existed in the network and the network never said so, which

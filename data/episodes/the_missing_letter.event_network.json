@@ -207,7 +207,7 @@
       "type": "beat.fired",
       "phase": 2,
       "priority": 10,
-      "notability_base": 200,
+      "notability_base": 0,
       "perception": "none"
     }
   ],
