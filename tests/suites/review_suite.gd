@@ -38,14 +38,14 @@ func run(h: TestHarness) -> void:
 ## digest stops matching the run it came from (docs/04 invariants 1 and 7).
 func _save_through_text(h: TestHarness) -> void:
 	h.suite("review: a save that is written as text restores to the same world")
-	var sim := EchoSim.create(&"the_missing_letter", 5, _config)
+	var sim := h.sim(&"the_missing_letter", 5, _config)
 	sim.advance_to(9000)
 	var as_text := JSON.stringify(sim.snapshot())
 	var reloaded: Variant = JSON.parse_string(as_text)
 	# The save layer writes the log beside the snapshot (docs/04 invariant 9), so
 	# a real load hands the records back with it.
 	reloaded["log"] = sim.q_events({})
-	var loaded := EchoSim.create(&"the_missing_letter", 5, _config)
+	var loaded := h.sim(&"the_missing_letter", 5, _config)
 	loaded.restore(reloaded)
 	h.expect(not Snapshot.contains_float(loaded.snapshot()), "no float reaches state through a save file")
 	h.equal(loaded.digest(), sim.digest(), "a snapshot written as text and read back hashes the same")
@@ -155,7 +155,7 @@ func _restore_never_reissues_a_name(h: TestHarness) -> void:
 ## left with it, so log_head was unguarded.
 func _digest_ignores_the_head(h: TestHarness) -> void:
 	h.suite("review: the digest ignores log_head")
-	var sim := EchoSim.create(&"the_missing_letter", 5, _config)
+	var sim := h.sim(&"the_missing_letter", 5, _config)
 	sim.advance_to(18000)
 	var snap: Dictionary = sim.snapshot()
 	h.equal(Snapshot.digest(snap), sim.digest(), "a snapshot hashes to the simulation's own digest")
@@ -168,7 +168,7 @@ func _digest_ignores_the_head(h: TestHarness) -> void:
 ## replaced, under ids that resolve against state that is gone.
 func _restore_replaces_the_history(h: TestHarness) -> void:
 	h.suite("review: a restore into a used simulation does not keep the old history")
-	var sim := EchoSim.create(&"the_missing_letter", 5, _config)
+	var sim := h.sim(&"the_missing_letter", 5, _config)
 	sim.advance_to(9000)
 	var snap: Dictionary = sim.snapshot()
 	var at_snapshot := sim.q_events({}).size()
@@ -177,7 +177,7 @@ func _restore_replaces_the_history(h: TestHarness) -> void:
 	h.expect(at_snapshot > 0 and after_running_on > at_snapshot, "the run behind the snapshot has events (%d, then %d)" % [at_snapshot, after_running_on])
 	sim.restore(snap)
 	h.equal(sim.q_events({}).size(), 0, "restoring a snapshot that carries no records leaves no history behind")
-	var fresh := EchoSim.create(&"the_missing_letter", 5, _config)
+	var fresh := h.sim(&"the_missing_letter", 5, _config)
 	fresh.restore(snap)
 	h.equal(sim.digest(), fresh.digest(), "and the same state, counter included, as a fresh simulation restored from it")
 

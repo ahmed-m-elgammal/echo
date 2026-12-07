@@ -101,7 +101,7 @@ func _the_truth_wall(h: TestHarness) -> void:
 ## A need's clock is state: touching it moves the digest, and it survives a save.
 func _the_need_clock(h: TestHarness) -> void:
 	h.suite("belief: a need's last write is state and survives a save")
-	var sim := EchoSim.create(&"the_missing_letter", 5, _config)
+	var sim := h.sim(&"the_missing_letter", 5, _config)
 	sim.advance_to(9000)
 	var before := sim.digest()
 	var snap: Dictionary = sim.snapshot()
@@ -113,7 +113,7 @@ func _the_need_clock(h: TestHarness) -> void:
 	h.expect(sim.digest() != before, "and the digest moves with it")
 	var reloaded: Variant = JSON.parse_string(JSON.stringify(sim.snapshot()))
 	reloaded["log"] = sim.q_events({})
-	var loaded := EchoSim.create(&"the_missing_letter", 5, _config)
+	var loaded := h.sim(&"the_missing_letter", 5, _config)
 	loaded.restore(reloaded)
 	h.equal(loaded.digest(), sim.digest(), "a save written as text carries the clock back")
 	h.equal(int(loaded.snapshot()["residents"][who]["needs"][kind]["last_update_t"]), 9000,

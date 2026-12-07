@@ -80,3 +80,14 @@ func _same(a: Variant, b: Variant) -> bool:
 	if typeof(a) == TYPE_FLOAT and typeof(b) == TYPE_INT:
 		return a == float(b)
 	return a == b
+
+## Every suite that builds a world goes through here. A config that cannot construct
+## otherwise returns empty results, and each check then compares an empty thing against
+## an empty expectation and passes without doing any work; the review suites had a test
+## that died on its first index into a refused world and was counted as green.
+func sim(episode: StringName, seed: int, config: Dictionary) -> EchoSim:
+	var made := EchoSim.create(episode, seed, config)
+	expect(String(made.q_episode()["status"]) == "running",
+		"the world under test constructed (seed %d)" % seed)
+	expect(not made.snapshot().is_empty(), "and it has state to snapshot")
+	return made
