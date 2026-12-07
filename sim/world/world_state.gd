@@ -1,0 +1,80 @@
+class_name WorldState
+extends RefCounted
+## Truth: where people and objects are, what is locked, what is held, and which
+## event last wrote a fact. It knows nothing about beliefs, decisions or the UI
+## (AGENTS.md section 4).
+##
+## Only ACT writes here. The fields are flat and integer-valued so the snapshot
+## is a literal copy and no float can enter state (docs/04 invariant 1).
+
+var spaces: Dictionary = {}
+var objects: Dictionary = {}
+var residents: Dictionary = {}
+var relationships: Dictionary = {}
+var fact_writer: Dictionary = {}
+
+
+## Records in, no database handle: content is wired to the world by the session,
+## so world never depends on the loader (AGENTS.md section 4 dependency order).
+func build(space_rows: Array, object_rows: Array, relationship_rows: Array,
+		schedules: Dictionary, residents_by_id: Dictionary) -> void:
+	spaces = {}
+	objects = {}
+	residents = {}
+	relationships = {}
+	fact_writer = {}
+	for row in space_rows:
+		spaces[String(row["id"])] = {
+			"locked_by": String(row["locked_by"]) if row["locked_by"] != null else "",
+			"blocked": false,
+		}
+	for row in object_rows:
+		objects[String(row["id"])] = {
+			"space": String(row["space"]),
+			"container": String(row["container"]) if row.has("container") and row["container"] != null else "",
+			"holder": "",
+			"version": 0,
+			"portable": bool(row["portable"]),
+		}
+	for resident_id in residents_by_id.keys():
+		var block := ScheduleLoader.block_at(schedules.get(resident_id, {}), 0)
+		residents[String(resident_id)] = {
+			"space": String(block["space"]) if not block.is_empty() else "",
+			"needs": residents_by_id[resident_id]["needs"].duplicate(),
+			"held": [],
+			"plan": [],
+		}
+	for row in relationship_rows:
+		relationships["%s:%s" % [row["from"], row["to"]]] = {
+			"trust_milli": int(row["trust_milli"]),
+			"affection_milli": int(row["affection_milli"]),
+			"resentment_milli": int(row["resentment_milli"]),
+			"respect_milli": int(row["respect_milli"]),
+		}
+
+
+func objects_in(space_id: String) -> Array:
+	var out: Array = []
+	for object_id in objects.keys():
+		if String(objects[object_id]["space"]) == space_id:
+			out.append({"id": object_id, "holder": objects[object_id]["holder"], "version": objects[object_id]["version"]})
+	out.sort_custom(func(a, b): return String(a["id"]) < String(b["id"]))
+	return out
+
+
+func to_dict() -> Dictionary:
+	return {
+		"spaces": spaces.duplicate(true),
+		"objects": objects.duplicate(true),
+		"residents": residents.duplicate(true),
+		"relationships": relationships.duplicate(true),
+		"fact_writer": fact_writer.duplicate(true),
+	}
+
+
+func from_dict(data: Dictionary) -> void:
+	spaces = data["spaces"].duplicate(true)
+	objects = data["objects"].duplicate(true)
+	residents = data["residents"].duplicate(true)
+	relationships = data["relationships"].duplicate(true)
+	fact_writer = data["fact_writer"].duplicate(true)

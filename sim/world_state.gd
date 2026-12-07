@@ -17,19 +17,28 @@ var tick: int = 0
 var taps: int = 0
 var checksum: int = 0
 
-var _rng := RandomNumberGenerator.new()
+var _state: int = 0
 
 
 func _init(p_seed: int = 0) -> void:
 	world_seed = p_seed
-	_rng.seed = p_seed
+	_state = p_seed ^ 0x2545F491
+
+
+## A named-stream stand-in: shifts and masks only, so the proof is as portable
+## and as replayable as the rest of sim/ (AGENTS.md section 3).
+func _next() -> int:
+	_state = (_state ^ (_state << 13)) & 0x7FFFFFFFFFFFFFFF
+	_state = _state ^ (_state >> 7)
+	_state = (_state ^ (_state << 17)) & 0x7FFFFFFFFFFFFFFF
+	return _state
 
 
 ## Advance the world one tick. Deterministic for a given seed and step count.
 func advance(steps: int = 1) -> void:
 	for _i in steps:
 		tick += 1
-		checksum = (checksum * 31 + _rng.randi_range(0, 1000000)) % 1000000007
+		checksum = (checksum * 31 + _next() % 1000001) % 1000000007
 
 
 ## A player tap is an input to the world, not a rule of it.
@@ -45,7 +54,7 @@ func to_dict() -> Dictionary:
 		"tick": tick,
 		"taps": taps,
 		"checksum": checksum,
-		"rng_state": str(_rng.state),
+		"rng_state": _state,
 	}
 
 
@@ -58,8 +67,5 @@ func from_dict(data: Dictionary) -> bool:
 	tick = int(data.get("tick", 0))
 	taps = int(data.get("taps", 0))
 	checksum = int(data.get("checksum", 0))
-	_rng.seed = world_seed
-	var rng_state := str(data.get("rng_state", ""))
-	if rng_state.is_valid_int():
-		_rng.state = int(rng_state)
+	_state = int(data.get("rng_state", world_seed ^ 0x2545F491))
 	return true

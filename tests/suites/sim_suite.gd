@@ -1,0 +1,115 @@
+extends RefCounted
+## The facade: determinism proven by digest and by event ids, chunk
+## independence, snapshot and restore mid-run, and a refusal that refuses.
+
+const ContentFilesScript := preload("res://scripts/content_files.gd")
+
+var _config: Dictionary = {}
+
+
+func run(h: TestHarness) -> void:
+	_config = _content_config()
+	_boot(h)
+	_determinism(h)
+	_restore(h)
+	_refusals(h)
+
+
+func _content_config() -> Dictionary:
+	var files := ContentFilesScript.read_all()
+	return {"content": files, "schema": String(files["schema/echo.schema.json"])}
+
+
+func _boot(h: TestHarness) -> void:
+	h.suite("sim: the episode boots from content")
+	var sim := EchoSim.create(&"the_missing_letter", 20261207, _config)
+	var episode: Dictionary = sim.q_episode()
+	h.equal(String(episode["status"]), "running", "the world starts")
+	h.equal(int(episode["clock_end_t"]), 50400, "the day ends at 50400 seconds")
+	h.equal(int(episode["tokens_left"]), 3, "the intervention budget comes from the episode")
+	var contents: Array = sim.q_contents(&"hall_store")
+	h.expect(contents.size() > 0, "the store room holds objects")
+	h.expect(sim.q_contents(&"nowhere").is_empty(), "a space that does not exist holds nothing")
+	h.equal(sim.q_belief(&"mariam", &"f_letter_arrived"), {}, "belief is not built yet and says so with an empty answer")
+	var refused: Dictionary = sim.intervene({"type": "move_object"})
+	h.expect(not bool(refused["accepted"]), "an intervention is refused while M2-21 is unbuilt")
+	h.equal(String(refused["reason_code"]), "unsupported_intervention", "the refusal carries a code the UI can render")
+	h.equal(sim.q_events({}).size(), 0, "nothing has happened at tick zero")
+
+
+func _determinism(h: TestHarness) -> void:
+	h.suite("sim: determinism, proven by digest and by event ids")
+	var a := EchoSim.create(&"the_missing_letter", 4242, _config)
+	var b := EchoSim.create(&"the_missing_letter", 4242, _config)
+	h.equal(a.digest(), b.digest(), "two fresh worlds with the same seed hash the same")
+	a.advance_to(50400)
+	b.advance_to(50400)
+	h.equal(a.digest(), b.digest(), "a full day later the digests still match")
+	var ids_a: Array = []
+	for event in a.q_events({}):
+		ids_a.append(String(event["id"]))
+	var ids_b: Array = []
+	for event in b.q_events({}):
+		ids_b.append(String(event["id"]))
+	h.equal(ids_a, ids_b, "the same seed produces the same event ids in the same order")
+	h.expect(ids_a.size() == 7, "the seven authored expectations each failed once")
+	var first: Dictionary = a.q_event(String(ids_a[0]))
+	h.equal(String(first["type"]), "expectation_failed", "the first event is the first absence")
+	h.expect(String(first["text"]).contains("Mariam"), "the line comes from the event text data")
+	h.expect(int(first["notability"]) > 0, "an absence is notable")
+
+	h.suite("sim: the event stream does not depend on how time is asked for")
+	var chunked := EchoSim.create(&"the_missing_letter", 4242, _config)
+	for i in 60:
+		chunked.advance_to((i + 1) * 840)
+	h.equal(chunked.digest(), a.digest(), "sixty small advances reach the same state as one large one")
+	var chunked_ids: Array = []
+	for event in chunked.q_events({}):
+		chunked_ids.append(String(event["id"]))
+	h.equal(chunked_ids, ids_a, "and the same event ids")
+
+
+func _restore(h: TestHarness) -> void:
+	h.suite("sim: snapshot and restore, taken mid-run")
+	var original := EchoSim.create(&"the_missing_letter", 777, _config)
+	original.advance_to(9000)
+	var snap: Dictionary = original.snapshot()
+	var digest_at_snapshot: String = original.digest()
+	h.expect(not Snapshot.contains_float(snap), "no float reaches the snapshot")
+	h.equal(int(snap["t"]), 9000, "the snapshot is taken where the run is")
+	h.expect(original.q_events({}).size() >= 2, "some of the day has already happened")
+	var restored := EchoSim.create(&"the_missing_letter", 777, _config)
+	restored.restore(snap)
+	h.equal(restored.digest(), original.digest(), "restore reproduces the state hash exactly")
+	original.advance_to(50400)
+	restored.advance_to(50400)
+	h.equal(restored.digest(), original.digest(), "both continue to the same end state")
+	var ids_a: Array = []
+	for event in original.q_events({}):
+		ids_a.append(String(event["id"]))
+	var ids_b: Array = []
+	for event in restored.q_events({}):
+		ids_b.append(String(event["id"]))
+	h.equal(ids_b, ids_a, "the restored run emits the same event ids")
+	var without_log := snap.duplicate(true)
+	without_log.erase("log")
+	without_log.erase("log_head")
+	h.equal(Snapshot.digest(without_log), digest_at_snapshot, "the digest is a function of state, not of the log")
+
+
+func _refusals(h: TestHarness) -> void:
+	h.suite("sim: a bad start refuses to start")
+	var no_config := EchoSim.create(&"the_missing_letter", 1, {})
+	h.equal(String(no_config.q_episode()["status"]), "refused", "a create without content is refused")
+	h.equal(no_config.tick()["events"], [], "a refused world does not tick")
+	h.equal(no_config.digest(), "", "a refused world has no digest")
+	var broken := _content_config()
+	broken["content"]["world/residents.json"] = String(broken["content"]["world/residents.json"]).replace("\"age\": 41,", "\"age\": \"41\",")
+	var bad := EchoSim.create(&"the_missing_letter", 1, broken)
+	h.equal(String(bad.q_episode()["status"]), "refused", "a bad record refuses the start")
+	var issues: Array = bad.q_episode()["issues"]
+	h.expect(issues.size() > 0, "the refusal carries the issues")
+	h.equal(String(issues[0]["file"]), "world/residents.json", "the issue names the file")
+	h.expect(int(issues[0]["line"]) > 1, "the issue names the line")
+	var wrong_episode := EchoSim.create(&"an_episode_that_does_not_exist", 1, _config)
+	h.equal(String(wrong_episode.q_episode()["status"]), "refused", "asking for an episode the content does not hold is refused")
