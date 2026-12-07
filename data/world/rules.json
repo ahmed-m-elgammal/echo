@@ -173,7 +173,7 @@
    "p_permille": 1000,
    "priority": 850,
    "beat_ref": "b_backgammon",
-   "_authored_for_note": "the recall itself happens in the store room whenever the belief is planted; it exists for the backgammon hour, where Abdo has someone to tell."
+   "_authored_for_note": "the recall itself happens in the store room whenever the belief is planted; it exists for the backgammon hour, where Abdo has someone to tell. Earliest tick 402, seventy-two minutes after that beat, because his schedule gives him the store room only between 402 and 414: the lag is the walk, not the label."
   },
   {
    "id": "rule_abdo_says_he_moved_it",
@@ -187,7 +187,7 @@
    "p_permille": 1000,
    "priority": 800,
    "beat_ref": "b_backgammon",
-   "_authored_for_note": "the one honest answer. The backgammon hour is the only time Abdo and Sami are alone together, so it is the only time the man who moved the tray can be asked without a crowd."
+   "_authored_for_note": "the one honest answer. The backgammon hour is the only time Abdo and Sami are alone together, so it is the only time the man who moved the tray can be asked without a crowd. Earliest tick 402, seventy-two minutes after that beat, because it waits for the recall that only happens when he reaches the store room."
   },
   {
    "id": "rule_hoda_keeps_confidence",
@@ -326,7 +326,7 @@
    "p_permille": 1000,
    "priority": 950,
    "beat_ref": "b_meeting",
-   "_authored_for_note": "inside the meeting, at 780 s: the item Yusra has been afraid of losing all day."
+   "_authored_for_note": "inside the meeting, at 780: the item Yusra has been afraid of losing all day. Earliest tick 780, an hour after the meeting opens at 720, because the vote is authored at that minute rather than triggered by anything the room does."
   },
   {
    "id": "rule_loss_becomes_public",
