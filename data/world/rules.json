@@ -218,7 +218,7 @@
    "p_permille": 800,
    "priority": 900,
    "beat_ref": "b_meeting",
-   "_authored_for_note": "the same decision as rule_hoda_keeps_confidence, taken later and the other way: she spends Abdo's secret to save him. It cannot fire at the coffee hour it used to name, because the guard needs state.episode.abdo_under_blame and rule_loss_becomes_public writes that at t=720; its earliest tick is 720 against 0 for the keeps rule. The label said coffee and the rule fires at the meeting, so the label was wrong and the meeting is what it names now."
+   "_authored_for_note": "the same decision as rule_hoda_keeps_confidence, taken later and the other way: she spends Abdo's secret to save him. It cannot fire at the coffee hour it used to name, because the guard needs state.episode.abdo_under_blame and rule_loss_becomes_public writes that at t=720; its earliest tick is 720 against 0 for the keeps rule. The label said coffee and the rule fires at the meeting, so the label was wrong and the meeting is what it names now. The room is the cast: this rule fires at b_meeting, where the whole cast is in the room, so the six named lines and the present company are the same set here. A rule that reused the expansion at a tick where they are not all present would silently mean something else."
   },
   {
    "id": "rule_rasha_hands_letter_to_mariam",
@@ -355,7 +355,7 @@
    "p_permille": 1000,
    "priority": 950,
    "beat_ref": "b_meeting",
-   "_authored_for_note": "the meeting is where the hall's business is said out loud. Mariam asks, in the room, where her brother's letter is, which is the moment the loss stops being private; before it, only Yusra knew and only Yusra could be blamed for it. Priority 950 puts it ahead of rule_blame_lands_on_yusra (900) so the blame can land in the same second, since rules fire in priority order (docs/03). The same second turns the room to Abdo, because he is the last person known to have touched the tray; that is what gives Hoda's secret a price, and the blame then moves to Yusra in the same tick because she is the one who signed for it."
+   "_authored_for_note": "the meeting is where the hall's business is said out loud. Mariam asks, in the room, where her brother's letter is, which is the moment the loss stops being private; before it, only Yusra knew and only Yusra could be blamed for it. Priority 950 puts it ahead of rule_blame_lands_on_yusra (900) so the blame can land in the same second, since rules fire in priority order (docs/03). The same second turns the room to Abdo, because he is the last person known to have touched the tray; that is what gives Hoda's secret a price, and the blame then moves to Yusra in the same tick because she is the one who signed for it. The room is the cast: this rule fires at b_meeting, where the whole cast is in the room, so the six named lines and the present company are the same set here. A rule that reused the expansion at a tick where they are not all present would silently mean something else."
   },
   {
    "id": "rule_yusra_confesses",
@@ -380,18 +380,18 @@
    "then": [
     "state.episode.blame.yusra = true",
     "need.delta yusra esteem -350",
-    "rel.delta yusra mariam trust_milli -200",
-    "rel.delta yusra nabil trust_milli -200",
-    "rel.delta yusra sami trust_milli -200",
-    "rel.delta yusra abdo trust_milli -200",
-    "rel.delta yusra hoda trust_milli -200",
-    "rel.delta yusra rasha trust_milli -200",
+    "rel.delta mariam yusra trust_milli -200",
+    "rel.delta nabil yusra trust_milli -200",
+    "rel.delta sami yusra trust_milli -200",
+    "rel.delta abdo yusra trust_milli -200",
+    "rel.delta hoda yusra trust_milli -200",
+    "rel.delta rasha yusra trust_milli -200",
     "emit conversation.accused {target: yusra}"
    ],
    "p_permille": 1000,
    "priority": 900,
    "beat_ref": "b_meeting",
-   "_authored_for_note": "at the meeting, where a room with no proof still picks someone."
+   "_authored_for_note": "at the meeting, where a room with no proof still picks someone. The room is the cast: this rule fires at b_meeting, where the whole cast is in the room, so the six named lines and the present company are the same set here. A rule that reused the expansion at a tick where they are not all present would silently mean something else."
   },
   {
    "id": "rule_hoda_hears_the_tray_story",
