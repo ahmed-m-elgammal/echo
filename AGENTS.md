@@ -5,15 +5,17 @@ Echo Worlds is a consequence simulation for iPhone and iPad, built in Godot 4.7.
 agent and human in this repo. It is rules, not design; the design lives in the docs in
 section 9.
 
-**Precedence.** For data, event and causality shapes the schema doc wins. For game
-design the GDD wins. For process this file wins. If two authoritative docs disagree,
-stop and report the conflict; do not pick a side quietly.
+**Precedence.** For data, event, causality and algorithm shapes the simulation docs
+(`docs/01`-`docs/07`) win. For game design the GDD wins. For process this file wins. If
+two authoritative docs disagree, stop and report the conflict; do not pick a side
+quietly.
 
-**Current state (7 Dec 2026).** The repo holds the pipeline proof (project, one scene,
-headless tests, web export, Pages workflow), `tasks.md`, and all three algorithm docs.
-There is no `data/` tree and no gameplay code. `tasks.md` is the work plan; this file is
-how the work gets done. Do not restate task lists here, and do not tick a task because
-code exists.
+**Current state (7 Dec 2026).** `main` holds the pipeline proof (project, one scene,
+headless tests, web export, Pages workflow), `tasks.md`, and the three algorithm docs
+under `docs/algorithms/`. The canonical simulation model, `docs/README.md` plus
+`docs/01`-`docs/07` and the whole `data/` tree, is written and lives on branch
+`sim-model` in PR #1, not on main. Nothing in this file assumes those files are on main
+yet; when they merge, the paths below are already correct. There is no gameplay code.
 
 ---
 
@@ -21,191 +23,215 @@ code exists.
 
 1. **Content is data.** Names, dialogue, facts, episodes, tuning numbers: data files.
    Code that special-cases a resident or an episode is a bug.
-2. **The simulation is a library.** Everything under `sim/` runs headless: no `Node`, no
-   scene tree, no window, no wall clock (GDD §22.1).
-3. **Residents act on belief, never on truth.** Decision and cognition code receives a
-   `Cognition` handle and a `DecisionContext`, never a `WorldState`.
-4. **Interventions write world state and information availability only** — never a
+2. **The simulation is a library.** It runs headless: no scene, no renderer, no audio
+   server, no OS clock (`docs/04`).
+3. **The presentation layer calls only the seventeen entry points** in `docs/04`. If a
+   screen needs an eighteenth, the contract changes first.
+4. **Residents act on belief, never on truth.** Decision and cognition code receives
+   belief and memory handles, never the world state.
+5. **Interventions write world state and information availability only** — never a
    belief, goal or plan. Effects reach residents through perception
-   (`utility-ai-goap.md` §5).
-5. **Mechanisms read the world only through the recorded-read context**, so every causal
-   edge is a read that happened, not a guess made afterwards (`causality-and-time.md`
-   §3.2).
-6. **Every meaningful event is recorded with its causes** before any screen reads it
-   (GDD §11, §4.3).
-7. **Determinism is strict.** A world state is a pure function of
-   `(content_version, world_seed, intervention_ledger)` (`causality-and-time.md` §2.5).
-8. **An interface change goes through the doc first.** Data, event and causality
-   interfaces belong to the schema agent.
+   (`utility-ai-goap.md` §5, `docs/07` D12).
+6. **Mechanisms read the world only through the recorded-read context**, so every causal
+   edge is a read that happened, not a guess made afterwards (`docs/02`,
+   `causality-and-time.md` §3.2).
+7. **No floats in simulation state or in a snapshot.** Continuous values are integers in
+   thousandths (`docs/04` invariant 1).
+8. **Determinism is strict.** A world state is a pure function of
+   `(content_version, world_seed, intervention_ledger)`, and `digest()` is a function of
+   state, not history.
+9. **An interface change goes through the doc first.** `docs/01`-`docs/04` own the data,
+   event, causality and headless contracts.
 
 ## 2. Repository layout
 
 ```
-data/                 authored content and tuning. No code.
-  residents/          one file per resident
-  locations/  objects/  schedules/
-  goals/  actions/    decision content: goal and action definitions
-  episodes/           episode definitions, cast, beats, clues, outcomes, event network
-  dialogue/           lines and variants keyed by speaker + proposition + band
-  balance/            every tunable number, one file per subsystem
-sim/                  pure simulation. No Node, no scene, no rendering.
-  world/              WorldState (truth), fact ids, WorldReader
-  clock/              Sim, SimQueue, SimRng: ticks, phases, settle pass, step API
-  causal/             EventRecord, CauseEdge, CauseCtx, CausalLog, chain queries
-  schema/             typed Resource classes for data and events, plus validators
+data/                 authored content and tuning. No code except the validators.
+  schema/echo.schema.json        the machine contract, 23 definitions
+  world/                         traits, needs, goals, plans, actions, rules, facts,
+                                 residents, relationships, locations, spaces, objects,
+                                 schedules
+  episodes/<episode>.json        cast, beats, clues, interventions, outcome families
+  episodes/<episode>.event_network.json   authored, static, type-level causal network
+  validate_data.py  validate_network.py   run both after any edit
+sim/                  the headless simulation. No Node, no scene, no OS.
+  echo_sim.gd         the only public surface: the seventeen entry points of docs/04
+  world/              world state, fact ids, fact provenance, spaces
+  clock/              Clock, SimQueue, RNG streams: ticks, phases, settle pass
+  causal/             event records, cause edges, notability, tiers, chain queries
+  model/              typed loaders for data/ and the validators' Godot-side mirror
   content/            ContentDb: the only loader for data/
-  perception/         truth -> Evidence, attention rolls, trace discovery
-  cognition/          Cognition facade, BeliefStore, MemoryStore, ListenerModel
-  decision/           scoring, GOAP planner, action execution, DecisionContext
-  interventions/      LedgerEntry, validation, application, traces
+  perception/         truth -> evidence, attention rolls, trace discovery
+  cognition/          belief store, memory store, Listener case file
+  decision/           scoring, planner, action execution, decision context
+  interventions/      ledger, legality, application, traces
   narrative/          episode state, beats, outcome evaluation
-  save/               serialisation, versioning, migration
+  save/               snapshot, restore, version, migration
 scripts/  scenes/     presentation only: Godot nodes, UI, camera, input forwarding
 tests/                headless tests, run by CI
-tools/                headless validator, replay, static checks, run by CI
+tools/                headless replay and static checks, run by CI
 docs/                 the authoritative design (section 9)
 ```
 
-Module directories follow the algorithm docs where they already name a path
-(`sim/clock/`, `sim/causal/`, `sim/decision/`). Do not move files between modules as a
-tidy-up; a move is a design change.
+Module directories follow the class names and paths the docs already use (`sim/clock/`
+for `Clock` and `SimQueue`, `sim/causal/` for the event record). Do not move files
+between modules as a tidy-up; a move is a design change.
 
 ## 3. Data-driven rules
 
-**Formats.** Typed Godot Resources (`.tres`) are the default for authored content,
-because the algorithm docs already type goals, actions and event definitions as
-`Resource` classes with `@export` fields. JSON is allowed only where a design doc
-specifies it: the authored event network (`causality-and-time.md` §7.1) and save files.
-No CSV, no YAML, no content embedded in a `.tscn`.
+**Format.** Simulation content is JSON under `data/`, validated against
+`data/schema/echo.schema.json`. That is settled, and it is the same rule as "content is
+data with a schema": the schema is a JSON Schema file, so the content is JSON. Typed
+GDScript classes exist to load and hold it (`sim/model/`), not to be authored.
+
+**Where `.tres` is allowed.** Engine-side presentation assets only: scenes, materials,
+themes, audio buses, import settings. Never simulation content, never a goal, a fact, a
+resident or an episode. A `.tres` that a system reads as game content is a review
+failure.
 
 **Loading.** `sim/content/content_db.gd` is the only code that reads `data/`. It loads
-once, validates, and hands typed objects to systems by constructor. Nothing else calls
-`load()` or `preload()` on a data file. Systems never take a path.
+once, validates, and hands typed objects to systems. Nothing else calls `load()` or
+`preload()` on a data file, and no system takes a path. Inside the simulation, data
+arrives as dictionaries through `EchoSim.create(episode_id, seed, config)`.
 
-**Resources are shared and therefore immutable at runtime.** Every resident that loads
-the same goal `.tres` gets the same object. Runtime state (cooldowns, counters, last
-chosen tick) lives in a sibling `RefCounted` owned by the resident
-(`utility-ai-goap.md` §4.1).
+**Tuning lives in `data/`.** Every number a designer might change: decay half-life,
+retrieval threshold, commitment multiplier, planner node cap, settle iteration cap, axis
+weights, band cutoffs, notability bases, priority bands. A behaviour-changing number
+written in a `.gd` file is a review failure. The values that are still open are named in
+`docs/README.md`.
 
-**Tuning lives in `data/balance/`.** Every number a designer might change: decay
-half-life, retrieval threshold, commitment multiplier, planner node cap, settle
-iteration cap, axis weights, band cutoffs. A behaviour-changing number outside
-`data/balance/` is a review failure. Event priorities and notability bases are authored
-per event type, with the priority bands documented (`causality-and-time.md` §2.2, §3.7).
-
-**Validation is code.** `tools/validate_data.gd` checks every data file against its
-schema, and `tools/` also carries the event-network closure check (`causality-and-time.md`
-§7.1) and the banned-pattern scan. All of it runs in CI and as headless tests.
+**Validation is code, and it runs first.** `python3 data/validate_data.py` checks that
+every id resolves, that schedules cover the clock without gaps, that every resident holds
+at least one wrong belief, and that the content counts match GDD §24.
+`python3 data/validate_network.py` checks the event network, including the closure rule
+that no path reaches a relationship change without an interpretation in it. Both run in
+CI and before any content commit.
 
 **Banned outright, no exceptions:**
 
-- A resident name, dialogue line, episode fact or balance number written in a `.gd` file.
+- A resident name, dialogue line, episode fact or tuning number written in a `.gd` file.
 - `if resident_id == &"..."`, or any branch on a specific content id.
-- `Node`, `get_node`, `get_tree`, `SceneTree`, `Input` inside `sim/`.
-- `Time.get_ticks_usec()`, `Time.get_unix_time_from_system()`, `Engine.time_scale`,
-  `_delta`, or any wall-clock read inside `sim/`. Pause is a flag on the sim.
+- `Node`, `get_node`, `get_tree`, `SceneTree`, `Input`, `OS`, `Time`, `FileAccess` inside
+  `sim/`.
+- A `float` in simulation state or in a snapshot. Integers in thousandths.
 - `randi()`, `randf()`, or an unseeded `RandomNumberGenerator`. Randomness comes only
-  from the named streams in `sim/clock/sim_rng.gd`, and only inside an event handler.
-- Iterating an unordered container where order affects scheduling or tie-breaks. Sort by
-  stable id; never let `Object.get_instance_id()` reach a decision.
-- Comparing floats for equality in a rule that gates a discrete outcome. Gating values
-  are integer milli-units (`causality-and-time.md` §2.7).
-- Reading `user://`, `FileAccess` or `ConfigFile` outside `sim/save/` and `sim/content/`.
+  from the named streams (`sim/clock/`), and only inside an event handler.
+- Iterating an unordered container where order affects scheduling or tie-breaks. Order is
+  `(t, phase, priority, seq)`; never let `Object.get_instance_id()` reach a decision.
+- A reaction that re-queues into its own tick, or a rule that can fire unbounded inside
+  the settle pass. Queue at least one tick later; the 32-iteration cap is a safety net,
+  not a licence.
+- Budgeting simulation work in milliseconds. Bound it in events, nodes and steps: 500 due
+  items per tick, then yield with `more_pending`.
+- A new system without a schema entry, a data file, a contract test and a debug view.
 - An autoload referenced from `sim/`. Autoloads are presentation plumbing.
-- Budgeting simulation work in milliseconds. Bound it in event, node and step counts.
-- A new system without a schema entry, a data file, a test and a debug view.
 
 ## 4. Modularity
 
-Each module owns its state and exposes one facade. Other modules call the facade or
-subscribe to events. They do not read another module's fields or reach into its
-collections.
+Inside the simulation, each module owns its state and exposes one facade; modules call
+the facade or subscribe to committed events. Outside the simulation there is exactly one
+surface: `EchoSim`.
+
+**The headless contract (`docs/04`).** Eight calls (`create`, `tick`, `advance_to`,
+`advance_to_next_notable`, `intervene`, `snapshot`, `restore`, `digest`) and nine pure
+queries (`q_event`, `q_events`, `q_chain`, `q_belief`, `q_beliefs`, `q_legality`,
+`q_decision`, `q_episode`, `q_contents`). Screens read through the queries and act
+through `intervene`. A screen that needs different data almost always needs one of these
+with a different filter, not a new back door.
 
 | Module | Owns | Must never |
 | --- | --- | --- |
-| `sim/world` | truth: residents, objects, locations, facts, fact provenance | know about beliefs, decisions or UI |
-| `sim/clock` | tick, event queue, phases, settle pass, RNG streams, step API | decide anything for a resident |
+| `sim/world` | truth: residents, objects, spaces, facts, fact provenance | know about beliefs, decisions or UI |
+| `sim/clock` | `t`, queue, phases, settle pass, RNG streams, advance API | decide anything for a resident |
 | `sim/causal` | event records, cause edges, notability, tiers, chain queries | interpret; interpretation belongs to belief |
-| `sim/schema` | Resource classes, event and save shapes, validators | contain behaviour |
-| `sim/content` | loading and validating `data/` | mutate content at runtime |
-| `sim/perception` | truth -> Evidence, attention, trace discovery | decide for a resident |
-| `sim/cognition` | belief cells, memory chunks, the Listener case file | read truth; write truth |
-| `sim/decision` | scoring, planning, action choice, `DecisionContext` | read truth; mutate the world |
-| `sim/interventions` | ledger, validation, application, traces | write beliefs, goals or plans |
+| `sim/model` | typed loading of `data/`, mirrored validation | contain behaviour |
+| `sim/content` | reading `data/` once and handing it over | mutate content at runtime |
+| `sim/perception` | truth -> evidence, attention, trace discovery | decide for a resident |
+| `sim/cognition` | belief rows, memory chunks, the Listener case file | read truth; write truth |
+| `sim/decision` | scoring, planning, action choice, decision context | read truth; mutate the world |
+| `sim/interventions` | ledger, legality, application, traces | write beliefs, goals or plans |
 | `sim/narrative` | episode state, beats, outcome evaluation | script individual residents |
-| `sim/save` | serialise, version, migrate | invent state owned elsewhere |
+| `sim/save` | snapshot, restore, version, migration | invent state owned elsewhere |
 | `scripts/`, `scenes/` | rendering, input, layout, camera | hold rules, or read truth to decide what the player knows |
 
-**Dependency direction.** `presentation -> sim` only. Inside `sim`:
+**Dependency direction.** `presentation -> EchoSim -> modules`. Inside the simulation:
 
 ```
-schema, world  <-  clock, causal, content, perception, cognition  <-  decision,
-                   interventions, narrative  <-  save
+world, model  <-  clock, causal, content, perception, cognition  <-  decision,
+                  interventions, narrative  <-  save
 ```
 
 Nothing depends upward; no module depends on `save`. Save depends on everyone's
-`to_dict`/`from_dict`. A cross-module call pointing the wrong way is a design change:
+snapshot contribution. A cross-module call pointing the wrong way is a design change:
 write it down before writing it.
 
 **How modules talk.**
 
-1. **Facade calls** for synchronous questions: `cognition.think(key)`,
-   `causal.chain(event_id, depth)`. One small facade class per module.
-2. **Committed events** for "something happened": systems commit to `Sim`, subscribers
-   react. `Sim` is a `RefCounted` owned by the game session and passed by constructor.
-   No global singleton inside `sim/`.
-3. **`CauseCtx`** for every read a mechanism makes of world state, so the edge is
-   recorded at the moment of the read (`causality-and-time.md` §3.2).
-4. **`DecisionContext`** for the decision layer: one read-only snapshot per think, built
-   by perception from belief and memory, never from truth (`utility-ai-goap.md` §6).
+1. **Facade calls** for synchronous questions inside the sim.
+2. **Committed events** for "something happened": systems commit to the clock, subscribers
+   react. The clock is a `RefCounted` owned by the session and passed by constructor. No
+   global singleton inside `sim/`.
+3. **The recorded-read context** for every read a mechanism makes of world state, so the
+   edge is written at the moment of the read (`docs/02`).
+4. **The decision context** for the decision layer: one read-only snapshot per think,
+   built by perception from belief and memory, never from truth (`utility-ai-goap.md` §6).
 
-**The truth wall.** Perception reads truth and produces `Evidence`. Cognition consumes
-`Evidence`. Decision consumes `Cognition` and `DecisionContext`. The renderer reads truth
-to draw where people and objects physically are, and reads `ListenerModel` to decide what
-the player may know. Those are the only crossings; a new one needs a written reason.
+**One tick, four phases.** 0 perceive, 1 decide, 2 act, 3 consequence, then a settle pass
+capped at 32 iterations that forces quiescence and logs a diagnostic if it hits the cap.
+Only ACT writes world state. A module that writes world state outside ACT is a bug.
 
-**Proof, not promise.** The wall is enforced by the omniscience test: randomise truth,
-hold perception and RNG fixed, assert identical decisions (`belief-and-memory.md` §11).
-The causal read rule is enforced by `CauseCtx` being the only world reader a mechanism
-receives.
+**The unit of time is one simulated second, stored as `int`** (`docs/03` §5, `docs/07`
+D1). Day 1 00:00:00 is tick 0. Content is authored in minutes and compiled by ×60. The
+utility doc's ten-second tick is not a clock: it is a decision heartbeat event scheduled
+in the queue, and the five-minute heartbeat is the plan-staleness floor (`docs/07` D2).
 
-**One tick, four phases.** PERCEIVE, DECIDE, ACT, CONSEQUENCE, then a capped settle pass.
-Only ACT writes world state. A module that writes world state outside ACT is a bug, not a
-shortcut (`causality-and-time.md` §2.3).
+**The truth wall.** Perception reads truth and produces evidence. Cognition consumes
+evidence. Decision consumes belief and memory. The renderer reads truth to draw where
+people and objects physically are, and reads the Listener case file to decide what the
+player may know. Those are the only crossings; a new one needs a written reason.
+
+**Proof, not promise.** The wall is enforced by the omniscience test: randomise truth
+under fixed perception and RNG, assert identical decisions. The causal read rule is
+enforced by the recorded-read context being the only world reader a mechanism gets. Both
+are contract tests in `docs/04`.
 
 ## 5. Canonical interfaces
 
-The **simulation schema agent owns the data, event and causality interfaces**: the
-Resource classes in `sim/schema/`, the event record, the cause edge, the intervention
-ledger entry, the save envelope, and the validators. Its doc is authoritative for those
-shapes (path: section 10).
+The **simulation model docs own the contracts**: `docs/01` the world data schema,
+`docs/02` the event and causality record, `docs/03` the five algorithms as interfaces,
+`docs/04` the headless contract and its contract tests, `docs/07` the interface
+divergences and which side wins.
 
-- Code follows the schema doc. A field the schema lacks is added to the schema doc first,
-  in its own commit; the code change follows.
-- The algorithm docs are proposals for shapes and decisions for behaviour. Where a shape
-  disagrees with the schema doc, the schema doc wins and the algorithm doc is corrected.
-  Where behaviour disagrees with the algorithm doc, the doc wins until it is amended.
+- Those docs are canonical. They are on branch `sim-model` in PR #1 as of 7 Dec 2026;
+  they are canonical from the moment they are written, not from the moment they merge.
+- Code follows them. A field or entry point the docs lack is added to the doc first, in
+  its own commit; the code change follows.
+- The three `docs/algorithms/` documents are proposals for shape and decisions for
+  behaviour. `docs/07` records where they lost to the model and where the model was
+  amended. Where a shape disagrees, `docs/01`-`docs/04` win; where behaviour disagrees,
+  the algorithm doc wins until it is amended.
 - Each algorithm owner owns their module's parameters and reports conflicts rather than
   editing another owner's doc.
-- Renaming an interface touches the schema doc, the code and the tests in one commit.
+- Renaming an interface touches the doc, the code and the tests in one commit.
+- Do not edit PR #1's branch from another task. Report what needs changing.
 
 ## 6. How to add a feature
 
 In order. Steps 1-3 are doc and data; no gameplay code before step 4.
 
-1. **Read** the GDD section, the algorithm doc for the module, and `tasks.md` for the
-   task ID. If no task covers it, add one; never renumber existing IDs.
-2. **Write the decision down** if it changes a shape, a rule or saved state: the module
-   doc or an ADR in `docs/adr/`. Save-shape changes bump the save version here.
-3. **Define the data**: schema class, data file under `data/`, validator rule. Run
-   `tools/validate_data.gd`.
+1. **Read** the GDD section, the owning doc, and `tasks.md` for the task ID. If no task
+   covers it, add one; never renumber existing IDs.
+2. **Write the decision down** if it changes a shape, a rule or saved state: the owning
+   doc or an ADR in `docs/adr/`. Snapshot-shape changes bump the save version here.
+3. **Define the data**: schema entry, JSON file under `data/`, validator rule. Run
+   `python3 data/validate_data.py` and `python3 data/validate_network.py`.
 4. **Build the system** in its module behind its facade: no content literals, no truth
-   reads outside perception, no global RNG, world writes only in ACT.
-5. **Test it headless**: the behaviour, determinism (same seed twice), save round trip,
-   and, if it touches decisions, the omniscience test.
+   reads outside perception, no global RNG, world writes only in ACT, integers only.
+5. **Test it headless**: the behaviour, determinism (same seed twice), snapshot round
+   trip, digest equality, and, if it touches decisions, the omniscience test.
 6. **Expose it in the debug view** (GDD §23): state, inputs, scores, rejections, and the
    chain it produced. A system a designer cannot see is a system nobody can tune.
-7. **Wire the presentation**: scenes and scripts only, no rules.
+7. **Wire the presentation** through the seventeen entry points only.
 8. **Check the phone**: 390x844, readable without zooming, screenshot attached to the
    report. iPad at 1024x1366 for layout work, never instead of the phone.
 9. **Update the docs** you invalidated, then commit. One change, one commit, message says
@@ -213,32 +239,34 @@ In order. Steps 1-3 are doc and data; no gameplay code before step 4.
 
 ## 7. Definition of done
 
-CI enforces the first five; a reviewer enforces the rest.
+CI enforces the first six; a reviewer enforces the rest.
 
 - `godot --headless --path . --import` succeeds with no new errors.
 - `godot --headless --path . --script res://tests/run_tests.gd` exits 0 with the new
   tests included.
-- `tools/validate_data.gd` passes: schema, event-network closure, no banned pattern.
+- `python3 data/validate_data.py` and `python3 data/validate_network.py` pass.
+- The banned-pattern scan passes: no floats, no wall clock, no OS calls, no content
+  literals in `sim/`.
 - The web export builds (CI's smoke test that the project still loads).
-- Replay matches: `tools/replay.gd` from the same seed and ledger reproduces the event
-  log.
+- Replay matches: same seed and ledger reproduces the same event log and the same digest.
 - New behaviour has a test that fails without the change.
-- Determinism: two runs from the same seed match, and still match after save and restore.
+- Determinism: two runs from the same seed match, and still match after snapshot and
+  restore.
 - Omniscience: no resident decision changes when truth is randomised under fixed
   perception.
 - No resident ever acts on a fact outside its belief set, asserted over a long run.
 - Debug view shows the new state.
 - Phone-width check at 390x844 with a screenshot.
-- Save-shape changes carry a version bump and a migration test.
-- Docs updated: module doc, ADR, and `tasks.md` checkboxes for what actually shipped.
+- Snapshot-shape changes carry a version bump and a migration test.
+- Docs updated: owning doc, ADR, and `tasks.md` checkboxes for what actually shipped.
 
 ## 8. Working in this repo
 
 - `main` is the trunk. Small commits, real messages, no force pushes, no history rewrite.
 - Push with the vault login named `GitHub push token - delivery repo`: copy it with
-  `vault write-file`, use a temporary credential store file, delete the file afterwards,
-  never print the secret. `git remote add` is blocked in the build sandbox, so pass the
-  URL on the command line.
+  `vault write-file`, use a temporary credential store file, delete it afterwards, never
+  print the secret. `git remote add` is blocked in the build sandbox, so pass the URL on
+  the command line.
 - Never commit secrets, `build/`, `.godot/`, or a second copy of `.agents/skills/`.
 - Never edit another agent's doc to win an argument. Report the conflict.
 - Never claim a task is done because code exists. Checkboxes follow green CI and a
@@ -252,45 +280,41 @@ CI enforces the first five; a reviewer enforces the rest.
 | --- | --- |
 | GDD v0.1 (7 Dec 2026) | the game: pillars, loop, screens, scope, §29 acceptance |
 | `tasks.md` | the work: milestones, task IDs, dependencies, first-playable marking |
-| `docs/algorithms/belief-and-memory.md` | belief cells, evidence and credibility, decay and bands, memory chunks and activation, the three-layer split, the Listener case file |
-| `docs/algorithms/utility-ai-goap.md` | decision loop, axis vocabulary, curves, inertia, goals and plans, the utility/planner handoff, intervention-to-axis mapping |
-| `docs/algorithms/causality-and-time.md` | tick and queue, phases and settle pass, determinism and RNG streams, the event record, the read rule, epistemic levels, traces, the ledger, tiering and pins |
-| the schema doc (section 10) | *not landed*: canonical data, event, causal and save interfaces |
+| `docs/README.md` | the model's reading order, the data inventory, what is settled and what is open |
+| `docs/01-world-data-schema.md` | every entity, the conventions, the predicate and effect language |
+| `docs/02-event-and-causality.md` | the event record, how a cause is written, log bounding, what the investigation screen reads |
+| `docs/03-five-algorithms.md` | utility AI, beliefs, memory, causal models and the clock: what each owns, reads, writes, must never do |
+| `docs/04-headless-contract.md` | the seventeen entry points, the invariants, the snapshot, the contract tests |
+| `docs/05-the-missing-letter.md` | the first episode: what happened, who knows what, the four interventions, four outcome families |
+| `docs/06-where-the-gdd-is-wrong.md` | ten places the GDD contradicts itself or will not work, and the fix |
+| `docs/07-interface-divergences.md` | every conflict between the algorithm docs and the model, which side won, and why |
+| `docs/algorithms/belief-and-memory.md` | belief cells, evidence and credibility, decay and bands, memory activation, the three-layer split |
+| `docs/algorithms/utility-ai-goap.md` | decision loop, axis vocabulary, curves, inertia, goals and plans, the handoff, intervention-to-axis mapping |
+| `docs/algorithms/causality-and-time.md` | tick and queue, phases and settle pass, determinism and RNG streams, the read rule, epistemic levels, traces, the ledger, tiering and pins |
 | `README.md` | how to run, export, test and deploy |
 | `AGENTS.md` | this file: process, boundaries, gates |
 
-A decision that is not in one of these is not decided. Put it in the right doc, not in a
-code comment.
+`docs/01`-`docs/07` and `docs/README.md` are on branch `sim-model` (PR #1) until that
+merges. A decision that is not in one of these is not decided. Put it in the right doc,
+not in a code comment.
 
 ## 10. Open questions
 
 Unresolved as of 7 Dec 2026. Do not guess an answer in code: ask, or write the answer
 here first.
 
-1. **Tick length is stated two ways.** `causality-and-time.md` §2.1 says one tick is one
-   simulated second (integer, 86,400 per day); `utility-ai-goap.md` §2 says one tick is
-   10 simulated seconds. The clock is the causality doc's to define, so 1 second is the
-   working answer, but the decision loop's cadence (heartbeat, one think per tick per
-   resident) has to be restated against it before `sim/clock` is built.
-2. **The GDD is not in the repo.** The most authoritative doc lives only in chat
+1. **The GDD is not in the repo.** The most authoritative doc lives only in chat
    attachments. Does it go to `docs/gdd.md`, and does the versioned copy replace the
    attachment?
-3. **The schema doc has not landed**, so its path is unknown. Section 5 names it as
-   authoritative without a location; the schema agent's first commit should fix the path
-   and name.
-4. **`.tres` versus JSON.** `.tres` is the default here; the causality doc authors the
-   event network as JSON. Confirm the split with the schema agent before the content
-   loader is written, so there is one rule rather than two.
-5. **Pins and digest citations need a schema home.** `causality-and-time.md` §7.2 asks
-   for a `cites` field on memory digests and a pin count per resident. That shape belongs
-   to the schema doc, not to the memory module, and both docs currently claim a piece of
-   it.
-6. **Where tuning numbers live: one `data/balance/` file per subsystem, or per
-   resident?** Per subsystem is the default here; per resident risks the same parameter
-   drifting in six places.
-7. **Intervention limits are undecided** (GDD §28: resource, opportunity or episode
-   rule). `tasks.md` M1-09 owns it; `sim/interventions` cannot be finished before then.
-8. **Localization timing.** "No hardcoded text" applies from day one, but whether string
-   tables exist in the MVP or only stable ids until M5-15 is not settled.
-9. **Does a red Pages deploy block a merge?** It currently fails at its last step until
+2. **Tuning constants are open by design.** `docs/README.md` names three model questions
+   still open (does the planner search or only validate authored templates; does the
+   posterior run for every fact or only the four that are the mystery; the value of every
+   tuning constant). Each is one integer or one flag, and each is named where it appears.
+   They stay open until playtesting, so do not harden a guess into a rule.
+3. **Which branch carries implementation.** `main` has no model docs or `data/` yet. Does
+   simulation work branch from `sim-model` until PR #1 merges, or does it wait for the
+   merge? This file assumes neither: state the answer before the first gameplay commit.
+4. **Localization timing.** "No hardcoded text" applies from day one, but whether string
+   tables exist in the MVP or only stable ids until `tasks.md` M5-15 is not settled.
+5. **Does a red Pages deploy block a merge?** It currently fails at its last step until
    Pages is enabled in repo settings. Decide whether that is a gate or a report.
