@@ -3,9 +3,17 @@ name: Head is green
 # The property worth watching is not that every commit has a green run; it is that the
 # commit on main right now does. A superseded pending run is harmless, because every run
 # tests the whole tree and the next one covers it, but a red or unrun HEAD is what someone
-# builds on. This checks the newest completed run of the deploy workflow on main and opens
-# an issue when it is not green, so the state shows up in the repository rather than in a
-# log nobody reads. It closes the issue again when main comes back green.
+# builds on. This checks the newest run of the deploy workflow on main and opens an issue
+# when it is not green, so the state shows up in the repository rather than in a log nobody
+# reads. It closes the issue again when main comes back green.
+#
+# It also watches for the failure a monitor cannot report about itself: a CI that has
+# stopped. If the newest run on main is older than STALE_HOURS, or there are no runs at all,
+# the issue opens for that reason. A CI that has quietly stopped is worse than a red one,
+# because red at least tells you.
+#
+# Limit worth knowing: this cannot report its own absence. If this workflow is disabled or
+# its schedule breaks, nothing here fires. The heartbeat covers the deploy side going quiet.
 
 on:
   schedule:
@@ -23,45 +31,80 @@ concurrency:
 
 env:
   ISSUE_TITLE: main is not green
+  STALE_HOURS: "6"
 
 jobs:
   check:
     name: The commit on main has a green run
     runs-on: ubuntu-latest
     steps:
-      - name: Check the newest completed deploy run on main
+      - name: Check the newest deploy run on main
         env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
         run: |
           set -euo pipefail
           data=$(gh api "repos/$REPO/actions/workflows/deploy.yml/runs?branch=main&per_page=1")
+          count=$(printf '%s' "$data" | jq -r '.total_count // 0')
           status=$(printf '%s' "$data" | jq -r '.workflow_runs[0].status // "missing"')
           conclusion=$(printf '%s' "$data" | jq -r '.workflow_runs[0].conclusion // "none"')
           sha=$(printf '%s' "$data" | jq -r '.workflow_runs[0].head_sha // "missing"' | cut -c1-7)
           run_id=$(printf '%s' "$data" | jq -r '.workflow_runs[0].id // ""')
-          echo "newest deploy run on main: ${sha:-missing} status=$status conclusion=$conclusion"
+          started=$(printf '%s' "$data" | jq -r '.workflow_runs[0].created_at // ""')
+          finished=$(printf '%s' "$data" | jq -r '.workflow_runs[0].updated_at // ""')
+          echo "newest deploy run on main: ${sha:-missing} status=$status conclusion=$conclusion runs=$count"
 
           open=$(gh issue list --repo "$REPO" --state open --search "in:title \"$ISSUE_TITLE\"" --json number --jq '.[0].number // ""')
+          now=$(date -u +%s)
+          age_of() { if [ -n "$1" ]; then echo $(( (now - $(date -d "$1" +%s)) / 3600 )); else echo 999; fi; }
 
-          # A head that is still being tested is not a red head.
-          if [ "$status" != "completed" ]; then
-            echo "the newest run is $status, so there is nothing to raise yet"
-            exit 0
-          fi
-
-          if [ "$conclusion" = "success" ]; then
-            if [ -n "$open" ]; then
-              gh issue close "$open" --repo "$REPO" --comment "main is green again: $sha passed."
+          # Decide whether there is anything to raise, and why.
+          reason=""
+          if [ "$count" = "0" ]; then
+            reason="main has no deploy runs at all, so nothing is proving the tree builds"
+          elif [ "$status" != "completed" ]; then
+            age=$(age_of "$started")
+            if [ "$age" -lt "$STALE_HOURS" ]; then
+              echo "the newest run is $status and ${age}h old, so there is nothing to raise yet"
+              exit 0
             fi
-            echo "HEAD is green"
-            exit 0
+            reason="the newest run on main has been $status for ${age} hours"
+          else
+            age=$(age_of "$finished")
+            if [ "$conclusion" = "success" ] && [ "$age" -lt "$STALE_HOURS" ]; then
+              if [ -n "$open" ]; then
+                gh issue close "$open" --repo "$REPO" --comment "main is green again: $sha passed."
+              fi
+              echo "HEAD is green ($sha, ${age}h ago)"
+              exit 0
+            fi
+            if [ "$conclusion" = "success" ]; then
+              reason="the newest completed run on main is ${age} hours old, past the ${STALE_HOURS}h heartbeat, so a green head is stale rather than proven"
+            else
+              reason="the newest completed run on main finished $conclusion"
+            fi
           fi
 
-          body=$(printf 'The newest completed run of the deploy workflow on main finished **%s** for commit `%s`.\n\nRun: https://github.com/%s/actions/runs/%s\n\nEvery run tests the whole tree, so the next green run clears this. Until then, anything built on main is built on a red tree.\n' "$conclusion" "$sha" "$REPO" "$run_id")
+          # For a failure, quote the log line that failed so the issue can be acted on without digging.
+          failing=""
+          if [ -n "$run_id" ] && [ "$conclusion" != "none" ] && [ "$conclusion" != "success" ]; then
+            job=$(gh api "repos/$REPO/actions/runs/$run_id/jobs" --jq '[.jobs[] | select(.conclusion == "failure")][0].id // ""')
+            if [ -n "$job" ]; then
+              line=$(gh api "repos/$REPO/actions/jobs/$job/logs" 2>/dev/null | grep -m1 -E '::error|FAIL|Error|error:' || true)
+              line=$(printf '%s' "$line" | sed -e 's/^[0-9T:.-]*Z //' -e 's/[[:space:]]*$//' | cut -c1-300)
+              if [ -n "$line" ]; then
+                failing=$(printf '\nFirst failing line in the log:\n\n```\n%s\n```\n' "$line")
+              fi
+            fi
+          fi
+
+          run_url="https://github.com/$REPO/actions/runs/$run_id"
+          body=$(printf 'Reason: %s.\n\n- commit: `%s`\n- run: %s\n- conclusion: %s\n- run last updated: %s\n%s\nEvery run tests the whole tree, so the next green run clears this. Until then anything built on main is built on an unproven or red tree.\n' \
+            "$reason" "$sha" "$run_url" "$conclusion" "${finished:-unknown}" "$failing")
           if [ -n "$open" ]; then
             gh issue comment "$open" --repo "$REPO" --body "$body"
           else
             gh issue create --repo "$REPO" --title "$ISSUE_TITLE" --body "$body"
           fi
+          echo "raised: $reason"
           exit 1
