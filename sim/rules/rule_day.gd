@@ -18,6 +18,7 @@ var _belief: BeliefRouter
 var _log: CausalLog
 var _texts: Dictionary
 var _network: EventNetwork
+var _pre: Dictionary = {}
 var _steps: int = 0
 var _fired: Array = []
 var _refused: Array = []
@@ -36,6 +37,7 @@ func _init(db: ContentDb, world: WorldState, state: EpisodeState, belief: Belief
 	_log = log
 	_texts = db.event_texts()
 	_network = db.network()
+	_pre = PreClockPass.run(db, world, state, belief, _settler, log, _texts, _network)
 	settlers.append(Callable(self, "step"))
 
 
@@ -66,4 +68,5 @@ func step(t: int) -> Array:
 ## the world unrewindable). The census reads this here rather than through the facade: it is a
 ## diagnostic, not a contract call.
 func report() -> Dictionary:
-	return {"steps": _steps, "fired": _fired.duplicate(), "refused": _refused.duplicate()}
+	return {"steps": _steps, "pre_clock": _pre.duplicate(true),
+		"fired": _fired.duplicate(), "refused": _refused.duplicate()}

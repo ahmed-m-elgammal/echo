@@ -79,11 +79,14 @@ func move_object(object_id: String, to: String, container: String) -> String:
 	if not objects.has(object_id):
 		return "move: no object '%s' in this world" % object_id
 	var row: Dictionary = objects[object_id]
-	if not bool(row["portable"]):
-		return "move: '%s' cannot be carried, so no rule moves it" % object_id
 	var holder := ""
 	var space := String(row["space"])
 	if to.ends_with(".inventory"):
+		# Portable is about being carried, so it gates the hand and not the place. A cupboard
+		# is where a thing that cannot be carried goes, and the seed rule moves the tray into
+		# one: refusing that made the day's first link impossible for a reason nothing named.
+		if not bool(row["portable"]):
+			return "move: '%s' cannot be carried, so no rule puts it in a hand" % object_id
 		holder = to.substr(0, to.length() - ".inventory".length())
 		if not residents.has(holder):
 			return "move: no resident '%s' to hold '%s'" % [holder, object_id]

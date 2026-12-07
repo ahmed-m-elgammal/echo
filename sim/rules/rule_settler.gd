@@ -84,3 +84,34 @@ func _apply(rule: Dictionary, ctx: Dictionary) -> Dictionary:
 			return {"records": [], "op": String(effect["op"]), "problem": String(out["problem"])}
 		records.append(out["record"])
 	return {"records": records, "op": "", "problem": ""}
+
+
+## The pre-clock pass: the rules marked episode_seed, once, at the tick before the clock
+## starts, with no draw taken at all. docs/02 fixes all three: one tick and not a window, only
+## the seed, and no stream, so the day's first draw does not depend on whether a pre-clock
+## rule fired. An ordinary rule is not asked here however its guard reads.
+func seed(t: int, ctx: Dictionary) -> Dictionary:
+	var fired: Array = []
+	var refused: Array = []
+	var records: Array = []
+	for rule in _engine.seeded():
+		var id := String(rule["id"])
+		var guard := _guard(rule, ctx)
+		if String(guard["problem"]) != "":
+			refused.append({"rule": id, "t": t, "op": "guard", "problem": String(guard["problem"])})
+			continue
+		if not bool(guard["value"]):
+			refused.append({"rule": id, "t": t, "op": "guard",
+				"problem": "the seed's guard does not hold at pre_clock.at_t, and a seed that cannot fire leaves the day without its first link"})
+			continue
+		ctx["rule_id"] = id
+		var applied := _apply(rule, ctx)
+		if String(applied["problem"]) != "":
+			refused.append({"rule": id, "t": t, "op": String(applied["op"]),
+				"problem": String(applied["problem"])})
+			continue
+		_engine.mark_fired(id, t)
+		fired.append(id)
+		records.append({"rule": id, "t": t, "mechanism": String(rule["mechanism"]),
+			"effects": applied["records"]})
+	return {"fired": fired, "refused": refused, "records": records}

@@ -222,3 +222,30 @@ func _every_authored_op_is_applied_or_named(h: TestHarness) -> void:
 	h.expect(total > applied_lines,
 		"%d of %d authored effect lines are applied, and the rest are named: %s"
 			% [applied_lines, total, str(authored)])
+
+
+## Portable is about being carried, not about being moved. The seed rule puts a tray that
+## cannot be carried into a cupboard in the same room, and the world used to refuse it, which
+## left the day's first link impossible with nothing in the log to say why.
+func _a_thing_that_cannot_be_carried_still_goes_in_a_cupboard(h: TestHarness) -> void:
+	h.suite("apply: a thing that cannot be carried still moves into a container")
+	var sim := h.sim(&"the_missing_letter", 20261207, _config)
+	var world: WorldState = sim.world()
+	var heavy := ""
+	for object_id in world.objects.keys():
+		if not bool(world.objects[object_id]["portable"]):
+			heavy = String(object_id)
+			break
+	h.expect(heavy != "", "the content has an object that cannot be carried")
+	if heavy == "":
+		return
+	var room := String(world.objects[heavy]["space"])
+	var into := RuleApply.apply({"op": "move", "object": heavy, "to": room,
+		"container": "obj_cupboard"}, {"t": 0, "world": world})
+	h.equal(String(into["problem"]), "", "it moves into a container in its own room")
+	h.equal(String(world.objects[heavy]["container"]), "obj_cupboard", "and the container holds it")
+	h.equal(String(world.objects[heavy]["space"]), room, "in the room it was already in")
+	var hand := RuleApply.apply({"op": "move", "object": heavy, "to": "abdo.inventory"},
+		{"t": 0, "world": world})
+	h.expect(String(hand["problem"]).contains("cannot be carried"),
+		"and a hand still refuses it, because that is what portable is about")

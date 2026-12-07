@@ -232,10 +232,18 @@ func _move_writes_both(h: TestHarness) -> void:
 		"container": ""}, ctx)
 	h.expect(String(nowhere["problem"]).contains("nowhere"),
 		"moving into a hand nobody has refuses, naming the name")
+	# Portable is about being carried, not about being moved: the seed rule puts a tray that
+	# cannot be carried into a cupboard, and the authored day needs that to work. So a space
+	# accepts it and a hand does not, and the refusal that used to sit here named a limitation
+	# the content does not have.
 	var heavy := RuleApply.apply({"op": "move", "object": "obj_cupboard", "to": "hall_main",
 		"container": ""}, ctx)
-	h.expect(String(heavy["problem"]).contains("obj_cupboard"),
-		"moving what cannot be carried refuses, naming it")
+	h.equal(String(heavy["problem"]), "", "a thing that cannot be carried still moves to a space")
+	h.equal(String(world.objects["obj_cupboard"]["space"]), "hall_main", "and it is there")
+	var heavy_hand := RuleApply.apply({"op": "move", "object": "obj_cupboard", "to": "sami.inventory",
+		"container": ""}, ctx)
+	h.expect(String(heavy_hand["problem"]).contains("cannot be carried"),
+		"and a hand refuses it, naming it")
 	h.equal(String(world.objects["obj_letter"]["holder"]), "rasha", "and no refusal wrote anything")
 	var no_world := RuleApply.apply({"op": "move", "object": "obj_letter", "to": "hall_main",
 		"container": ""}, {"t": 0, "state": state})
