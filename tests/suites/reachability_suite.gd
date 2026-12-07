@@ -9,7 +9,9 @@ extends RefCounted
 ## direction.
 
 const CONDITIONAL := {
-	# "rule_example": "waits on intervention int_x, which the day does not run on its own",
+	# Waits on the player: no authored block puts Rasha in shop_back, so only an
+	# intervention gets her there inside the rule's window.
+	"rule_rasha_reads_letter": "needs the player to move Rasha to shop_back, which no authored block does",
 }
 
 var _config: Dictionary = {}
