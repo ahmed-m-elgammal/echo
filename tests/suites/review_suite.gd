@@ -20,6 +20,7 @@ func run(h: TestHarness) -> void:
 	_chain_visits_a_node_once(h)
 	_snapshot_is_a_copy(h)
 	_restore_never_reissues_a_name(h)
+	_restore_replaces_the_history(h)
 
 
 ## A save is a file. Every real save goes through JSON text, which hands numbers
@@ -136,6 +137,25 @@ func _restore_never_reissues_a_name(h: TestHarness) -> void:
 	for id in ids:
 		unique[id] = true
 	h.equal(unique.size(), ids.size(), "no two records share an id after a low restore")
+
+
+## A load lands in an instance that may already have run. The world is replaced;
+## the log has to be too, or the investigation screen shows the run that was
+## replaced, under ids that resolve against state that is gone.
+func _restore_replaces_the_history(h: TestHarness) -> void:
+	h.suite("review: a restore into a used simulation does not keep the old history")
+	var sim := EchoSim.create(&"the_missing_letter", 5, _config)
+	sim.advance_to(9000)
+	var snap: Dictionary = sim.snapshot()
+	var at_snapshot := sim.q_events({}).size()
+	sim.advance_to(18000)
+	var after_running_on := sim.q_events({}).size()
+	h.expect(at_snapshot > 0 and after_running_on > at_snapshot, "the run behind the snapshot has events (%d, then %d)" % [at_snapshot, after_running_on])
+	sim.restore(snap)
+	h.equal(sim.q_events({}).size(), 0, "restoring a snapshot that carries no records leaves no history behind")
+	var fresh := EchoSim.create(&"the_missing_letter", 5, _config)
+	fresh.restore(snap)
+	h.equal(sim.digest(), fresh.digest(), "and the same state, counter included, as a fresh simulation restored from it")
 
 
 func _node(t: int, direct: Array) -> Dictionary:

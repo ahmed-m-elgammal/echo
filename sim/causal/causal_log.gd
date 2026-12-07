@@ -38,6 +38,17 @@ func commit(record: Dictionary) -> String:
 	return id
 
 
+## A restore replaces the world, and a log that outlives it names moments that no
+## longer happened here: ids that resolve, edges that cite the wrong morning, an
+## investigation screen showing the previous run (docs/02 "Event ids").
+func clear() -> void:
+	_records.clear()
+	_by_id.clear()
+	_by_second.clear()
+	_seconds.clear()
+	_next_id = 1
+
+
 func size() -> int:
 	return _records.size()
 

@@ -131,9 +131,13 @@ func restore(snap: Dictionary) -> void:
 	_rng.restore_counters(clean["streams"])
 	# The log is history, not state (docs/04 invariant 9): a snapshot carries the
 	# head and the counter, and the records arrive from the save layer when it has
-	# them. A restore without them keeps whatever log the simulation already holds.
+	# them. A restore with no records is a world with no history, so whatever the
+	# instance held before goes: the alternative leaves one run's events in front of
+	# another run's state, with ids that still resolve.
 	if clean.has("log"):
 		_log.load(clean["log"])
+	else:
+		_log.clear()
 	_log.set_next_event_id(int(clean.get("next_event_id", 1)))
 	_expectations.from_dict(clean["episode_state"]["expectations"])
 	_closed = bool(clean["episode_state"]["closed"])
