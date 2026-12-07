@@ -16,7 +16,7 @@ const MINUTES_PER_TICK := 60
 const EXPECTED := "r.space == 'id', r.space == s.space, r.space.private, r.believes f, " \
 	+ "r.believes f == true|false, r.belief(f).confidence_milli >= n, has_trait(r, name), " \
 	+ "modifier(r, name) <op> n, " \
-	+ "r.holds o, r.transition a->b, object_in(a, b), object_visible(o), space.locked_by(o), " \
+	+ "r.holds o, r.transition a->b, object_in(a, b), object_visible(who, o), <space>.locked_by(o), " \
 	+ "rel(a, b).<field> <op> n, need(r, n) <op> v, t <op> n, state.<path> == value"
 
 
@@ -121,15 +121,10 @@ static func _call_term(text: String, rule_id: String, problems: Array) -> Dictio
 					# that holds things; calling it "space" made the term read as a location.
 					return {"kind": "object_in", "object": args[0], "container": args[1]}
 			"object_visible":
-				# Whose eyes, and the answer has to be on the term: `object_visible(o)` alone
-				# leaves the resident out, and a term whose meaning depends on a subject it
-				# does not carry is a second reading waiting to happen. The two-argument form
-				# is the one the content is moving to; the one-argument form still parses, with
-				# an empty subject, until the guard changes and the refusal replaces it.
+				# Whose eyes has to be on the term: a term whose meaning depends on a subject
+				# it does not carry is a second reading waiting to happen.
 				if args.size() == 2:
 					return {"kind": "object_visible", "who": args[0], "object": args[1]}
-				if args.size() == 1:
-					return {"kind": "object_visible", "who": "", "object": args[0]}
 			"has_trait":
 				if args.size() == 2:
 					return {"kind": "has_trait", "who": args[0], "trait": args[1]}

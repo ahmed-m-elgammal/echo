@@ -13,6 +13,7 @@ func run(h: TestHarness) -> void:
 	_a_time_term_carries_seconds(h)
 	_a_refusal_says_what_was_expected(h)
 	_a_term_names_what_it_holds(h)
+	_a_visibility_test_names_its_eyes(h)
 
 
 func _parse(text: String) -> Dictionary:
@@ -33,7 +34,7 @@ func _every_documented_form(h: TestHarness) -> void:
 		["r.holds obj_letter", "holds"],
 		["r.transition hall_yard->shop_front", "transition"],
 		["object_in(obj_letter, obj_tray)", "object_in"],
-		["object_visible(obj_letter)", "object_visible"],
+		["object_visible(rasha, obj_letter)", "object_visible"],
 		["hall_store.locked_by(obj_key)", "space_locked_by"],
 		["rel(a, b).trust_milli >= 300", "rel"],
 		["need(r, rest) < 400", "need"],
@@ -189,3 +190,18 @@ func _a_term_names_what_it_holds(h: TestHarness) -> void:
 	var lock: Dictionary = (_parse("hall_store.locked_by(obj_keys)")["terms"] as Array)[0]
 	h.equal(String(lock["space"]), "hall_store", "a locked_by term carries the space it locks")
 	h.equal(String(lock["object"]), "obj_keys", "a locked_by term carries the object that locks it")
+
+
+## `object_visible(o)` left out whose eyes it was, so the same guard meant different things to
+## different readers. The content is two-argument now, and the one-argument form is refused
+## with the two-argument shape named, because a refusal that only says "unknown term" leaves
+## the author guessing at the form the parser wants.
+func _a_visibility_test_names_its_eyes(h: TestHarness) -> void:
+	h.suite("rules: a visibility test names the resident whose eyes it is")
+	var out: Dictionary = _parse("object_visible(obj_letter)")
+	h.equal((out["problems"] as Array).size(), 1, "the one-argument form is refused")
+	var message := " ".join(out["problems"] as Array)
+	h.expect(message.contains("object_visible(who, o)"), "and the refusal names the two-argument form")
+	var good: Dictionary = (_parse("object_visible(rasha, obj_letter)")["terms"] as Array)[0]
+	h.equal(String(good["who"]), "rasha", "the two-argument form carries the resident")
+	h.equal(String(good["object"]), "obj_letter", "and the object")
