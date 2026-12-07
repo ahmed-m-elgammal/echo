@@ -1,0 +1,129 @@
+{
+  "_note": "Presentation spec for the borough street. Keys are ids from data/world/residents.json and data/world/locations.json. This file decides how a resident or a location looks; the drawing grammar lives in street.gd and cast.gd and knows no ids.",
+  "locations": {
+    "hall": {
+      "x0": -8.6,
+      "x1": -4.9,
+      "height": 8.4,
+      "wall": "stucco",
+      "roof": "brick_shade",
+      "signature": "noticeboard",
+      "door_x": -6.9
+    },
+    "building": {
+      "x0": -4.9,
+      "x1": -1.3,
+      "height": 10.6,
+      "wall": "brick",
+      "roof": "roof_tar",
+      "signature": "washing",
+      "door_x": -3.1
+    },
+    "shop": {
+      "x0": -1.3,
+      "x1": 0.7,
+      "height": 7.8,
+      "wall": "joinery",
+      "roof": "roof_shop",
+      "signature": "awning_crates",
+      "door_x": -0.3
+    },
+    "cafe": {
+      "x0": 0.7,
+      "x1": 4.1,
+      "height": 8.8,
+      "wall": "stucco",
+      "roof": "roof_cafe",
+      "signature": "terrace",
+      "door_x": 2.4
+    },
+    "clinic": {
+      "x0": 4.1,
+      "x1": 7.3,
+      "height": 7.4,
+      "wall": "stone",
+      "roof": "roof_cafe",
+      "signature": "queue",
+      "door_x": 5.4
+    }
+  },
+  "residents": {
+    "mariam": {
+      "x": -4.15,
+      "y": 1.0,
+      "height": 1.62,
+      "cloth": "rust",
+      "accent": "trim",
+      "coat": "long",
+      "headwear": "scarf",
+      "prop": "bolt",
+      "pose": "stand"
+    },
+    "yusra": {
+      "x": -6.95,
+      "y": 0.95,
+      "height": 1.58,
+      "cloth": "jacket",
+      "accent": "trim",
+      "coat": "short",
+      "headwear": "ponytail",
+      "prop": "clipboard",
+      "pose": "stand"
+    },
+    "nabil": {
+      "x": -1.0,
+      "y": 0.95,
+      "height": 1.6,
+      "cloth": "apron",
+      "accent": "joinery",
+      "coat": "apron",
+      "headwear": "none",
+      "prop": "none",
+      "pose": "hips"
+    },
+    "sami": {
+      "x": 0.15,
+      "y": 1.2,
+      "height": 1.62,
+      "cloth": "shirt",
+      "accent": "trim",
+      "coat": "short",
+      "headwear": "cap",
+      "prop": "crate",
+      "pose": "stand"
+    },
+    "abdo": {
+      "x": -5.35,
+      "y": 1.15,
+      "height": 1.56,
+      "cloth": "stone",
+      "accent": "joinery",
+      "coat": "long",
+      "headwear": "flatcap",
+      "prop": "newspaper",
+      "pose": "sit"
+    },
+    "hoda": {
+      "x": 5.35,
+      "y": 1.0,
+      "height": 1.6,
+      "cloth": "trim",
+      "accent": "joinery",
+      "coat": "short",
+      "headwear": "bun",
+      "prop": "folder",
+      "pose": "stand"
+    },
+    "rasha": {
+      "x": -2.6,
+      "y": 1.25,
+      "height": 1.6,
+      "cloth": "dark",
+      "accent": "rust",
+      "coat": "short",
+      "headwear": "ponytail",
+      "prop": "phone",
+      "pose": "lean"
+    }
+  }
+}
