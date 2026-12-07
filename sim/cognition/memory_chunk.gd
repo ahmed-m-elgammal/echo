@@ -44,7 +44,12 @@ var retrievals := 0
 var use_t1 := 0
 var use_t2 := 0
 var use_t3 := 0
-var last_retrieved_t := -1
+## The last second this memory was used: its encoding, or its last reinforcement. A
+## retrieval alone is not a use (docs/03 makes reinforcement the separate write), so this
+## is not the last time it came to mind. Meaningful only when retrievals > 0, which is the
+## flag: a time value cannot be one now that times are signed (docs/02), because a
+## pre-episode memory is used at a negative second and -1 is a real one.
+var last_retrieved_t := 0
 var archived := false
 
 
@@ -133,6 +138,6 @@ static func from_dict(saved: Dictionary) -> MemoryChunk:
 	chunk.use_t1 = int(saved.get("use_t1", 0))
 	chunk.use_t2 = int(saved.get("use_t2", 0))
 	chunk.use_t3 = int(saved.get("use_t3", 0))
-	chunk.last_retrieved_t = int(saved.get("last_retrieved_t", -1))
+	chunk.last_retrieved_t = int(saved.get("last_retrieved_t", 0))
 	chunk.archived = bool(saved.get("archived", false))
 	return chunk

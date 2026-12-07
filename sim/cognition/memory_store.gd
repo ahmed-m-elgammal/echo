@@ -57,8 +57,7 @@ func encode(event_id: String, salience: int, tags: Array, t: int) -> String:
 	chunk.salience = salience
 	chunk.salience_offset_milli = _offset_for(salience)
 	chunk.encoded_t = t
-	chunk.use_t1 = t
-	chunk.retrievals = 1
+	chunk.use(t)
 	_now = maxi(_now, t)
 	_chunks[chunk.id] = chunk
 	for tag in kept:
@@ -130,7 +129,7 @@ func forget(policy: String, now_t: int = UNSET) -> int:
 			# The sentinel is -1, not "not positive": a chunk retrieved at t = 0, or at
 			# any authored time before the episode, was retrieved and must be dated from
 			# that second rather than from when it was encoded.
-			var cold_since := chunk.last_retrieved_t if chunk.last_retrieved_t >= 0 else chunk.encoded_t
+			var cold_since := chunk.last_retrieved_t if chunk.retrievals > 0 else chunk.encoded_t
 			# Cold is "below the recall line for a day" (belief-and-memory 4.9).
 			if now - cold_since > 1440 and _score(chunk, RetrievalCue.new(), now) < 0:
 				_archive(chunk)
