@@ -69,7 +69,10 @@ Every push runs these, in this order, and any one of them fails the build:
   day is printed beside it and deliberately not gated, since it moves with the content
   by design. The heaviest second is kept beside that because a mean divides a hitch
   away: a decay pass costs milliseconds and lands in one second, so an averaged
-  per-tick number cannot see it. A run that stops short of the declared day also prints
+  per-tick number cannot see it. It also watches the ceilings themselves: a metric
+  that comes in at more than six times its ceiling is printed as a NOTE naming the
+  ceiling, because a ceiling that far from the code cannot catch a regression and a
+  green run says nothing about it. A run that stops short of the declared day also prints
   how many seconds it never simulated, so the gap is visible on every run instead of
   passing quietly.
 

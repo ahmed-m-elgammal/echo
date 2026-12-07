@@ -30,9 +30,19 @@ const DayBenchScript := preload("res://tests/perf/day_bench.gd")
 const BUDGETS_PATH := "res://tests/perf/budgets.json"
 const ENCODES := 2000
 const RETRIEVALS := 2000
+## Every ceiling in the file is set at roughly four times the slower machine's reading.
+## A ceiling that drifts far beyond that stops measuring anything: one here reached eight
+## times the real cost and let a commit that halved the work pass unnoticed, and the day
+## divisor was the same defect wearing a different symptom. So a metric that comes in at
+## more than one and a half times the calibration ratio says so out loud. The threshold is
+## not a quarter, because a quarter is exactly what a healthy ceiling looks like: five of
+## the six ceilings sat between 4.0 and 5.4 times their measurement on a healthy run.
+const CALIBRATION_RATIO := 4.0
+const DRIFT_ALERT_RATIO := CALIBRATION_RATIO * 1.5
 
 var _rows: Array = []
 var _failures: Array = []
+var _warnings: Array = []
 var _budgets: Dictionary = {}
 var _tuning: Dictionary = {}
 
@@ -74,6 +84,11 @@ func _initialize() -> void:
 	print("-- performance budget: measured / budget")
 	for row in _rows:
 		print("   %-42s %10s / %10s   %s" % [row["name"], row["measured"], row["budget"], row["headroom"]])
+	if not _warnings.is_empty():
+		print("")
+		print("NOTE: %d ceiling(s) are more than %.0f times the measured cost" % [_warnings.size(), DRIFT_ALERT_RATIO])
+		for line in _warnings:
+			print("   - %s" % line)
 	if _failures.is_empty():
 		print("PASS: %d metrics inside budget" % _rows.size())
 		quit(0)
@@ -168,3 +183,8 @@ func _judge(name: String, measured: float, key: String, shown: String, unit: Str
 		"budget": ("%.3f %s" % [budget, unit]) if unit == "ms" else ("%.1f %s" % [budget, unit]),
 		"headroom": headroom,
 	})
+	# The guard for the class rather than the instance. A ceiling far above the measured
+	# cost cannot catch a regression, and nothing about a green run says so: this is the
+	# line that would have caught 15500 against 1864, and the 18000-tick divisor.
+	if measured > 0.0 and budget / measured > DRIFT_ALERT_RATIO:
+		_warnings.append("%s measured %s against a ceiling of %.1f %s, which is %.1f times the cost: every ceiling here is set at about %.0f times the slower machine, so this one has drifted and can no longer catch a regression. Either the code got much faster or the ceiling was set for another machine. Tighten it in %s." % [name, shown, budget, unit, budget / measured, CALIBRATION_RATIO, BUDGETS_PATH])
