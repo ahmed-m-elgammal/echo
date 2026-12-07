@@ -26,6 +26,10 @@ static func issues(db: ContentDb) -> Array:
 				_rules_own(out, id, move_issues(id, effect, names))
 			if String(effect["op"]) != "emit":
 				continue
+			var type := String(effect["type"])
+			if db.network().notability_base(type) < 0:
+				out.append({"file": "world/rules.json", "line": 1, "path": id,
+					"message": "%s emits %s, and the event network has no node for that type, so the event has no notability" % [id, type]})
 			var key := "%s:%s" % [effect["type"], effect["subject"]]
 			if db.event_text(String(effect["type"]), String(effect["subject"])) == "":
 				out.append({"file": "world/event_text.json", "line": 1, "path": key,

@@ -14,6 +14,7 @@ func run(h: TestHarness) -> void:
 	_an_unreadable_guard(h)
 	_an_unreadable_op(h)
 	_a_move_to_a_name_nothing_has(h)
+	_a_rule_event_has_a_notability(h)
 
 
 func _config() -> Dictionary:
@@ -102,3 +103,33 @@ func _a_move_to_a_name_nothing_has(h: TestHarness) -> void:
 	var unplaced := {"op": "move", "object": "obj_letter", "to": "hall_nowhere", "container": ""}
 	h.expect(String(RuleLoad.move_issues("rule_x", unplaced, names)[0]).contains("hall_nowhere"),
 		"a place that is neither a hand nor a space is refused, naming the place")
+
+
+## A rule event's notability is the network's per-type number, and there is no default: a type
+## with no node refuses the world rather than carrying a number nobody authored. The miss is
+## -1 rather than 0 because a node can mean 0, and a beat's does.
+func _a_rule_event_has_a_notability(h: TestHarness) -> void:
+	h.suite("rule load: a rule event takes its notability from the network, or the world refuses")
+	var config := _config()
+	var db := ContentDb.new()
+	db.load_from(config["content"], String(config["schema"]))
+	h.expect(db.ok(), "the shipped content loads")
+	var net: Dictionary = JSON.parse_string(String(config["content"]["episodes/the_missing_letter.event_network.json"]))
+	var expected := {}
+	for node in net["nodes"]:
+		expected[String(node["type"])] = int(node["notability_base"])
+	h.equal(db.network().types().size(), expected.size(),
+		"the network loaded every node the file has (%d)" % expected.size())
+	var wrong: Array = []
+	for type in expected.keys():
+		if db.network().notability_base(String(type)) != int(expected[type]):
+			wrong.append(String(type))
+	h.equal(wrong, [], "and every type carries the number the file gives it")
+	h.equal(db.network().notability_base("beat.fired"), 0, "a node that means zero answers zero")
+	h.equal(db.network().notability_base("object.taken"), int(expected["object.taken"]),
+		"a type the rules emit answers its own number")
+	h.equal(db.network().notability_base("no.such.type"), -1,
+		"and a type with no node answers a value outside the domain, not zero")
+	var sim := EchoSim.create(&"the_missing_letter", 20261207, config)
+	h.equal(String(sim.q_episode()["status"]), "running",
+		"every type the 28 rules emit has a node, so the world starts")

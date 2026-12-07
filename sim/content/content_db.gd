@@ -1,11 +1,9 @@
 class_name ContentDb
 extends RefCounted
-## The only code that reads data/: it parses, validates every record against
-## data/schema/echo.schema.json, compiles authored minutes into ticks and hands the
-## records over. It reads nothing itself, because docs/04 invariant 3 forbids IO.
-##
-## No defaults and no fallbacks: a bad record, a missing file and a missing tuning key
-## are each an error naming file and line, and a database with an error hands out nothing.
+## The only code that reads data/: it parses, validates every record against the schema and
+## hands them over. No IO (docs/04 invariant 3), no defaults, no fallbacks: a bad record or a
+## missing file names itself, and a bad database hands out nothing. The event network, whose
+## per-type numbers a rule event needs, is a different document and lives in its own file.
 
 const WORLD_FILES := [
 	{"file": "world/traits.json", "def": "trait"},
@@ -38,6 +36,7 @@ var _records: Dictionary = {}
 var _by_id: Dictionary = {}
 var _episode: Dictionary = {}
 var _tuning: Dictionary = {}
+var _network := EventNetwork.new()
 ## Events the engine emits without content asking for them, so their line cannot be
 ## checked against an authored row.
 const ENGINE_TEXTS := ["belief.updated:changed"]
@@ -66,6 +65,9 @@ func load_from(source: Dictionary, schema_text: String) -> Dictionary:
 		_notices.append(_issue(String(rel), 1, "", "loaded without a schema definition: add a $defs entry"))
 		_load_manifest(String(rel), "")
 	_load_episode()
+	for problem in _network.read(_text):
+		_at(String(problem["file"]), String(problem["path"]), String(problem["message"]))
+
 	_load_tuning()
 	_load_event_texts()
 	if _errors.is_empty():
@@ -76,21 +78,20 @@ func load_from(source: Dictionary, schema_text: String) -> Dictionary:
 	return _result()
 
 
+## The network's per-type numbers: the one authored source a rule event's notability has.
+func network() -> EventNetwork:
+	return _network
 func ok() -> bool:
 	return _errors.is_empty()
-
 
 func errors() -> Array:
 	return _errors
 
-
 func notices() -> Array:
 	return _notices
 
-
 func episode() -> Dictionary:
 	return _episode
-
 
 func episode_id() -> String:
 	return String(_episode.get("id", ""))
