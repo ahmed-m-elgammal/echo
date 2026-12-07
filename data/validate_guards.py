@@ -109,9 +109,11 @@ def dump_term_kinds(term, out):
 
 rule_ids = {r["id"] for r in payload}
 parsed_terms = {}
+dump_terms = []
 if os.path.exists(DUMP):
     dump = json.load(open(DUMP))
     terms = dump.get("terms") or []
+    dump_terms = terms
     for problem in dump.get("problems") or []:
         errors.append("parse: %s" % problem)
     if isinstance(dump.get("rules"), int) and dump["rules"] != len(payload):
@@ -245,6 +247,53 @@ for rule in payload:
                           "read nor a trait or need in the vocabulary; a flag lives under "
                           "state.episode (docs/01)" % (rule["id"], who, attr))
 errors.extend(vocabulary)
+
+# --- a need term can reach the number it asks for -------------------------
+# The reach model below evaluates time, belief, flag, space and transition terms and assumes
+# every other term true, so a need test is exactly the kind of term it cannot vouch for. This
+# closes the four the episode has: the authored value, plus the deltas the day can apply, has to
+# be able to cross the threshold, or the term is false for every seed.
+need_deltas = {}
+for rule in payload:
+    for op in rule.get("then", []):
+        m = re.match(r"\s*need\.delta\s+(\w+)\s+(\w+)\s+(-?\d+)", str(op))
+        if m:
+            need_deltas.setdefault((m.group(1), m.group(2)), []).append(int(m.group(3)))
+
+need_clock = {n["id"]: int(n.get("decay_per_hour_milli") or 0)
+              for n in json.load(open("data/world/needs.json"))["payload"]}
+
+need_terms = [t for t in dump_terms if t.get("kind") == "need"]
+unreachable_needs = []
+for t in need_terms:
+    who, need, op, value = t.get("who"), t.get("need"), t.get("op"), t.get("value")
+    if who not in residents or need not in (residents[who].get("needs") or {}):
+        continue                      # the vocabulary check already names this one
+    base = residents[who]["needs"][need]
+    ds = need_deltas.get((who, need), [])
+    lo = base + sum(d for d in ds if d < 0)
+    hi = base + sum(d for d in ds if d > 0)
+    can = {"<": lo < value, "<=": lo <= value, ">": hi > value, ">=": hi >= value,
+           "==": lo <= value <= hi}.get(op, True)
+    if not can:
+        unreachable_needs.append(
+            "%s: %s.%s can never be %s %d, and the day can move it only between %d and %d"
+            % (t.get("rule"), who, need, op, value, lo, hi))
+errors.extend(unreachable_needs)
+
+# A need the day never moves cannot discriminate: the term reads as a feeling and answers the same
+# way at 07:00 and at 22:00. Not an error, because an authored value is a legitimate reading, but
+# it is a count worth printing, since a guard that looks conditional and is not is how a rule ends
+# up firing for a reason nobody authored.
+static_needs = []
+for t in need_terms:
+    who, need = t.get("who"), t.get("need")
+    if who not in residents or need not in (residents[who].get("needs") or {}):
+        continue
+    if need_deltas.get((who, need)) or need_clock.get(need, 0) > 0:
+        continue
+    static_needs.append("%s reads %s.%s, which nothing in the day moves"
+                        % (t.get("rule"), who, need))
 
 # --- every effect verb is one the parser knows ----------------------------
 # The vocabulary is read out of the parser's own source rather than copied here, so the two
@@ -595,6 +644,11 @@ print("possession: %d hands a guard reads, %d moves into a hand, %d objects plac
       % (len(hand_reads), len(hand_writes), len(placed | moved), len(possession_pending_seen)))
 print("vocabulary: %d trait or need names a guard reads that the resident does not have"
       % len(vocabulary))
+print("need terms: %d read by a rule, %d of them reachable from the authored value and the "
+      "deltas the day applies" % (len(need_terms), len(need_terms) - len(unreachable_needs)))
+if static_needs:
+    print("need terms that cannot change: %d (%s)"
+          % (len(static_needs), "; ".join(static_needs)))
 print("presence: %d of %d guards name a space or a move nobody makes when the rule could fire"
       % (len(no_presence), len(payload)))
 print("reach: %d of %d rules have a tick at which every term it evaluates can be true at once"
