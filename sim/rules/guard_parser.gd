@@ -1,18 +1,16 @@
 class_name GuardParser
 extends RefCounted
-## A guard turned into terms the engine can evaluate. The language is small on purpose and
-## grows a shape only when the data does. An unknown term is a refusal, never a false. Six guard terms once had no producer
-## and the day ran green for hours with a third of its rules switched off; a parser
-## with a fallback would rebuild that hole one layer down, because "unsatisfied" and
-## "unreadable" would arrive as the same value.
-##
-## Every term carries its own `text`, so a refusal or a trace quotes the author's words.
+## A guard turned into terms the engine can evaluate. The language is small on purpose and grows
+## a shape only when the data does. An unknown term is a refusal, never a false: six guard terms
+## once had no producer and the day ran green for hours with a third of its rules switched off,
+## and a parser with a fallback rebuilds that hole one layer down, because "unsatisfied" and
+## "unreadable" arrive as the same value. Every term carries its own `text`, so a refusal quotes
+## the author's words, and a form this grammar cannot read says so instead of answering false.
 
 const OPS := ["==", ">=", "<=", ">", "<"]
 const MINUTES_PER_TICK := 60
-## Every kind parse() can emit. The evaluator asks this list rather than the content's: a
-## kind no guard uses yet is still a kind this parser produces, and an evaluator that has
-## no answer for it is a rule that refuses the tick the day someone writes the guard.
+## Every kind parse() can emit: the evaluator asks this list, not the content's, because a kind
+## no guard uses yet is still a kind this parser produces.
 const KINDS := ["time", "space", "same_space", "space_private", "believes",
 	"belief_confidence", "has_trait", "modifier", "holds", "transition", "object_in",
 	"object_in_space", "object_visible", "space_locked_by", "rel", "need", "count",
@@ -122,8 +120,7 @@ static func _call_term(text: String, rule_id: String, problems: Array) -> Dictio
 		match name:
 			"object_in":
 				if args.size() == 2:
-					# The second argument is a container, which may be a space or an object
-					# that holds things; calling it "space" made the term read as a location.
+					# The second argument is a container: a space or an object that holds things.
 					return {"kind": "object_in", "object": args[0], "container": args[1]}
 			"object_visible":
 				# Whose eyes has to be on the term: a term whose meaning depends on a subject
@@ -133,6 +130,9 @@ static func _call_term(text: String, rule_id: String, problems: Array) -> Dictio
 			"has_trait":
 				if args.size() == 2:
 					return {"kind": "has_trait", "who": args[0], "trait": args[1]}
+			"count":
+				problems.append("%s: count(%s) has no comparison after it, which is the outcome layer's form; a guard writes count(...) >= n" % [rule_id, String(args[0]) if args.size() > 0 else ""])
+				return {}
 		# `<space>.locked_by(o)`: the subject before the dot is the space, as with
 		# `rel(a, b).field`. A term without its subject cannot be evaluated.
 		if name.ends_with(".locked_by") and args.size() == 1:

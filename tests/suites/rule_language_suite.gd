@@ -9,6 +9,7 @@ const ContentFilesScript := preload("res://scripts/content_files.gd")
 
 
 func run(h: TestHarness) -> void:
+	_a_count_with_the_comparison_inside_refuses(h)
 	_the_content_parses(h)
 	_unknown_term_refuses(h)
 	_unknown_op_refuses(h)
@@ -117,3 +118,16 @@ func _the_language(h: TestHarness) -> void:
 		"rule_probe")
 	h.equal(String(emitted["effects"][0]["subject"]), "obj_tray",
 		"an emitted event's subject token is the first field's value, which is what the text is keyed on")
+
+
+## The outcome layer and the guard grammar spell a count differently, and the guard parser has
+## to say so rather than read the outcome form as a test with no operator.
+func _a_count_with_the_comparison_inside_refuses(h: TestHarness) -> void:
+	h.suite("guard language: a count carrying its comparison inside is refused, not read as false")
+	var outcome_form := "count(v in cast where v.space == 'hall_store')"
+	var parsed := GuardParser.parse(outcome_form, "rule_x")
+	h.equal(parsed["terms"], [], "the outcome form produces no term")
+	h.expect((parsed["problems"] as Array).size() > 0, "it produces a problem")
+	var said := " | ".join(parsed["problems"])
+	h.expect(said.contains("outcome layer"), "naming the form it is: %s" % said)
+	h.expect(said.contains("count("), "and offering the guard's own spelling")
