@@ -1028,7 +1028,7 @@
           "items": {
             "type": "string"
           },
-          "description": "rule DSL predicates over world state"
+          "description": "rule DSL predicates over what the actor can perceive or believes: presence, reachability, an object's own properties, and the actor's own belief tests. Never a fact's value the actor has not perceived, which is what keeps a planner from reading world truth (docs/03 section 1)"
         },
         "effects": {
           "type": "array",
@@ -1052,7 +1052,7 @@
           "items": {
             "$ref": "#/$defs/Id"
           },
-          "description": "facts the actor must believe for this action to be considered at all"
+          "description": "facts the actor must believe for this action to be considered at all, read from the belief store. docs/03 section 1"
         }
       }
     },

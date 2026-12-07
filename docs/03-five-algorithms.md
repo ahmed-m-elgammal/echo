@@ -51,13 +51,21 @@ step of the chosen plan. It does not move the resident, change beliefs, or touch
   term and by how much.
 
 Two of those four are enforced by construction rather than by discipline, and the doc says
-which, because a rule nobody can check is a wish. The first is enforced by the constructor:
-the decision system is handed the belief store, the resident's own needs and relationships,
-and the queue, and no handle to world truth, so a planner that needs a fact has to ask the
-resident's belief for it and the only way to break the rule is to add a parameter. The
-fourth is enforced by the trace: `decisionTrace.candidates[].terms` carries the axis, its
-normalised value, its weight and what it contributed, so a bonus with no line in the trace
-is a field the debug view can show as missing.
+which, because a rule nobody can check is a wish.
+
+The first is enforced by what the decision system is handed. Not a world handle and not the
+belief store alone: a **perceived view**, built for one resident at one tick, holding their
+own row, the space they are in, the objects and residents in it, and the belief store. The
+view has no field for a fact's value and no row for anything the resident cannot perceive,
+so a planner that wants the letter's location has to ask the belief store for it, and
+breaking the rule means adding a field to the view rather than forgetting a check. That is
+also what makes the preconditions in `actions.json` safe: they are written against the view,
+which is why `act_take` can test `obj.portable` (the object is in front of the actor) but
+could not test where the letter is.
+
+The fourth is enforced by the trace: `decisionTrace.candidates[].terms` carries the axis,
+its normalised value, its weight and what it contributed, so a bonus with no line in the
+trace is a field the debug view can show as missing.
 
 **The MVP-honest version.** Utility picks the goal; a forward search picks the plan.
 Two separate steps, and the second one is deliberately dumb.
@@ -98,6 +106,17 @@ recommendation is to keep the planner but hand-author the four plans that matter
 templates the planner validates instead of searches for. If Ali wants real planning,
 the action library is already GOAP-shaped and the planner is a drop-in replacement.
 
+**Targets, and what a precondition may read.** `decide` returns the trace id and the
+trace is the only decision type, so the debug view and the event's `trace` field cannot
+name two different things. The search binds each step's parameters (`act_take {obj: ...}`)
+from what the actor can perceive or believes, never from the fact table: an object in the
+actor's own space is a candidate, an object whose location the actor believes is a
+candidate, and an object the actor has never perceived is not, however visible it is to the
+engine. `requires_knowledge` names the facts a step needs before it may be considered, and
+it is read from the actor's belief store. This is the same rule as the first must-never
+above, at the point where it is easiest to break: `act_confess` already shows the shape,
+because its precondition reads `actor.belief(f).confidence_milli` rather than the fact.
+
 **Failure mode to watch.** A resident who is deciding but visibly dithering: walking
 toward the cafe, turning around, walking back. It reads as a bug even when every
 individual decision is correct. Inertia plus a two-step minimum commitment is the fix.
@@ -110,7 +129,7 @@ is content, not code.
 class_name DecisionSystem
 func score_goals(actor: StringName, t: int) -> Array[GoalScore]     # sorted, stable
 func plan(actor: StringName, goal: StringName, t: int) -> Plan       # may be empty
-func decide(actor: StringName, t: int) -> Decision                   # emits resident.decided
+func decide(actor: StringName, t: int) -> String                     # trace id, "" if nothing changed
 func invalidate(ev: StringName) -> Array[StringName]                 # plans now void
 func explain(decision_id: String) -> DecisionTrace                   # for the debug tool
 ```
@@ -463,7 +482,8 @@ This is the sequence the world state manager runs, and the only place all five m
 4. The memory store encodes the event for participants and close bystanders whose
    salience clears the threshold.
 5. The decision system is asked only about the residents whose plans this event
-   invalidated, plus the actor. Not everyone. This is the whole performance story.
+   invalidated, plus the actor. Not everyone. This is the whole performance story, and the
+   set is computed by `invalidate(ev)` rather than guessed by the caller.
 6. Rules fire from `data/world/rules.json` in priority order. Each queued reaction is
    scheduled in band 2, with a delay of at least one minute.
 7. The causal graph already recorded every event in step 2, with the cause it was
