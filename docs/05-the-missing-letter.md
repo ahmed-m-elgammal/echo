@@ -27,10 +27,14 @@ That is all. The player is told what Mariam expects, not what happened.
 | Thu 09:41 | Sami comes for the ladder, sees the envelope, takes it | Sami |
 | Thu 09:41 | Rasha, awake at her window, sees a young man leave with something flat | Rasha |
 | Thu 11:30 | Rasha mentions it in the shop. Nabil hears a different story | Rasha, Nabil |
+| Thu 11:30 | Nabil asks Sami what he was doing in the hall. Sami says nothing and hides the letter behind the crates | Nabil, Sami |
 | Thu 12:30 | Sami asks Abdo about the tray. Abdo remembers moving it | Sami, Abdo |
-| Thu 17:00 | If Nabil has confronted him, Sami hides the letter behind the crates | Sami |
+| Thu 16:20 | Rasha, down in the back room looking for what the boy was carrying, opens the envelope behind the crates | Rasha |
 | Thu 19:00 | The meeting opens on the roof quote | everyone |
 | Thu 19:00 | Mariam asks the room where her brother's letter is. The loss stops being private | Mariam |
+
+The hiding is not tied to the 17:00 setup beat. The rule has no time term, so it happens
+the minute Nabil has asked him, and the letter is behind the crates from then on.
 
 Three innocent displacements and one lie of omission. Nobody steals anything. The loss
 becomes public at the meeting, because Mariam asks in the room: until then only Yusra knew,
@@ -81,7 +85,9 @@ that happen to share a letter.
 ## How the episode is scored
 
 At 21:00 the simulation evaluates twelve outcome predicates and writes them to episode
-state. Nothing about them is scripted: each is a query over the world, such as whether
+state. The state they read is declared in the episode's `outcome_state`, because a flag the
+result depends on and a flag nobody wants look identical in the rules file, and the tidy-up
+that deletes one deletes the other. Nothing about them is scripted: each is a query over the world, such as whether
 Mariam holds the letter, how many residents believe Sami took it at 600 or better, what
 the roof vote was, and whether Mariam and her brother ended up closer.
 
@@ -129,24 +135,30 @@ reads it to work out what she has lost. Mariam spends the evening without an ans
 the episode resolves a different relationship: the boy and his uncle, or Rasha and the
 woman across the yard.
 
+In a plain run it is Rasha who opens it, and that is what the gate on her rule is for: the
+guard reads the belief her window gave her, the one the witness rule grants and nothing else
+does, so the chain that starts at 09:41 is what sends her down to the back room at 16:20. No
+player is needed for that. Break the chain before it carries, and she has no reason to go.
+
 This is the family that proves the episode is not four endings. The letter is not a
 prize to be collected; it is a document that changes whoever holds it, and the player
 can choose whose hands those are.
 
-### D. Nothing happens (the null attractor)
+### D. Nothing happens
 
 Signature: nobody reads it, and Mariam stops asking.
 
 The letter stays behind the crates. The meeting approves the roof. Mariam says nothing,
-goes up, and sews until two in the morning. This is the run the player gets for doing
-nothing, and it is in the file on purpose: if a family is only reachable by intervening,
-the player has no baseline to compare against, and the whole first playthrough is
-guessing.
+goes up, and sews until two in the morning. A plain run reaches this whenever a link in the
+chain drops before Rasha looks: the shop talk does not happen, Nabil does not ask, or she
+loses her nerve in the back room. Nobody intervenes in any of those either, which is the
+point. If a family is only reachable by one particular move, it is an ending and not a
+family, and the day the player leaves alone has to be able to go more than one way.
 
 ## Why these are families and not endings
 
 No family is reachable by one sequence. A is reachable four ways; B by at least three;
-C by two. Within each family the sub-state varies: Yusra confesses or does not, the roof
+C by the plain day, when the chain carries and Rasha goes down to the back room. Within each family the sub-state varies: Yusra confesses or does not, the roof
 is approved or deferred, Nabil admits the credit book or does not. Two runs in the same
 family can end with different relationship axes and a different meeting outcome.
 

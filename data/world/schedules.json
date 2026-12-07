@@ -681,6 +681,24 @@
     },
     {
      "from": 540,
+     "to": 560,
+     "space": "rasha_flat",
+     "activity": "getting ready for the shift",
+     "flex_minutes": 15,
+     "interruptible": true,
+     "needs_served": []
+    },
+    {
+     "from": 560,
+     "to": 590,
+     "space": "shop_back",
+     "activity": "down to the shop's back room, looking for what the boy from the hall was carrying",
+     "flex_minutes": 10,
+     "interruptible": true,
+     "needs_served": []
+    },
+    {
+     "from": 590,
      "to": 690,
      "space": "rasha_flat",
      "activity": "getting ready for the shift",

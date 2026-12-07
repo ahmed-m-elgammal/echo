@@ -1468,6 +1468,13 @@
             "$ref": "#/$defs/outcomePredicate"
           }
         },
+        "outcome_state": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "state.episode paths the outcome layer reads when the day is scored. Most are read by no rule at all, which is exactly what an orphan looks like, so the declaration is what tells the two apart. validate_guards.py checks it both ways: a written flag with neither a rule reader nor a declaration fails, and a declaration no rule writes fails."
+        },
         "outcome_families": {
           "type": "array",
           "items": {

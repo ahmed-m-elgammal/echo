@@ -18,9 +18,26 @@ Three properties, all from docs/01 and docs/02:
   * a `state.<group>...` test that neither a rule nor `pre_clock` produces has no producer
     at all, and the rule can never fire.
 
-Exit status is 1 when either fails. A term that is waiting on content somebody still has
-to author goes in PENDING with the reason and the owner; an entry that is no longer
-needed fails the build, so the list cannot rot.
+Four more properties came out of the same night's findings. Each is mechanical and each
+reports a count, because a zero is an answer worth hearing:
+
+  * vocabulary: a trait or need a guard reads must exist in the vocabulary and have a value on
+    that resident, or the term is false forever;
+  * presence: a guard with a space or move term needs a minute in its window at which the
+    schedule has everyone there, all at once;
+  * reach: for every rule, the earliest tick at which every term can hold, propagated from the
+    initial beliefs and the pre_clock state through the rules that grant and set things. This
+    is a satisfiability claim, not a run: it says a tick exists, not that the reference day
+    reaches it. The day-run count is the reachability suite's to print, and it is the number
+    to hold a rule to;
+  * outcome declaration: a flag the outcome layer reads is written by a rule and read by no
+    rule, which is exactly what an orphan looks like. The episode's `outcome_state` names
+    those paths and the check runs both ways, so an undeclared orphan still fails and a
+    declaration nothing writes fails too.
+
+Exit status is 1 when any of them fails. A term that is waiting on content somebody still has
+to author goes in PENDING with the reason and the owner; an entry that is no longer needed
+fails the build, so the list cannot rot.
 """
 import glob
 import json
@@ -157,12 +174,14 @@ initial = set()      # (resident, fact) held before the day
 granted = set()      # (resident, fact) a rule grants
 broadcast = set()    # facts granted to the room
 predicates = []      # outcome predicate and objective expressions, for the reader check
+declared = set()     # state paths the episode says the outcome layer reads
 episode = None
 for path in sorted(glob.glob(EPISODES)):
     ep = json.load(open(path)).get("payload") or {}
     if "beats" not in ep:
         continue     # the event network sits beside the episode and has no payload
     episode = ep
+    declared.update(str(p) for p in ep.get("outcome_state") or [])
     for b in ep.get("initial_beliefs") or []:
         initial.add((b["resident"], b["fact"]))
     for p in ep.get("outcome_predicates") or []:
@@ -188,18 +207,36 @@ for rule in payload:
                       "belief, no belief.gain for that resident, no broadcast to the room"
                       % (rule["id"], who, fact))
 
-# --- a written flag needs a reader ---------------------------------------
-readers = set()
+# --- a written flag needs a reader, and the outcome layer's reads are declared -----------
+# A flag has two kinds of reader and they are not the same thing: a rule that tests it, and
+# the outcome layer, which reads it when the day is scored. The second kind has to be
+# declared, because a flag the result depends on and a flag nobody wants are identical in the
+# rules file, and the tidy-up that deletes one deletes the other. So the episode names them in
+# `outcome_state`, and all three directions are checked: a written flag needs a rule reader or
+# a declaration, a declared path needs a rule that writes it, and an outcome expression that
+# reads a state path needs it declared.
+rule_readers = set()
 for rule in payload:
     for path, _ in state_reads(str(rule.get("when", ""))):
-        readers.add(path)
+        rule_readers.add(path)
+expr_reads = set()
 for expr in predicates:
-    for m in re.finditer(r"state\.([A-Za-z0-9_.]+)", expr):
-        readers.add(m.group(1))
+    expr_reads.update(m.group(1) for m in re.finditer(r"state\.([A-Za-z0-9_.]+)", expr))
+
 for path in sorted(written):
-    if path not in readers:
-        errors.append("state.%s is written by a rule and read by nothing: no guard, no outcome "
-                      "predicate and no objective mentions it" % path)
+    if path in rule_readers or path in declared:
+        continue
+    errors.append("state.%s is written by a rule and read by nothing: no guard reads it and the "
+                  "episode does not declare it in outcome_state" % path)
+for path in sorted(declared):
+    if path not in written:
+        errors.append("state.%s is declared in the episode's outcome_state and no rule writes it: "
+                      "a declaration with no producer is the same lie pointing the other way" % path)
+for path in sorted(expr_reads):
+    if path not in declared:
+        errors.append("an outcome predicate or objective reads state.%s and the episode does not "
+                      "declare it in outcome_state, so nothing tells the next tidy-up that the "
+                      "result depends on it" % path)
 
 # --- can every term of a guard be true at the same tick? -----------------
 # A producer says a term could be true; the schedule says whether anyone is in the room; and
@@ -330,6 +367,8 @@ if errors:
     sys.exit(1)
 
 print("guards: %d rules, every state term has a producer (%d pending)" % (len(payload), len(pending_seen)))
+print("outcome: %d flags written by a rule, %d also read by a rule, %d declared as outcome inputs"
+      % (len(written), len(written & rule_readers), len(declared)))
 print("vocabulary: %d trait or need names a guard reads that the resident does not have"
       % len(vocabulary))
 print("presence: %d of %d guards name a space or a move nobody makes when the rule could fire"

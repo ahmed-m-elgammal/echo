@@ -540,6 +540,14 @@
         "label": "Mariam stopped asking"
       }
     ],
+    "outcome_state": [
+      "episode.blame.yusra",
+      "episode.letter_read_by",
+      "episode.mariam_withdrew",
+      "episode.meeting.roof_vote",
+      "episode.yusra_confessed"
+    ],
+    "_outcome_state_note": "The state paths the outcome layer reads. Most of them are read by no rule at all, which is exactly what an orphan looks like, and deleting one takes the day's result with it and nothing else in the file would notice. Declaring them is what tells the two apart; validate_guards.py checks the other direction too, because a path declared here that no rule writes is the same lie pointing the other way.",
     "outcome_families": [
       {
         "id": "fam_someone_else_reads",

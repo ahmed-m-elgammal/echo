@@ -247,8 +247,8 @@
   },
   {
    "id": "rule_rasha_reads_letter",
-   "summary": "rasha opens the envelope she finds behind the crates",
-   "when": "rasha.space == 'shop_back' and object_visible(obj_letter) and rasha.believes f_sami_took == false",
+   "summary": "rasha goes down to the back room looking for what the boy from the hall was carrying, and opens the envelope behind the crates",
+   "when": "rasha.space == 'shop_back' and object_visible(obj_letter) and rasha.believes f_rasha_saw and rasha.believes f_sami_took == false",
    "then": [
     "belief.gain rasha f_letter_content 900",
     "belief.gain rasha f_tarek_share 850",
@@ -258,7 +258,7 @@
    "p_permille": 800,
    "priority": 900,
    "beat_ref": "b_setup",
-   "_authored_for_note": "the door to the third outcome family, in the back room behind the crates."
+   "_authored_for_note": "the door to the third outcome family, in the back room behind the crates. What sends her down there is what she saw from her window: the guard reads f_rasha_saw, which rule_rasha_sees_sami grants her and nothing else does, so a broken witness chain leaves her with no reason to go. Her own flat is still her space at the yard-to-shop transition, which is the minute that rule reads; the back-room slice at 16:20 is the only minute of her day spent near the crates, and she is alone in the room for it."
   },
   {
    "id": "rule_meeting_opens",
