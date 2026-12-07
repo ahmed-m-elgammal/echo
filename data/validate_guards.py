@@ -393,8 +393,11 @@ if ops_known is not None:
                 continue
             effect_count += 1
             verb = text.split()[0]
-            if verb.startswith("state."):
-                verb = "state"
+            # A state line is one of two ops and the parser's list names both, so the verb
+            # here is the op the applier will receive rather than the prefix the line starts
+            # with: `state.episode.x = 'a' if g else 'b'` is state.if, anything else state.set.
+            if text.startswith("state.episode."):
+                verb = "state.if" if " if " in text else "state.set"
             if verb not in ops_known:
                 errors.append("%s: effect %r starts with %r, which is not one of the parser's "
                               "ops (%s)" % (rule["id"], text, verb, ", ".join(sorted(ops_known))))
