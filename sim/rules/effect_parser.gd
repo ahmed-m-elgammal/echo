@@ -13,8 +13,11 @@ extends RefCounted
 ## move, a memory, an emitted event, and a queued reaction. Anything else the data
 ## grows is a new op here and a new branch in the engine, in one commit.
 
-const OPS := ["state", "belief.gain", "need.delta", "rel.delta", "move", "memory.encode",
-	"memory.retrieve", "emit", "queue"]
+## The ops this parser emits, spelled the way the applier receives them. It said "state" and
+## emitted "state.set" and "state.if", so the parser's own list named an op nothing produced
+## and left out the two it did: a list that describes the reader rather than the writer.
+const OPS := ["state.set", "state.if", "belief.gain", "need.delta", "rel.delta", "move",
+	"memory.encode", "memory.retrieve", "emit", "queue"]
 
 
 ## Returns {"effects": [...], "problems": [...]}; every problem names the rule and the

@@ -15,6 +15,7 @@ func run(h: TestHarness) -> void:
 	_a_relationship_axis_moves(h)
 	_it_refuses_a_name_the_world_has_not_got(h)
 	_the_one_conditional(h)
+	_every_authored_op_is_applied_or_named(h)
 
 
 func _content_config() -> Dictionary:
@@ -179,3 +180,45 @@ func _the_one_conditional(h: TestHarness) -> void:
 	h.expect(String(refused["problem"]).contains("glimpses"),
 		"a term nobody implements refuses the conditional, naming the term")
 	h.equal(state.get_value("meeting.roof_vote", null), "approved", "and the refusal wrote nothing")
+
+
+## The applier's definition of done, measured against the content rather than against the
+## parser's list: every op the 28 rules author is either applied or named with its reason, so
+## an op that is written and not applied cannot pass, and one that is applied cannot keep an
+## excuse. The counts are printed because the number in a report has to come from somewhere.
+func _every_authored_op_is_applied_or_named(h: TestHarness) -> void:
+	h.suite("apply: every op the content authors is applied or named with its reason")
+	var files := ContentFilesScript.read_all()
+	var rows: Array = JSON.parse_string(String(files["world/rules.json"]))["payload"]
+	var authored := {}
+	for row in rows:
+		var block := EffectParser.parse(row["then"], String(row["id"]))
+		h.equal(block["problems"], [], "%s parses" % String(row["id"]))
+		for effect in block["effects"]:
+			var op := String(effect["op"])
+			authored[op] = int(authored.get(op, 0)) + 1
+	var unaccounted: Array = []
+	var both: Array = []
+	for op in authored.keys():
+		var applied := RuleApply.OPS.has(String(op))
+		var excused := RuleApply.NOT_YET.has(String(op))
+		if applied and excused:
+			both.append(String(op))
+		if not applied and not excused:
+			unaccounted.append(String(op))
+	h.equal(unaccounted, [], "no op the content authors is in neither list")
+	h.equal(both, [], "and none is in both")
+	var parsed_only: Array = []
+	for op in EffectParser.OPS:
+		if not RuleApply.OPS.has(String(op)) and not RuleApply.NOT_YET.has(String(op)):
+			parsed_only.append(String(op))
+	h.equal(parsed_only, [], "and every op the parser can emit is accounted for too")
+	var total := 0
+	var applied_lines := 0
+	for op in authored.keys():
+		total += int(authored[op])
+		if RuleApply.OPS.has(String(op)):
+			applied_lines += int(authored[op])
+	h.expect(total > applied_lines,
+		"%d of %d authored effect lines are applied, and the rest are named: %s"
+			% [applied_lines, total, str(authored)])

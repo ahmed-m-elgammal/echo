@@ -11,6 +11,19 @@ extends RefCounted
 
 const OPS := ["state.set", "state.if", "move", "need.delta", "rel.delta"]
 
+## The ops the content authors and this applier does not apply yet, each with the reason.
+## This list is the applier's definition of done: 91 effect lines across the 28 rules, and
+## every one of them has to end up in OPS rather than here. The coverage test refuses an op
+## that is in neither list, so an op the content writes and nobody applies cannot pass
+## unnoticed, and refuses one in both, so landing an applier deletes its line here.
+const NOT_YET := {
+	"emit": "no applier: a rule event needs its notability from the network, and ContentDb does not load the network yet",
+	"belief.gain": "no applier: the belief store has evidence and decay and no gain entry point yet",
+	"memory.encode": "no applier: the memory router encodes a committed event, and a rule event is not committed yet",
+	"memory.retrieve": "no applier: retrieval needs a cue and a stream, and no rule asks for one yet",
+	"queue": "no applier: the applier holds no clock, so it cannot schedule the reaction it is told to",
+}
+
 
 ## {"record": {...}, "problem": String}. A record is what the effect wrote, in the
 ## shape the event's `effects` array takes; a problem means nothing was written.
