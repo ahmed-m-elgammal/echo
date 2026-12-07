@@ -7,6 +7,7 @@ extends RefCounted
 
 var u: float
 var h: float
+var shoulder := 1.0
 
 
 func _init(p_unit: float) -> void:
@@ -18,8 +19,9 @@ func build(spec: Dictionary) -> Node2D:
 	var fig := Node2D.new()
 	var cloth := BoroughTint.named(str(spec["cloth"]))
 	var accent := BoroughTint.named(str(spec["accent"]))
-	var pose := str(spec["pose"])
+	var pose := str(spec.get("posture", "stand"))
 	var coat := str(spec["coat"])
+	shoulder = float(spec.get("shoulder", 1.0))
 	if pose == "sit":
 		_chair(fig, accent)
 	_legs(fig, accent, pose)
@@ -70,7 +72,11 @@ func _legs(fig: Node2D, accent: Color, pose: String) -> void:
 		_poly(fig, [p(0.13, 0.42), p(0.19, 0.42), p(0.19, 0.06), p(0.13, 0.06)], accent)
 		_rect(fig, p(0.16, 0.03), 0.14 * h * u, 0.05 * h * u, ArtPalette.JOINERY)
 		return
-	var spread := 0.03 if pose == "lean" else 0.0
+	var spread := 0.0
+	if pose == "lean":
+		spread = 0.03
+	elif pose == "wait":
+		spread = 0.05
 	_poly(fig, [p(-0.075, 0.47), p(-0.015, 0.47), p(-0.02 - spread, 0.03), p(-0.08 - spread, 0.03)], accent)
 	_poly(fig, [p(0.015, 0.47), p(0.075, 0.47), p(0.08 + spread, 0.03), p(0.02 + spread, 0.03)], accent)
 	_rect(fig, p(-0.05 - spread, 0.02), 0.1 * h * u, 0.04 * h * u, ArtPalette.JOINERY)
@@ -78,16 +84,28 @@ func _legs(fig: Node2D, accent: Color, pose: String) -> void:
 
 
 func _torso(fig: Node2D, cloth: Color) -> void:
-	_poly(fig, [p(-0.085, 0.85), p(0.085, 0.85), p(0.075, 0.44), p(-0.075, 0.44)], cloth)
+	var w := 0.085 * shoulder
+	_poly(fig, [p(-w, 0.85), p(w, 0.85), p(w * 0.88, 0.44), p(-w * 0.88, 0.44)], cloth)
 
 
 func _arms(fig: Node2D, cloth: Color, pose: String) -> void:
+	var w := 0.085 * shoulder
+	if pose == "wait":
+		# hands together in front: someone waiting, not standing to attention
+		_poly(fig, [p(-w - 0.012, 0.83), p(-w + 0.03, 0.83), p(-0.02, 0.55), p(-0.06, 0.53)], cloth)
+		_poly(fig, [p(w - 0.03, 0.83), p(w + 0.012, 0.83), p(0.06, 0.53), p(0.02, 0.55)], cloth)
+		return
+	if pose == "carry":
+		# both arms forward, holding what he is carrying
+		_poly(fig, [p(-w, 0.83), p(-w + 0.045, 0.83), p(-0.02, 0.62), p(-0.06, 0.6)], cloth)
+		_poly(fig, [p(w - 0.045, 0.83), p(w, 0.83), p(0.12, 0.62), p(0.08, 0.6)], cloth)
+		return
 	if pose == "hips":
 		_poly(fig, [p(-0.08, 0.83), p(-0.16, 0.62), p(-0.1, 0.56), p(-0.06, 0.68)], cloth)
 		_poly(fig, [p(0.08, 0.83), p(0.16, 0.62), p(0.1, 0.56), p(0.06, 0.68)], cloth)
 		return
-	_poly(fig, [p(-0.095, 0.83), p(-0.055, 0.83), p(-0.06, 0.5), p(-0.1, 0.5)], cloth)
-	_poly(fig, [p(0.055, 0.83), p(0.095, 0.83), p(0.1, 0.5), p(0.06, 0.5)], cloth)
+	_poly(fig, [p(-w - 0.01, 0.83), p(-w + 0.03, 0.83), p(-w + 0.025, 0.5), p(-w - 0.015, 0.5)], cloth)
+	_poly(fig, [p(w - 0.03, 0.83), p(w + 0.01, 0.83), p(w + 0.015, 0.5), p(w - 0.025, 0.5)], cloth)
 
 
 func _head(fig: Node2D, wear: String, accent: Color) -> void:
@@ -146,6 +164,8 @@ func _prop(fig: Node2D, kind: String, accent: Color, pose: String) -> void:
 			# forearm up to the ear, so the pose reads as a person on a phone
 			_poly(fig, [p(0.06, 0.82), p(0.13, 0.83), p(0.115, 0.95), p(0.05, 0.93)], ArtPalette.SKIN)
 			_rect(fig, p(0.1, 0.97), 0.042 * h * u, 0.075 * h * u, ArtPalette.JOINERY)
+			# a lit screen: at this size a bright small rectangle reads as a phone
+			_rect(fig, p(0.1, 0.975), 0.03 * h * u, 0.052 * h * u, ArtPalette.WARM_LIGHT)
 
 
 func _chair(fig: Node2D, accent: Color) -> void:

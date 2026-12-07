@@ -23,8 +23,9 @@ static func _ground(iso: IsoBuilder, layer: Node2D) -> void:
 		iso.pt(60, ROAD, 0), iso.pt(-60, ROAD, 0)), ArtPalette.STONE.darkened(0.4), layer)
 	iso.add_poly(iso.quad(iso.pt(-60, PAVE, 0), iso.pt(60, PAVE, 0),
 		iso.pt(60, PAVE + KERB_W, 0), iso.pt(-60, PAVE + KERB_W, 0)), ArtPalette.KERB, layer)
+	# the ground is pushed darker than any facade, so the frame has a floor
 	iso.add_poly(iso.quad(iso.pt(-60, 0, 0), iso.pt(60, 0, 0),
-		iso.pt(60, PAVE, 0), iso.pt(-60, PAVE, 0)), ArtPalette.STONE, layer)
+		iso.pt(60, PAVE, 0), iso.pt(-60, PAVE, 0)), ArtPalette.STONE.darkened(0.16), layer)
 	var x := -24.0
 	while x < 24.0:
 		iso.add_line(PackedVector2Array([iso.pt(x, 0.0, 0), iso.pt(x, PAVE, 0)]), ArtPalette.KERB, 2.0, layer)
@@ -82,7 +83,15 @@ static func _signature(iso: IsoBuilder, layer: Node2D, s: Dictionary) -> void:
 				iso.add_poly(iso.wall_y(-0.04, x0 + 0.6 + float(i) * 0.27,
 					x0 + 0.82 + float(i) * 0.27, pz, pz + 0.4), ArtPalette.TRIM)
 				i += 1
-			iso.add_box(x0 + 0.35, 0.75, 0.0, x0 + 1.0, 1.2, 0.95, ArtPalette.JOINERY)
+			# chairs stacked in fours, each one a seat plane and a back
+			var sx := x0 + 0.3
+			var sz := 0.0
+			var n := 0
+			while n < 4:
+				iso.add_box(sx, 0.85, sz, sx + 0.42, 1.2, sz + 0.05, ArtPalette.TRIM)
+				iso.add_box(sx, 1.14, sz + 0.05, sx + 0.42, 1.2, sz + 0.34, ArtPalette.TRIM)
+				sz += 0.09
+				n += 1
 		"washing":
 			var pole := x0 + 2.7
 			iso.add_line(PackedVector2Array([iso.pt(pole, 0.95, 0), iso.pt(pole, 0.95, 2.9)]), ArtPalette.JOINERY, 4.0, layer)
@@ -114,24 +123,35 @@ static func _signature(iso: IsoBuilder, layer: Node2D, s: Dictionary) -> void:
 				iso.disc(iso.pt(cx + 0.39, 0.3, 0.585), 0.105 * iso.unit, ArtPalette.PRODUCE_ORANGE, 12, layer)
 				cx += 0.75
 		"terrace":
-			var tx := x0 + 0.7
+			var tx := x0 + 0.75
 			while tx < x1 - 0.5:
-				# a top with thickness and four legs that read as legs
-				iso.add_box(tx - 0.34, 1.0, 0.68, tx + 0.34, 1.6, 0.76, ArtPalette.TRIM)
-				for lx in [-0.26, 0.26]:
-					for ly in [1.06, 1.54]:
-						iso.add_box(tx + lx - 0.03, ly - 0.03, 0.0, tx + lx + 0.03, ly + 0.03, 0.68, ArtPalette.JOINERY)
-				iso.add_box(tx + 0.42, 1.08, 0.0, tx + 0.78, 1.5, 0.44, ArtPalette.JOINERY)
-				iso.add_box(tx + 0.42, 1.46, 0.44, tx + 0.78, 1.52, 0.9, ArtPalette.JOINERY)
-				iso.add_box(tx - 0.78, 1.08, 0.0, tx - 0.42, 1.5, 0.44, ArtPalette.JOINERY)
-				iso.add_box(tx - 0.78, 1.46, 0.44, tx - 0.42, 1.52, 0.9, ArtPalette.JOINERY)
-				tx += 1.35
+				# top and legs in one material, top with thickness and an overhang
+				iso.add_box(tx - 0.36, 1.02, 0.66, tx + 0.36, 1.66, 0.75, ArtPalette.BRICK)
+				for lx in [-0.24, 0.24]:
+					for ly in [1.12, 1.56]:
+						iso.add_box(tx + lx - 0.045, ly - 0.045, 0.0,
+							tx + lx + 0.045, ly + 0.045, 0.66, ArtPalette.BRICK_SHADE)
+				_chair(iso, layer, tx + 0.72, 1.34, 0.42, ArtPalette.JOINERY)
+				_chair(iso, layer, tx - 0.72, 1.34, 0.46, ArtPalette.JOINERY)
+				tx += 1.75
 		"queue":
-			var qx := x0 + 0.45
-			while qx < x1 - 0.45:
-				iso.add_box(qx, 1.0, 0.0, qx + 0.34, 1.32, 0.42, ArtPalette.TRIM)
-				iso.add_box(qx, 1.28, 0.42, qx + 0.34, 1.34, 0.88, ArtPalette.TRIM)
-				qx += 0.52
+			# separate chairs with gaps and two seat heights, not one white run
+			var qx := x0 + 0.4
+			var qi := 0
+			while qx < x1 - 0.4:
+				var seat := 0.42 if qi % 2 == 0 else 0.47
+				_chair(iso, layer, qx + 0.19, 1.16, seat, ArtPalette.JOINERY)
+				qx += 0.62
+				qi += 1
 			iso.add_box(dx - 0.55, 0.02, 2.34, dx + 0.55, 0.1, 2.44, ArtPalette.WARM_LIGHT)
 			iso.add_poly(iso.wall_y(-0.03, x1 - 1.1, x1 - 0.55, 1.3, 2.1), ArtPalette.TRIM)
 			iso.add_poly(iso.wall_y(-0.04, x1 - 1.02, x1 - 0.63, 1.55, 1.95), ArtPalette.BRICK_SHADE)
+
+
+## One chair: a seat plane with thickness, a back, and two legs. Shared by the
+## cafe terrace, the clinic queue and the hall's stack, so a chair is a chair.
+static func _chair(iso: IsoBuilder, layer: Node2D, cx: float, cy: float, seat: float, color: Color) -> void:
+	iso.add_box(cx - 0.18, cy - 0.18, seat, cx + 0.18, cy + 0.18, seat + 0.06, color)
+	iso.add_box(cx - 0.18, cy + 0.13, seat + 0.06, cx + 0.18, cy + 0.19, seat + 0.42, color)
+	iso.add_box(cx - 0.16, cy - 0.17, 0.0, cx - 0.1, cy - 0.11, seat, color)
+	iso.add_box(cx + 0.1, cy - 0.17, 0.0, cx + 0.16, cy - 0.11, seat, color)

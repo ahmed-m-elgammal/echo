@@ -41,7 +41,7 @@
       "x0": 4.1,
       "x1": 7.3,
       "height": 7.4,
-      "wall": "stone",
+      "wall": "stucco",
       "roof": "roof_cafe",
       "signature": "queue",
       "door_x": 5.4
@@ -51,57 +51,62 @@
     "mariam": {
       "x": -4.15,
       "y": 1.0,
-      "height": 1.62,
+      "height": 1.58,
       "cloth": "rust",
       "accent": "trim",
       "coat": "long",
       "headwear": "scarf",
       "prop": "bolt",
-      "pose": "stand"
+      "shoulder": 0.95,
+      "posture": "stand"
     },
     "yusra": {
-      "x": -7.2,
+      "x": -7.95,
       "y": 0.95,
-      "height": 1.58,
+      "height": 1.45,
       "cloth": "jacket",
       "accent": "trim",
       "coat": "short",
       "headwear": "ponytail",
       "prop": "clipboard",
-      "pose": "stand"
+      "shoulder": 0.85,
+      "posture": "wait"
     },
     "nabil": {
       "x": -1.0,
       "y": 0.95,
-      "height": 1.6,
+      "height": 1.66,
       "cloth": "apron",
       "accent": "joinery",
       "coat": "apron",
       "headwear": "none",
       "prop": "none",
-      "pose": "hips"
+      "shoulder": 1.2,
+      "posture": "hips"
     },
     "sami": {
       "x": 0.15,
       "y": 1.2,
-      "height": 1.62,
+      "height": 1.52,
       "cloth": "shirt",
       "accent": "trim",
       "coat": "short",
       "headwear": "cap",
       "prop": "crate",
-      "pose": "stand"
+      "shoulder": 0.9,
+      "posture": "carry"
     },
     "abdo": {
       "x": -6.75,
       "y": 1.35,
-      "height": 1.56,
+      "height": 1.62,
       "cloth": "trim",
       "accent": "joinery",
       "coat": "long",
       "headwear": "flatcap",
       "prop": "newspaper",
-      "pose": "stand"
+      "shoulder": 1.05,
+      "posture": "attention"
     },
     "hoda": {
       "x": 5.35,
@@ -112,18 +117,20 @@
       "coat": "short",
       "headwear": "bun",
       "prop": "folder",
-      "pose": "stand"
+      "shoulder": 1.0,
+      "posture": "attention"
     },
     "rasha": {
       "x": -2.6,
       "y": 1.25,
-      "height": 1.6,
+      "height": 1.5,
       "cloth": "dark",
       "accent": "rust",
       "coat": "short",
       "headwear": "ponytail",
       "prop": "phone",
-      "pose": "lean"
+      "shoulder": 0.95,
+      "posture": "lean"
     }
   }
 }
