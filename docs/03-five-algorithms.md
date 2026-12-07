@@ -205,13 +205,6 @@ not match costs `mismatch_penalty_milli` (1000); and the attempt is perturbed by
 `+/- noise_milli` (250) drawn once from the stream `memory:<resident>:<t>`. Retrieval
 returns the top `top_k` (3) above the threshold, ordered by activation.
 
-This section used to state a smaller form with a `-900` threshold and no spreading term.
-The store computes on the activation scale instead, because the spreading term is the one
-that makes a witness genuinely unsure rather than nominally unsure, and on that scale the
-threshold is 2000. The approved divergence is recorded here rather than in the schema, and
-the schema's `retrieval_threshold_milli` describes the scale it is on, not the argument
-about which scale to use.
-
 > **Amended: the shipped threshold is `tau = -2.0`, 2000 milli, not `-900`.** The
 > spreading term this store also computes (`S = 2.0` minus `ln fan`, from
 > `belief-and-memory.md` §4.5) is on that document's activation scale, and `-900`
