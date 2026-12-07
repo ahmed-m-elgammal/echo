@@ -38,9 +38,7 @@ var source := ""
 ## no value of it can mean "there is no seed".
 var has_seed := false
 var seeded_milli := 0
-## The confidence the log last heard about. A cell that drifts without ever being
-## reported is a belief the investigation screen cannot explain, so the pass compares
-## against this rather than against the last six hours.
+## The confidence the log last heard about: a drift it never hears of is unexplained.
 var logged_milli := 0
 var evidence_words: Array = []
 var distorted := false
@@ -138,14 +136,29 @@ func value() -> Variant:
 	return values[winning_index()]
 
 
-## The reported confidence, capped by the strongest way this resident came by it.
 func confidence_milli() -> int:
 	if values.is_empty():
 		return 0
 	if trail.is_empty() and has_seed:
 		return seeded_milli
+	return int(snapshot_milli()["confidence"])
+
+
+## The posterior, the winning value and the confidence from one softmax: a cell reporting
+## its own movement used to compute that distribution five times.
+func snapshot_milli() -> Dictionary:
+	if values.is_empty():
+		return {"post": [], "best": -1, "confidence": 0, "value": null}
+	if trail.is_empty() and has_seed:
+		var best_seed := winning_index()
+		return {"post": [], "best": best_seed, "confidence": seeded_milli, "value": values[best_seed]}
 	var post := posterior_milli()
-	return mini(int(post[winning_index()]), cap_milli())
+	var best := 0
+	for i in post.size():
+		if int(post[i]) > int(post[best]):
+			best = i
+	return {"post": post, "best": best, "confidence": mini(int(post[best]), cap_milli()),
+		"value": values[best]}
 
 
 func cap_milli() -> int:
@@ -219,19 +232,20 @@ func apply(likelihoods: Array, kappa_milli: int, origin: String, kind: String, t
 ## learned. A cell that has never been updated has no evidence to fade and is left
 ## alone, which is what keeps an authored belief from eroding.
 func decay(shift_milli: int) -> Dictionary:
-	var before := confidence_milli()
-	var held: Variant = value()
+	var before := snapshot_milli()
+	var after_confidence := 0
 	for i in weights.size():
 		var gap := int(prior[i]) - int(weights[i])
 		weights[i] = clampi(int(weights[i]) + (gap * shift_milli) / 1000, -CLAMP, CLAMP)
-	var after := confidence_milli()
-	return {"applied": true, "reason": "", "before": before, "after": after,
-		"moved_milli": absi(after - before), "drift_milli": drift_milli(),
-		"value": value(), "held_before": held,
+	var after := snapshot_milli()
+	after_confidence = int(after["confidence"])
+	return {"applied": true, "reason": "", "before": int(before["confidence"]),
+		"after": after_confidence, "moved_milli": absi(after_confidence - int(before["confidence"])),
+		"drift_milli": absi(after_confidence - logged_milli),
+		"value": after["value"], "held_before": before["value"],
 		"resident": resident, "fact": fact, "origin": root_origin()}
 
 
-## How far this belief has moved since the log last heard about it.
 func drift_milli() -> int:
 	return absi(confidence_milli() - logged_milli)
 

@@ -76,6 +76,9 @@ static func _seed_flags(out: Array, records: Dictionary) -> void:
 		if fires_early and not marked:
 			out.append({"file": FILE_OF["rule"], "path": "episode_seed",
 				"message": "rule '%s': fires before the clock starts but is not marked episode_seed" % id})
+		if marked and int(row.get("p_permille", 0)) != 1000:
+			out.append({"file": FILE_OF["rule"], "path": "p_permille",
+				"message": "rule '%s': an episode_seed rule must be certain (p_permille 1000), because the pre-clock pass has no stream to draw from" % id})
 
 
 ## Appendix B applied to beats: a moment nothing reacts at is a beat nobody needed, and

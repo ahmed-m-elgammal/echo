@@ -136,6 +136,11 @@ func _beat_refs(h: TestHarness) -> void:
 		if String(issue["message"]).contains("marked episode_seed"):
 			named = true
 	h.expect(named, "the refusal says which way round the flag is wrong")
+	var unsure := _variant("world/rules.json", "\"episode_seed\": true",
+		"\"episode_seed\": true, \"p_permille\": 900")
+	var db3 := ContentDb.new()
+	var coin := db3.load_from(unsure, _schema)
+	h.expect(not bool(coin["ok"]), "a seed rule that is not certain is refused: the pre-clock pass has no stream")
 	var inert := _variant("world/rules.json", "\"beat_ref\": \"b_aftermath\"", "\"beat_ref\": \"b_open\"")
 	var db2 := ContentDb.new()
 	var orphan := db2.load_from(inert, _schema)
