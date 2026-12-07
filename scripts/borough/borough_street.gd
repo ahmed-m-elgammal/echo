@@ -105,17 +105,26 @@ static func _signature(iso: IsoBuilder, layer: Node2D, s: Dictionary) -> void:
 				iso.pt(x1 - 0.1, 0.75, 2.34), iso.pt(x0 + 0.1, 0.75, 2.34)), ArtPalette.AWNING_DARK, layer)
 			var cx := x0 + 0.15
 			while cx < x1 - 0.45:
-				iso.add_box(cx, 0.15, 0.0, cx + 0.5, 0.62, 0.42, ArtPalette.BRICK_SHADE)
-				iso.disc(iso.pt(cx + 0.16, 0.35, 0.5), 0.1 * iso.unit, ArtPalette.PRODUCE_ORANGE, 12, layer)
-				iso.disc(iso.pt(cx + 0.34, 0.35, 0.5), 0.1 * iso.unit, ArtPalette.PRODUCE_RED, 12, layer)
-				cx += 0.7
+				iso.add_box(cx, 0.15, 0.0, cx + 0.55, 0.62, 0.42, ArtPalette.BRICK_SHADE)
+				# a heap, not a row: two layers, offset, three colours
+				iso.disc(iso.pt(cx + 0.13, 0.3, 0.5), 0.105 * iso.unit, ArtPalette.PRODUCE_ORANGE, 12, layer)
+				iso.disc(iso.pt(cx + 0.3, 0.28, 0.5), 0.105 * iso.unit, ArtPalette.PRODUCE_RED, 12, layer)
+				iso.disc(iso.pt(cx + 0.46, 0.31, 0.5), 0.105 * iso.unit, ArtPalette.PRODUCE_GREEN, 12, layer)
+				iso.disc(iso.pt(cx + 0.21, 0.33, 0.585), 0.105 * iso.unit, ArtPalette.PRODUCE_RED, 12, layer)
+				iso.disc(iso.pt(cx + 0.39, 0.3, 0.585), 0.105 * iso.unit, ArtPalette.PRODUCE_ORANGE, 12, layer)
+				cx += 0.75
 		"terrace":
 			var tx := x0 + 0.7
 			while tx < x1 - 0.5:
-				iso.add_line(PackedVector2Array([iso.pt(tx, 1.3, 0), iso.pt(tx, 1.3, 0.7)]), ArtPalette.JOINERY, 5.0, layer)
-				iso.disc(iso.pt(tx, 1.3, 0.74), 0.34 * iso.unit, ArtPalette.TRIM, 18, layer)
-				iso.add_box(tx + 0.4, 1.15, 0.0, tx + 0.75, 1.45, 0.45, ArtPalette.JOINERY)
-				iso.add_box(tx - 0.75, 1.15, 0.0, tx - 0.4, 1.45, 0.45, ArtPalette.JOINERY)
+				# a top with thickness and four legs that read as legs
+				iso.add_box(tx - 0.34, 1.0, 0.68, tx + 0.34, 1.6, 0.76, ArtPalette.TRIM)
+				for lx in [-0.26, 0.26]:
+					for ly in [1.06, 1.54]:
+						iso.add_box(tx + lx - 0.03, ly - 0.03, 0.0, tx + lx + 0.03, ly + 0.03, 0.68, ArtPalette.JOINERY)
+				iso.add_box(tx + 0.42, 1.08, 0.0, tx + 0.78, 1.5, 0.44, ArtPalette.JOINERY)
+				iso.add_box(tx + 0.42, 1.46, 0.44, tx + 0.78, 1.52, 0.9, ArtPalette.JOINERY)
+				iso.add_box(tx - 0.78, 1.08, 0.0, tx - 0.42, 1.5, 0.44, ArtPalette.JOINERY)
+				iso.add_box(tx - 0.78, 1.46, 0.44, tx - 0.42, 1.52, 0.9, ArtPalette.JOINERY)
 				tx += 1.35
 		"queue":
 			var qx := x0 + 0.45

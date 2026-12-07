@@ -95,8 +95,11 @@ func _head(fig: Node2D, wear: String, accent: Color) -> void:
 	_disc(fig, p(0.0, 0.94), 0.072 * h * u, ArtPalette.SKIN, 18)
 	match wear:
 		"scarf":
-			_disc(fig, p(-0.005, 0.95), 0.092 * h * u, accent, 18)
-			_poly(fig, [p(-0.09, 0.94), p(-0.02, 0.94), p(-0.03, 0.6), p(-0.1, 0.63)], accent)
+			# a hood that frames the face, not a disc on top of the head
+			_poly(fig, [p(-0.105, 0.83), p(-0.088, 0.96), p(-0.03, 1.025), p(0.03, 1.025),
+				p(0.088, 0.96), p(0.105, 0.83), p(0.055, 0.795), p(-0.055, 0.795)], accent)
+			_disc(fig, p(0.005, 0.93), 0.06 * h * u, ArtPalette.SKIN, 16)
+			_poly(fig, [p(-0.11, 0.85), p(-0.05, 0.83), p(-0.055, 0.6), p(-0.115, 0.65)], accent)
 		"cap":
 			_disc(fig, p(0.0, 0.96), 0.075 * h * u, accent, 16)
 			_poly(fig, [p(0.02, 0.96), p(0.15, 0.95), p(0.15, 0.92), p(0.02, 0.93)], accent)
@@ -126,6 +129,10 @@ func _prop(fig: Node2D, kind: String, accent: Color, pose: String) -> void:
 			_rect(fig, p(0.15, 0.63), 0.14 * h * u, 0.02 * h * u, ArtPalette.JOINERY)
 			_poly(fig, [p(0.06, 0.82), p(0.1, 0.82), p(0.16, 0.72), p(0.12, 0.7)], ArtPalette.SKIN)
 			_poly(fig, [p(0.02, 0.55), p(0.06, 0.55), p(0.09, 0.03), p(0.05, 0.03)], ArtPalette.JOINERY)
+			# his chair beside him: the spot is his, not a failed attempt at sitting
+			_rect(fig, p(-0.2, 0.24), 0.035 * h * u, 0.48 * h * u, ArtPalette.BRICK)
+			_rect(fig, p(-0.26, 0.47), 0.15 * h * u, 0.035 * h * u, ArtPalette.BRICK)
+			_rect(fig, p(-0.32, 0.24), 0.035 * h * u, 0.48 * h * u, ArtPalette.BRICK)
 		"crate":
 			_rect(fig, p(0.18, 0.5), 0.16 * h * u, 0.13 * h * u, ArtPalette.BRICK_SHADE)
 			_disc(fig, p(0.15, 0.57), 0.03 * h * u, ArtPalette.PRODUCE_ORANGE, 10)
@@ -136,8 +143,9 @@ func _prop(fig: Node2D, kind: String, accent: Color, pose: String) -> void:
 			_poly(fig, [p(0.06, 0.82), p(0.1, 0.82), p(0.16, 0.66), p(0.12, 0.64)], ArtPalette.SKIN)
 			_poly(fig, [p(-0.04, 0.8), p(0.04, 0.8), p(0.03, 0.62), p(-0.03, 0.62)], ArtPalette.JOINERY)
 		"phone":
-			_poly(fig, [p(0.08, 0.82), p(0.12, 0.82), p(0.14, 0.72), p(0.1, 0.7)], ArtPalette.SKIN)
-			_rect(fig, p(0.14, 0.74), 0.05 * h * u, 0.09 * h * u, ArtPalette.JOINERY)
+			# forearm up to the ear, so the pose reads as a person on a phone
+			_poly(fig, [p(0.06, 0.82), p(0.13, 0.83), p(0.115, 0.95), p(0.05, 0.93)], ArtPalette.SKIN)
+			_rect(fig, p(0.1, 0.97), 0.042 * h * u, 0.075 * h * u, ArtPalette.JOINERY)
 
 
 func _chair(fig: Node2D, accent: Color) -> void:
