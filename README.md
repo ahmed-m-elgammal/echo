@@ -63,14 +63,15 @@ Every push runs these, in this order, and any one of them fails the build:
   exceeded. Each metric also has a work guard: a measurement that did no work is a
   failure, because a check that cannot fail is not a check. The budgets are data,
   so tightening one is an edit to that file, not to code. Two of the numbers are
-  worth reading before they turn red. The timeline budget is measured on a partial
-  day: the director does not queue the authored beats yet, so the clock stops at
-  43200 of the declared 50400 seconds, and `tests/perf/budgets.json` carries that
-  baseline and says so. The heaviest second is kept beside the daily average because
-  a mean divides a hitch away: a decay pass costs milliseconds and lands in one
-  second, so an averaged per-tick number cannot see it. A run that stops short of
-  the declared day also prints how many seconds it never simulated, so the gap is
-  visible on every run instead of passing quietly.
+  worth reading before they turn red. The day is gated as a cost per thousand ticks,
+  not as a cost per day, because the ceiling was first calibrated on an 18,000-tick
+  day and a day that grows would silently tighten it; the absolute cost of the whole
+  day is printed beside it and deliberately not gated, since it moves with the content
+  by design. The heaviest second is kept beside that because a mean divides a hitch
+  away: a decay pass costs milliseconds and lands in one second, so an averaged
+  per-tick number cannot see it. A run that stops short of the declared day also prints
+  how many seconds it never simulated, so the gap is visible on every run instead of
+  passing quietly.
 
 ## Export and deploy
 
