@@ -106,7 +106,10 @@ func _sim_day(config: Dictionary, horizon: int) -> void:
 	var events := 0
 	var closed := false
 	var digest := ""
-	for _attempt in 3:
+	# Five attempts and the best, because a day is only a millisecond or two of work: a loaded
+	# machine can double this reading (25 us per 1000 ticks idle, 51 with other builds running
+	# beside it), and the best attempt is the closest thing to the cost of the code.
+	for _attempt in 5:
 		var sim := EchoSim.create(EPISODE, SEED, config)
 		var started := Time.get_ticks_usec()
 		var result := sim.advance_to(horizon)

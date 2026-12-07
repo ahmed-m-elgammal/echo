@@ -177,14 +177,15 @@ func _judge(name: String, measured: float, key: String, shown: String, unit: Str
 	elif measured > budget:
 		headroom = "OVER by %.0f%%" % ((measured / budget - 1.0) * 100.0)
 		_failures.append("%s: %s exceeds the budget of %s %s" % [name, shown, str(budget), unit])
+	var budget_shown := ("%.3f %s" % [budget, unit]) if unit == "ms" else ("%.1f %s" % [budget, unit])
 	_rows.append({
 		"name": name,
 		"measured": shown,
-		"budget": ("%.3f %s" % [budget, unit]) if unit == "ms" else ("%.1f %s" % [budget, unit]),
+		"budget": budget_shown,
 		"headroom": headroom,
 	})
 	# The guard for the class rather than the instance. A ceiling far above the measured
 	# cost cannot catch a regression, and nothing about a green run says so: this is the
 	# line that would have caught 15500 against 1864, and the 18000-tick divisor.
 	if measured > 0.0 and budget / measured > DRIFT_ALERT_RATIO:
-		_warnings.append("%s measured %s against a ceiling of %.1f %s, which is %.1f times the cost: every ceiling here is set at about %.0f times the slower machine, so this one has drifted and can no longer catch a regression. Either the code got much faster or the ceiling was set for another machine. Tighten it in %s." % [name, shown, budget, unit, budget / measured, CALIBRATION_RATIO, BUDGETS_PATH])
+		_warnings.append("%s measured %s against a ceiling of %s, which is %.1f times the cost: every ceiling here is set at about %.0f times the slower machine, so this one has drifted and can no longer catch a regression. Either the code got much faster or the ceiling was set for another machine. Tighten it in %s." % [name, shown, budget_shown, budget / measured, CALIBRATION_RATIO, BUDGETS_PATH])
