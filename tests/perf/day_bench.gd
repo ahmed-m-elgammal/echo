@@ -10,7 +10,7 @@ extends RefCounted
 
 const EPISODE := &"the_missing_letter"
 const SEED := 4242
-const TICKS_PER_UNIT := 1000
+const SECONDS_PER_UNIT := 1000
 const MIN_TICKS := 1000
 ## The stepped day is run this many times and each second keeps its fastest reading. A
 ## slow single call is usually the machine and not the code, so taking the fastest of
@@ -92,23 +92,31 @@ func _worst_tick(db: ContentDb, config: Dictionary, horizon: int) -> void:
 		failures.append("worst tick guard: the clock reached only t=%d, too few seconds to find a slow one" % ticks)
 
 
-## The day is measured per thousand ticks, not per day, and the absolute cost is printed
-## beside it rather than gated. The first ceiling here was calibrated on an 18,000-tick
-## day, so when the director started queueing the authored beats and the day grew to its
-## declared 50,400, the same ceiling silently became 2.8 times tighter: that is a
-## calibration error, not a regression, and a gate that punishes authored content for
-## getting longer is measuring the wrong thing. The cost of a tick is what holds across
+## The day is measured per thousand simulated seconds, not per day, and the absolute cost
+## is printed beside it rather than gated. The first ceiling here was calibrated on an
+## 18,000-second day, so when the director started queueing the authored beats and the day
+## grew to its declared 50,400, the same ceiling silently became 2.8 times tighter: that is
+## a calibration error, not a regression, and a gate that punishes authored content for
+## getting longer is measuring the wrong thing. The cost of a second is what holds across
 ## day lengths. The absolute number moves with the content by design, so it is the number
 ## to read when asking whether a day is affordable, not the number to fail a build on.
+##
+## The unit is named here rather than left to the key. docs/03 fixes the unit of time as
+## one simulated second, stored as an int, and a step as one queue item the clock
+## processes, of which a day has a few dozen. The key used to say ticks, and tick now reads
+## as the step, so a reader would divide by the wrong thing: 50,400 seconds against a few
+## dozen steps. The measurement never changed, only the word for what it divides by.
 func _sim_day(config: Dictionary, horizon: int) -> void:
 	var best := -1.0
 	var ticks := 0
 	var events := 0
 	var closed := false
 	var digest := ""
-	# Five attempts and the best, because a day is only a millisecond or two of work: a loaded
-	# machine can double this reading (25 us per 1000 ticks idle, 51 with other builds running
-	# beside it), and the best attempt is the closest thing to the cost of the code.
+	# Five attempts and the best, because a day is a short run and a loaded machine can double
+	# this reading, so the best attempt is the closest thing to the cost of the code rather
+	# than the mean. Before the rules landed it read 25 us per thousand simulated seconds on
+	# an idle sandbox and 51 with other builds beside it; a day that runs the rules reads in
+	# the four hundreds.
 	for _attempt in 5:
 		var sim := EchoSim.create(EPISODE, SEED, config)
 		var started := Time.get_ticks_usec()
@@ -122,9 +130,9 @@ func _sim_day(config: Dictionary, horizon: int) -> void:
 			failures.append("sim day guard: the clock ran past the authored horizon (%d > %d)" % [ticks, horizon])
 		if best < 0.0 or elapsed < best:
 			best = elapsed
-	var per_unit := best * float(TICKS_PER_UNIT) / float(maxi(ticks, 1))
-	rows.append({"name": "authored day, us per %d ticks" % TICKS_PER_UNIT, "value": per_unit,
-		"key": "tick_us_per_1000_ticks", "shown": "%.2f us" % per_unit, "unit": "us"})
+	var per_unit := best * float(SECONDS_PER_UNIT) / float(maxi(ticks, 1))
+	rows.append({"name": "authored day, us per %d simulated seconds" % SECONDS_PER_UNIT, "value": per_unit,
+		"key": "day_us_per_1000_seconds", "shown": "%.2f us" % per_unit, "unit": "us"})
 	notes.append("   (the whole day is %d of %d declared ticks in %.3f ms, %d events, episode closed=%s)" % [ticks, horizon, best / 1000.0, events, str(closed)])
 	notes.append("   (digest %s)" % digest)
 	# A run that stops short of the declared day says so on every invocation instead of

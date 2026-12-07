@@ -27,8 +27,9 @@ const CALIBRATION_RATIO := 4.0
 const DRIFT_ALERT_RATIO := CALIBRATION_RATIO * 1.5
 ## A metric this far above its own machine's best is a regression on the same box rather
 ## than a slower box, and the ceiling would only catch it later. Three rather than two
-## because the per-tick figure is a short run: the same commit read 25 us per 1000 ticks on
-## an idle sandbox and 51 with other builds beside it.
+## because the day figure is a short run and moves with what else the machine is doing: the
+## same commit read 25 us per thousand simulated seconds on an idle sandbox and 51 with
+## other builds beside it, before the rules landed.
 const REGRESSION_ALERT_RATIO := 3.0
 
 var readings: Dictionary = {}
