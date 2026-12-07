@@ -33,7 +33,11 @@ var trail: Array = []
 var acquired_t := 0
 var last_update_t := 0
 var source := ""
-var seeded_milli := -1
+## A cell seeded from the authored data reports that seed until its first evidence
+## arrives, so the seed needs a presence flag: confidence is a number in 0..1000 and
+## no value of it can mean "there is no seed".
+var has_seed := false
+var seeded_milli := 0
 ## The confidence the log last heard about. A cell that drifts without ever being
 ## reported is a belief the investigation screen cannot explain, so the pass compares
 ## against this rather than against the last six hours.
@@ -55,6 +59,7 @@ static func make(who: String, fact_id: String, answer_set: Array, prior_weights:
 	cell.last_update_t = at_t
 	cell.source = src
 	cell.distorted = is_distorted
+	cell.has_seed = true
 	cell.seeded_milli = confidence_milli
 	cell.logged_milli = cell.confidence_milli()
 	return cell
@@ -137,7 +142,7 @@ func value() -> Variant:
 func confidence_milli() -> int:
 	if values.is_empty():
 		return 0
-	if trail.is_empty() and seeded_milli >= 0:
+	if trail.is_empty() and has_seed:
 		return seeded_milli
 	var post := posterior_milli()
 	return mini(int(post[winning_index()]), cap_milli())
@@ -268,7 +273,9 @@ static func from_row(row: Dictionary) -> BeliefCell:
 	cell.source = String(row.get("source", ""))
 	cell.evidence_words = row.get("evidence", []).duplicate()
 	cell.distorted = bool(row.get("distorted", false))
-	cell.seeded_milli = int(row.get("confidence_milli", -1)) if cell.trail.is_empty() else -1
+	if cell.trail.is_empty():
+		cell.has_seed = true
+		cell.seeded_milli = int(row["confidence_milli"])
 	cell.logged_milli = int(row.get("_logged_milli", cell.confidence_milli()))
 	if cell.prior.size() != cell.values.size():
 		cell.prior = []

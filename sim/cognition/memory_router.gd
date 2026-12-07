@@ -14,7 +14,11 @@ const TAG_PLACE := "place:"
 const TAG_OBJECT := "object:"
 
 var _stores: Dictionary = {}
-var _beat := -1
+## Which second the cache belongs to, and whether there has been one at all. A beat
+## is a time, and times are signed (docs/01 conventions.time), so -1 cannot stand
+## for "no beat": a retrieval at -1 would look like a cache hit on nothing.
+var _has_beat := false
+var _beat := 0
 var _cache: Dictionary = {}
 var _retrievals: Dictionary = {}
 var _pins: PinLedger
@@ -53,12 +57,13 @@ func pins() -> PinLedger:
 func retrieve(resident_id: String, cue: RetrievalCue, t: int, rng: SimRng) -> Array:
 	if not _stores.has(resident_id):
 		return []
-	if t != _beat:
+	if not _has_beat or t != _beat:
+		_has_beat = true
 		_beat = t
 		_cache = {}
 	var key := cue_key(cue)
 	var held: Dictionary = _cache.get(resident_id, {})
-	if held.has("hits") and int(held.get("key", -1)) == key:
+	if held.has("hits") and held.has("key") and int(held["key"]) == key:
 		return (held["hits"] as Array).duplicate(true)
 	var hits: Array = _stores[resident_id].retrieve(cue, t, rng)
 	_cache[resident_id] = {"key": key, "hits": hits.duplicate(true)}

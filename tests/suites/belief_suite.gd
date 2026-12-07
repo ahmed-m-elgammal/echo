@@ -27,6 +27,7 @@ func run(h: TestHarness) -> void:
 	_edges(h)
 	_caps(h)
 	_save_and_restore(h)
+	_seed_is_a_flag(h)
 	_invariant(h)
 	_decay(h)
 	_ageing_is_an_event(h)
@@ -182,6 +183,27 @@ func _save_and_restore(h: TestHarness) -> void:
 	h.equal(pruned.rows("abdo"), [], "a row whose resident left the cast is dropped")
 	pruned.from_rows([], ["mariam", "abdo"])
 	h.equal(pruned.count(), 0, "a restore replaces what the store held, so an old world's beliefs do not survive")
+
+
+## A seeded cell reports its seed until evidence arrives, and "there is a seed" is a
+## flag: confidence is a number in 0..1000, so no value of it can mean "no seed".
+func _seed_is_a_flag(h: TestHarness) -> void:
+	h.suite("belief: a seed survives the row, and a seedless cell says so")
+	var store := _store()
+	_seed(store, "abdo", "f_tray_moved", true, 700, "authored", 0)
+	var seeded: Dictionary = store.row("abdo", "f_tray_moved")
+	h.equal(int(seeded["confidence_milli"]), 700, "the seed reads back as authored")
+	var copy := _store()
+	copy.from_rows(store.to_rows().duplicate(true), ["abdo"])
+	h.equal(int(copy.row("abdo", "f_tray_moved")["confidence_milli"]), 700,
+		"a seeded cell restored from its row still reports the seed")
+	store.observe("abdo", "f_tray_moved", true, 800, "ev:000010", 100)
+	var moved: Dictionary = store.row("abdo", "f_tray_moved")
+	h.expect(int(moved["confidence_milli"]) != 700, "the first evidence replaces the seed")
+	var back := _store()
+	back.from_rows(store.to_rows().duplicate(true), ["abdo"])
+	h.equal(int(back.row("abdo", "f_tray_moved")["confidence_milli"]),
+		int(moved["confidence_milli"]), "and a cell with a trail comes back from its weights, not a seed")
 
 
 func _invariant(h: TestHarness) -> void:

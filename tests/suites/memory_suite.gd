@@ -27,6 +27,7 @@ func run(h: TestHarness) -> void:
 	_fan_band(h)
 	_document_test(h)
 	_one_retrieval_per_beat(h)
+	_cache_before_tick_zero(h)
 	_signed_time(h)
 	_approximation(h)
 
@@ -207,6 +208,25 @@ func _one_retrieval_per_beat(h: TestHarness) -> void:
 	router.reinforce("abdo", "abdo:m001", 102)
 	router.retrieve("abdo", cue, 102, SimRng.new(7))
 	h.equal(router.retrievals_run("abdo"), 4, "and so does a reinforcement")
+
+
+## A beat is a time, and times are signed (docs/01 conventions.time), so the cache
+## cannot use -1 for "no beat yet": the first retrieval at -1 looked like a hit on
+## nothing and handed back an empty set without asking the store.
+func _cache_before_tick_zero(h: TestHarness) -> void:
+	h.suite("memory: a retrieval before tick zero is not a cache hit")
+	var router: RefCounted = RouterScript.new(PinsScript.new(400), TUNING.duplicate(), 100)
+	router.add("abdo")
+	router.store("abdo").encode("ev:000001", 900, ["place:hall"], -100)
+	var cue: RefCounted = CueScript.make([], ["place:hall"])
+	var early: Array = router.retrieve("abdo", cue, -1, SimRng.new(7))
+	h.equal(router.retrievals_run("abdo"), 1, "the first retrieval at -1 asks the store")
+	h.equal(early.size(), router.store("abdo").retrieve(cue, -1, SimRng.new(7)).size(),
+		"and gets the store's own answer, not an empty cache")
+	router.retrieve("abdo", cue, -1, SimRng.new(7))
+	h.equal(router.retrievals_run("abdo"), 1, "a second thought in that same second is the cache")
+	router.retrieve("abdo", cue, -2, SimRng.new(7))
+	h.equal(router.retrievals_run("abdo"), 2, "and the second before it is a different beat")
 
 
 ## A time may be negative, and zero is a real second (docs/01 conventions.time). The
