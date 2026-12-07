@@ -131,8 +131,8 @@ func forget(policy: String, now_t: int = -1) -> int:
 			if chunk.archived:
 				continue
 			var cold_since := chunk.last_retrieved_t if chunk.last_retrieved_t > 0 else chunk.encoded_t
-			if now - cold_since > 1440 \
-					and _score(chunk, RetrievalCue.new(), now) < -2 * _int("retrieval_threshold_milli"):
+			# Cold is "below the recall line for a day" (belief-and-memory 4.9).
+			if now - cold_since > 1440 and _score(chunk, RetrievalCue.new(), now) < 0:
 				_archive(chunk)
 	while _chunks.size() > _int("live_cap"):
 		_evict_weakest(now)
@@ -147,21 +147,11 @@ func cold_count() -> int:
 func chunk(memory_id: String) -> MemoryChunk:
 	return _chunks.get(memory_id)
 
-func events_held() -> Array:
-	var out: Array = []
-	for id in _chunks.keys():
-		var chunk: MemoryChunk = _chunks[id]
-		if not chunk.archived:
-			out.append(chunk.event_id)
-	out.sort()
-	return out
-
 func diagnostics() -> Array:
 	return _diagnostics
 
-## Sorted by chunk id, so two stores holding the same memories serialise to the
-## same bytes whatever order they were encoded or restored in. A snapshot that
-## depends on dictionary iteration order is a digest that depends on it.
+## Sorted by chunk id, so two stores holding the same memories serialise to the same
+## bytes whatever order they were encoded in.
 func to_list() -> Array:
 	var rows: Array = []
 	var ids: Array = _chunks.keys()
@@ -207,6 +197,12 @@ func _next_from(id: String) -> int:
 func _candidates(cue: RetrievalCue) -> Array:
 	var seen := {}
 	var out: Array = []
+	# No cue at all is a real question ("what surfaces on its own?"), so it scans the
+	# bounded store instead of retrieving nothing.
+	if cue.is_empty():
+		var ids: Array = _chunks.keys()
+		ids.sort()
+		return ids
 	for tag in cue.tags():
 		for id in _index.get(tag, []):
 			if not seen.has(id):
@@ -230,16 +226,21 @@ func _misses(chunk: MemoryChunk, soft: Array) -> Array:
 ## base + salience offset + overlap bonus + spreading - mismatch - threshold.
 func _score(chunk: MemoryChunk, cue: RetrievalCue, t: int) -> int:
 	var soft := cue.soft_strings()
-	var score := chunk.base_level_milli(t) + chunk.salience_offset_milli - _int("retrieval_threshold_milli")
+	# Recall iff A >= tau with tau negative, so the store adds the magnitude and a
+	# non-negative score is the same test. Subtracting it made every retrieval 4000 milli
+	# harder than the model describes.
+	var score := chunk.base_level_milli(t) + chunk.salience_offset_milli + _int("retrieval_threshold_milli")
 	var present := 0
 	var missed := 0
 	var spreading := 0
 	for tag in soft:
 		if chunk.has_tag(tag):
 			present += 1
-			if soft.size() > 0:
-				var fan := maxi(1, int(_fan.get(tag, 1)))
-				spreading += roundi((_int("association_max_milli") * 1.0 - log(fan * 1.0) * 1000.0) / (soft.size() * 1.0))
+			# max(0, S - ln fan) per matching tag: the textbook fan term, clamped, and
+			# never divided by the cue size, which made the threshold's meaning depend on
+			# how many tags the caller passed.
+			var fan := maxi(1, int(_fan.get(tag, 1)))
+			spreading += maxi(0, _int("association_max_milli") - roundi(log(fan * 1.0) * 1000.0))
 		else:
 			missed += 1
 	score += mini(present, MAX_OVERLAP) * _int("overlap_bonus_milli") + spreading
@@ -260,9 +261,7 @@ func _offset_for(salience: int) -> int:
 		return 0
 	return (salience - threshold) * span / maxi(1, 1000 - threshold)
 
-## Lowest score first, oldest then id to break ties: a deterministic eviction order
-## is the difference between a bounded store and a store that depends on dictionary
-## iteration order.
+## Lowest score first, oldest then id to break ties: deterministic eviction order.
 func _evict_weakest(t: int) -> void:
 	var worst := ""
 	var worst_score := 1 << 30

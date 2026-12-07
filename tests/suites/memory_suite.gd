@@ -21,6 +21,8 @@ func run(h: TestHarness) -> void:
 	_happy_path(h)
 	_edges(h)
 	_pins(h)
+	_fan_band(h)
+	_document_test(h)
 	_approximation(h)
 
 
@@ -58,7 +60,7 @@ func _edges(h: TestHarness) -> void:
 	var one := _store()
 	one.encode("ev:000002", 900, ["place:hall"], 100)
 	h.equal(one.retrieve(CueScript.make([], ["place:yard"]), 101, SimRng.new(3)).size(), 0, "a cue matching nothing retrieves nothing")
-	h.equal(one.retrieve(CueScript.make([], ["place:hall"]), 100000, SimRng.new(3)).size(), 0, "a memory long past its decay is not retrieved")
+	h.equal(one.retrieve(CueScript.make([], ["place:hall"]), 1000000, SimRng.new(3)).size(), 0, "a memory long past its decay is not retrieved")
 
 	var tie := _store()
 	tie.encode("ev:000003", 900, ["place:hall"], 100)
@@ -117,6 +119,44 @@ func _pins(h: TestHarness) -> void:
 	h.equal(small.refused(), 1, "and the refusal is counted for the designer")
 	h.equal(small.held_count(), 2, "the ledger stays at its ceiling")
 	h.equal(PinsScript.DEFAULT_CEILING, 400, "the default ceiling is the four hundred docs/07 D9 names")
+
+
+## The fan effect has to be a slope, not a cliff: a tag shared by the whole cast may
+## make a memory hard to reach, never unretrievable by arithmetic alone.
+func _fan_band(h: TestHarness) -> void:
+	h.suite("memory: the fan term is bounded at both ends")
+	var quiet := _store()
+	var crowded := _store(120)
+	for i in 120:
+		crowded.encode("ev:%06d" % (100 + i), 700, ["place:hall"], 100)
+	var id: String = quiet.encode("ev:000001", 700, ["place:hall"], 100)
+	var crowded_id: String = crowded.encode("ev:000001", 700, ["place:hall"], 100)
+	var alone: int = quiet.activation(id, ["place:hall"], 101)
+	var shared: int = crowded.activation(crowded_id, ["place:hall"], 101)
+	h.expect(alone - shared >= 0, "a crowded tag is worth less than a distinctive one")
+	h.expect(alone - shared <= TUNING["association_max_milli"] + TUNING["overlap_bonus_milli"],
+		"and the difference is bounded by S, not by the store's size (%d milli)" % (alone - shared))
+	h.expect(shared > -TUNING["retrieval_threshold_milli"], "a crowded tag never costs more than the threshold itself")
+	h.expect(alone - shared <= TUNING["association_max_milli"], "the fan term is clamped, so it cannot go negative")
+
+
+## docs/03 section 3's own acceptance test: Rasha recalls it hours later without a
+## cue, Abdo only when he is standing in the room. The Rasha half is here; the Abdo
+## half needs the belief store that supplies his cue and lands with it.
+func _document_test(h: TestHarness) -> void:
+	h.suite("memory: the document's own test, Rasha half")
+	var rasha := _store(120, null, &"rasha")
+	rasha.encode("ev:000001", 600, ["place:hall", "person:nour"], 600)
+	var uncued: Array = rasha.retrieve(CueScript.make(), 600 + 240, SimRng.new(4))
+	h.equal(uncued.size(), 1, "four sim hours later, with no cue at all, she still has it")
+	h.equal(rasha.retrieve(CueScript.make(), 600 + 1440, SimRng.new(4)).size(), 0, "a day later she does not")
+	var ordinary := _store(120, null, &"abdo")
+	ordinary.encode("ev:000002", 400, ["place:store_room", "object:tray"], 600)
+	h.equal(ordinary.retrieve(CueScript.make(), 600 + 240, SimRng.new(4)).size(), 0,
+		"an ordinary memory of the same moment does not surface on its own")
+	h.equal(ordinary.retrieve(CueScript.make([], ["place:store_room"]), 600 + 240, SimRng.new(4)).size(), 1,
+		"but the room brings it back")
+	h.skip("Abdo recalls it only holding the belief", "M2-12 belief supplies the cue; lands with belief")
 
 
 ## Petrov's approximation against the exact sum, which is the check that says the

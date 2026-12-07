@@ -1973,7 +1973,7 @@
             "offset_span_milli": {
               "type": "integer",
               "minimum": 0,
-              "description": "the activation offset a salience of 1000 earns, in thousandths (belief-and-memory 4.4)"
+              "description": "the activation offset a salience of 1000 earns, in thousandths (belief-and-memory 4.4). At 3000 a memory the episode cannot afford to lose surfaces without a cue for most of a day."
             },
             "overlap_bonus_milli": {
               "type": "integer",
@@ -1998,7 +1998,7 @@
             "association_max_milli": {
               "type": "integer",
               "minimum": 0,
-              "description": "maximum associative strength S, before the fan term (belief-and-memory 4.5)"
+              "description": "maximum associative strength S, in thousandths. A tag contributes max(0, S - ln(fan)): distinctive details retrieve, a tag shared by everything does not, and the clamp keeps a crowded tag from making a memory unretrievable."
             },
             "live_cap": {
               "type": "integer",
