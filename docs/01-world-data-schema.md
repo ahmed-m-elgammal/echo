@@ -45,6 +45,12 @@ Vocabulary first, then world truth, then geography, then cast, then behaviour, t
 the episode. `validate_data.py` checks that every reference resolves, so a load that
 would fail at runtime fails in CI instead.
 
+Two validators run without Godot and are expected to be green before anything is pushed:
+`validate_data.py` for references and MVP counts, and `validate_schema.py`, which checks
+every authored record against the same schema subset `sim/content/schema_check.gd`
+implements, so a bound that would refuse a real record fails here rather than in the
+engine.
+
 ## tuning, event text and plans
 
 Three files carry numbers and words rather than records, and each owns exactly one thing.
