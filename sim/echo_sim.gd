@@ -232,6 +232,10 @@ func _boot(episode_id: String, seed: int, config: Dictionary) -> void:
 	if _db.episode_id() != episode_id:
 		_refuse([{"file": "episode", "line": 1, "path": "id", "message": "content has episode '%s', not '%s'" % [_db.episode_id(), episode_id]}])
 		return
+	var rule_issues := RuleLoad.issues(_db)
+	if not rule_issues.is_empty():
+		_refuse(rule_issues)
+		return
 	var residents := ResidentLoader.load_all(_db.records("resident"))
 	for resident_id in residents.keys():
 		_names[resident_id] = residents[resident_id]["name"]

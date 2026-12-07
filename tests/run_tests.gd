@@ -20,6 +20,7 @@ const SUITES := [
 	"res://tests/suites/reachability_suite.gd",
 	"res://tests/suites/rule_language_suite.gd",
 	"res://tests/suites/state_suite.gd",
+	"res://tests/suites/rule_load_suite.gd",
 	"res://tests/suites/decay_window_suite.gd",
 	"res://tests/suites/boundary_suite.gd",
 	"res://tests/suites/contract_suite.gd",
